@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fechada. Larguras e letras limitadas: com a letra do sistema em 200%, botão e estado ainda cabem lado a lado. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:background="@drawable/fundo_notificacao"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/parar"
+        android:layout_width="112dp"
+        android:layout_height="match_parent"
+        android:autoSizeMaxTextSize="17dp"
+        android:autoSizeMinTextSize="12dp"
+        android:autoSizeStepGranularity="1dp"
+        android:autoSizeTextType="uniform"
+        android:background="@drawable/botao_parar"
+        android:gravity="center"
+        android:maxLines="1"
+        android:paddingHorizontal="8dp"
+        android:text="@string/parar_todos"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/texto"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:autoSizeMaxTextSize="16dp"
+        android:autoSizeMinTextSize="11dp"
+        android:autoSizeStepGranularity="1dp"
+        android:autoSizeTextType="uniform"
+        android:ellipsize="end"
+        android:gravity="center_vertical"
+        android:maxLines="2"
+        android:paddingHorizontal="8dp"
+        android:textColor="#FFFFFF" />
+</LinearLayout>

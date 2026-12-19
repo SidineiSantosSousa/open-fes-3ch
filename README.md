@@ -111,7 +111,7 @@ São defesas, não garantia. A montagem só fica provada com a conferência e os
 4. **Simulação.** Ilha e controle simulados em uso normal e com peças em falha. Os defeitos achados mudaram o circuito: por exemplo, dois resistores de 100 ohm por canal entraram para conter a ponta de tensão ao abrir a carga no meio do pulso.
 5. **Esquema e placa, no KiCad 10.** Quatro camadas, peças só na frente. Regras elétricas sem avisos e regras da placa sem problemas. As 292 redes conferem com uma lista de ligações escrita à parte.
 6. **Programa do STM32.** Testado no computador com placa e celular simulados: 18 de 18 grupos passam. Também rodou num STM32 emulado.
-7. **Aplicativo Android.** Escrito e testado no emulador do Android e num Redmi Note 14 5G, contra o programa da placa rodando no computador. Nunca usou um Bluetooth de verdade.
+7. **Aplicativo Android.** Escrito e testado no emulador do Android e num Redmi Note 14 5G, contra o programa da placa rodando no computador. Nunca conversou por Bluetooth com a placa.
 8. **Fabricação.** Arquivos lidos pelo site da JLCPCB, com 52 tipos de peça encontrados e os giros conferidos no visualizador, menos o de U5.
 9. **Próximo passo.** Montar, medir um canal com carga artificial e só depois os outros.
 

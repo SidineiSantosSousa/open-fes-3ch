@@ -116,11 +116,14 @@ fun emPalavras(t: Tela): String {
             Fase.ARMADO -> "Armado. Sem estímulo."
             Fase.ATIVO -> "Sessão em andamento."
             Fase.TERMINANDO -> "Sessão terminando."
-            Fase.FALHA -> "Parado por falha. Abra o app."
+            Fase.FALHA -> "Falha no aparelho. $BOTAO"
             Fase.DESCONHECIDA -> "Estado desconhecido. $BOTAO"
         }
     }
 }
+
+/** A mesma frase na notificação fechada, onde só cabem poucas palavras. Primeiro o que fazer. */
+fun emPoucasPalavras(frase: String) = if (BOTAO in frase) "Aperte o botão vermelho da caixa" else frase
 
 /** Há, ou pode haver, energia nas saídas com o app ainda em contato. */
 val Tela.energizada: Boolean get() = vista.ligacao == Ligacao.CONECTADA && vista.podeParar

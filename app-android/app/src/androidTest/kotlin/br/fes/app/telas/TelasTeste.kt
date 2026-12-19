@@ -336,6 +336,14 @@ class TelasTeste {
         assertEquals(listOf("permissoes", "liga A", "paraDeProcurar", "desliga", "esqueceAparelho"), central.pedidos)
     }
 
+    /** Visto num Redmi Note 14: a busca listava aparelhos de vizinhos como se um deles fosse a caixa, e não dizia que não achou. */
+    @Test fun buscaDizQueNaoAchou() {
+        monta(Cena.busca); toca("acao"); no("achado-A").assertExists(); some("achado-B"); some("nao-achei")
+        poe(Cena.naoAchou); no("nao-achei").performScrollTo().assertIsDisplayed(); some("achado-B")
+        rolaEToca("outros"); rolaEToca("achado-B")
+        assertEquals("liga B", central.pedidos.last())
+    }
+
     @Test fun calibrarSoParado() {
         monta(Cena.parado)
         toca("aparelho"); rolaEToca("manutencao")

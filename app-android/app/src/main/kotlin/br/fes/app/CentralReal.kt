@@ -100,12 +100,12 @@ class CentralReal(private val sistema: Sistema, private val guarda: Guarda) : Ce
         if (agora.radio != Radio.PRONTO || agora.procurando || transporte != null) return
         vistos.clear()
         if (deTeste != null) { publica { copy(achados = listOf(Achado(ENDERECO_TESTE, "Placa simulada", 0, true))) }; return }
-        publica { copy(procurando = true, achados = emptyList()) }
+        publica { copy(procurando = true, procurou = false, achados = emptyList()) }
         val esta = ++busca
         sistema.procura({ if (esta == busca) achou(it) }) {
             if (esta == busca) { paraDeProcurar(); mostra(Aviso("A busca não começou", "Espere meio minuto e procure de novo. Se repetir, desligue e ligue o Bluetooth do celular.", false), som = false) }
         }
-        sistema.depois(BUSCA_MS) { if (esta == busca) paraDeProcurar() }
+        sistema.depois(BUSCA_MS) { if (esta == busca) { paraDeProcurar(); publica { copy(procurou = true) } } }
     }
 
     override fun paraDeProcurar() {
@@ -132,6 +132,7 @@ class CentralReal(private val sistema: Sistema, private val guarda: Guarda) : Ce
         if (agora.radio != Radio.PRONTO) return
         paraDeProcurar()
         tentando = endereco
+        publica { copy(procurou = false) }
         comeca(Modo.APARELHO, c) { deTeste?.invoke(it) ?: sistema.transporte(endereco, it) }
         if (!sistema.ficaLigado()) anota("O Android não deixou o app ficar ativo com a tela apagada. Mantenha o app na tela.", true)
     }

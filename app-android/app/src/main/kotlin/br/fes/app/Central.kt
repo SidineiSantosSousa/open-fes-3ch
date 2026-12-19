@@ -26,6 +26,8 @@ data class Tela(
     val numero: String? = null,
     val radio: Radio = Radio.PRONTO,
     val procurando: Boolean = false,
+    /** A última busca foi até o fim. Parada no meio não conta: não dá para dizer que a caixa não está perto. */
+    val procurou: Boolean = false,
     val achados: List<Achado> = emptyList(),
     /** Tentando abrir a ligação de rádio, antes de qualquer conversa. */
     val ligando: Boolean = false,

@@ -223,7 +223,8 @@ class CentralTeste {
         c.procura(); assertTrue(t.procurando); val f = s.achou!!
         f(Achado("1", "tv", -40, false)); f(Achado("2", null, -80, true)); f(Achado("3", null, -60, false)); f(Achado("3", "fone", -70, false)); s.anda(600)
         assertEquals(listOf("2", "1", "3"), t.achados.map { it.endereco }); assertEquals(Achado("3", "fone", -60, false), t.achados[2])
-        s.anda(20_000); assertFalse(t.procurando); assertNull(s.achou); assertEquals(3, t.achados.size)
+        s.anda(20_000); assertFalse(t.procurando); assertNull(s.achou); assertEquals(3, t.achados.size); assertTrue(t.procurou)
+        c.procura(); assertFalse(t.procurou); c.paraDeProcurar(); s.anda(25_000); assertFalse("parada no meio não é não achou", t.procurou)
     }
 
     @Test fun caixaMudaGeraAviso() { s.chave = Chave(ByteArray(8) { 1 }, ByteArray(16) { 3 }); assertTrue(c.guardaChave(chave.texto())); c.liga("AA"); s.anda(12_000); assertEquals(Ligacao.ABRINDO, t.vista.ligacao); assertNotNull(t.aviso); c.fechaAviso(); s.anda(20_000); assertNull("uma vez só", t.aviso) }

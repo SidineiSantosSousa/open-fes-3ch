@@ -1,6 +1,7 @@
 package br.fes.app.telas
 
 import android.Manifest
+import android.app.NotificationManager
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -37,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import br.fes.app.Achado
+import br.fes.app.CANAL_LIGACAO
 import br.fes.app.Central
 import br.fes.app.Demonstracao
 import br.fes.app.Modo
@@ -127,14 +130,19 @@ fun TelaAparelho(t: Tela, central: Central, demonstracao: Demonstracao, pedePerm
 @Composable
 private fun SemNotificacao(pede: () -> Unit) {
     val contexto = LocalContext.current
-    val falta = { Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(contexto, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED }
-    var sem by remember { mutableStateOf(falta()) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { sem = falta() }
-    if (!sem) return
+    val semPermissao = { Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(contexto, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED }
+    /* permitidas, mas desligadas nos ajustes do Android: pedir a permissão de novo não resolve */
+    val desligada = { contexto.getSystemService(NotificationManager::class.java).let { !it.areNotificationsEnabled() || it.getNotificationChannel(CANAL_LIGACAO)?.importance == NotificationManager.IMPORTANCE_NONE } }
+    var pedir by remember { mutableStateOf(semPermissao()) }
+    var ajustar by remember { mutableStateOf(desligada()) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { pedir = semPermissao(); ajustar = desligada() }
+    if (!pedir && !ajustar) return
     Espaco()
     Texto("As notificações do app estão desligadas. Com o app fora da tela, \"Parar todos\" não aparece: só o botão vermelho da caixa para na hora.", Modifier.testTag("sem-notificacao"))
     Espaco(8.dp)
-    Botao("Permitir as notificações", Modifier.fillMaxWidth().testTag("permitir-notificacao"), faz = pede)
+    Botao(if (pedir) "Permitir as notificações" else "Abrir os ajustes de notificação", Modifier.fillMaxWidth().testTag("permitir-notificacao")) {
+        if (pedir) pede() else contexto.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contexto.packageName))
+    }
 }
 
 /** Ligação aberta ou se abrindo. */
@@ -185,11 +193,28 @@ private fun Busca(t: Tela, central: Central) {
         if (t.procurando) central.paraDeProcurar() else central.procura()
     }
     if (t.procurando) Texto("Procurando por perto.", Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
-    if (t.achados.isNotEmpty()) { Espaco(); Texto("Toque na sua caixa:", estilo = Letra.botao) }
-    for (a in t.achados) {
-        Espaco(8.dp)
-        Botao((a.nome ?: "Sem nome") + "\n" + (if (a.parece) "Parece ser a caixa. " else "") + sinalEmPalavras(a.sinal) + ".", Modifier.fillMaxWidth().testTag("achado-${a.endereco}")) { central.liga(a.endereco) }
+    val (caixas, outros) = t.achados.partition { it.parece }
+    if (caixas.isNotEmpty()) { Espaco(); Texto("Toque na sua caixa:", estilo = Letra.botao); for (a in caixas) UmAchado(a, central) }
+    else if (t.procurou) {
+        Espaco()
+        Texto("Não encontrei a caixa.", Modifier.testTag("nao-achei").semantics { liveRegion = LiveRegionMode.Polite }, Letra.secao)
+        Texto("Veja se ela está ligada, chegue o celular perto dela e procure de novo.")
     }
+    /* a busca vê também os aparelhos dos vizinhos: eles não podem parecer a caixa */
+    if (outros.isEmpty()) return
+    var abertos by rememberSaveable { mutableStateOf(false) }
+    Espaco()
+    Botao(if (abertos) "Esconder os outros aparelhos" else "Ver outros aparelhos por perto", Modifier.fillMaxWidth().testTag("outros")) { abertos = !abertos }
+    if (!abertos) return
+    Espaco(8.dp)
+    Texto("Nenhum destes se identificou como a caixa. Se souber que um deles é ela, toque nele: o app confere o código antes de comandar.")
+    for (a in outros) UmAchado(a, central)
+}
+
+@Composable
+private fun UmAchado(a: Achado, central: Central) {
+    Espaco(8.dp)
+    Botao((a.nome ?: "Sem nome") + "\n" + (if (a.parece) "Parece ser a caixa. " else "") + sinalEmPalavras(a.sinal) + ".", Modifier.fillMaxWidth().testTag("achado-${a.endereco}")) { central.liga(a.endereco) }
 }
 
 /** Situações que a caixa fictícia sabe imitar. */

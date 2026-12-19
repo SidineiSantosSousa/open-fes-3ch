@@ -102,6 +102,7 @@ object Cena {
     val avisado = ativo.copy(aviso = Aviso("Canal 2: eletrodo solto", "O aparelho zerou a corrente deste canal. Pare tudo antes de mexer no eletrodo ou no cabo.", false))
     val recusado = tela(Vista(ligacao = Ligacao.ABRINDO, recusa = Recusa.APERTE_PAREAR))
     val busca = tela(Vista(), modo = Modo.NENHUM).copy(conhecido = false, procurando = true, achados = listOf(Achado("A", "PB-03F", -52, true), Achado("B", null, -84, false)))
+    val naoAchou = busca.copy(procurando = false, procurou = true, achados = listOf(Achado("B", null, -84, false)))
     val semPermissao = semConexao.copy(radio = Radio.SEM_PERMISSAO)
     val bluetoothDesligado = semConexao.copy(radio = Radio.DESLIGADO)
     val demonstracao = ativo.copy(modo = Modo.DEMONSTRACAO, numero = null)
