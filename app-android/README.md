@@ -3,7 +3,7 @@
 Comanda a placa T2 por Bluetooth. Kotlin e Jetpack Compose, do Android 12 em diante.
 
 > **Só para bancada, com carga artificial. Não ligar em pessoas.**
-> Rodou só no emulador do Android, contra a placa simulada. Nunca usou um Bluetooth nem uma placa de verdade.
+> Rodou no emulador do Android e num Redmi Note 14 5G com Android 16, sempre contra a placa simulada, pelo cabo. Nunca usou um Bluetooth nem uma placa de verdade.
 
 ## O que ele faz
 
@@ -51,7 +51,13 @@ Abre a placa simulada em tempo real:
 ./gradlew :nucleo:placaNaRede --console=plain -q
 ```
 
-No emulador, abre o app já apontado para ela:
+Num celular ligado por USB, faça antes:
+
+```bash
+adb reverse tcp:7700 tcp:7700
+```
+
+Abre o app já apontado para ela:
 
 ```bash
 adb shell am start -n br.fes.mao/br.fes.app.TelaPrincipal --ez rede true

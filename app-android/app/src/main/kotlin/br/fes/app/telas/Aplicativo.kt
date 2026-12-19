@@ -151,7 +151,8 @@ private fun Moldura(t: Tela, central: Central, demonstracao: Demonstracao, pedeP
                 /* embaixo e com altura limitada: um aviso que surge no meio da sessão não pode tirar o "+" de um canal de baixo do dedo */
                 if (!digitando) Column((if (deitado) Modifier.weight(1f, fill = false) else Modifier.heightIn(max = altura * if (apertado) 0.26f else 0.4f)).testTag("avisos").verticalScroll(rememberScrollState())) { Avisos(t, central, folha) }
                 HorizontalDivider(thickness = 2.dp, color = c.linha)
-                if (!digitando && acao != null) BotaoDeAcao(acao)
+                /* a nota cede o lugar ao aviso: assim ele não cobre os botões do canal */
+                if (!digitando && acao != null && (acao.faz != null || t.aviso == null)) BotaoDeAcao(acao)
                 PararTodos(t.vista.podeParar) { central.parar() }
                 if (!digitando) Abas(if (folha == null) aba else null, vai)
             }

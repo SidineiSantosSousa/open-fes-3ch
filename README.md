@@ -2,7 +2,7 @@
 
 > **Somente bancada, com carga artificial. Não ligar em pessoas.**
 > A T2 ainda não foi fabricada nem medida: todos os números abaixo são de desenho, cálculo ou simulação. Não é um produto médico e não tem certificação.
-> O STM32 vem sem programa. O [firmware](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t2) e o [aplicativo](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-android) estão aqui, mas só rodaram em computador e emulador. O esquema e o roteiro dos testes de bancada ainda não estão publicados. **Sem eles, não energize a placa.**
+> O STM32 vem sem programa. O [firmware](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t2) e o [aplicativo](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-android) estão aqui, mas nunca rodaram numa placa de verdade. O [esquema](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/hardware/placa-t2) está publicado; o roteiro dos testes de bancada, não. **Sem esse roteiro, não energize a placa.**
 
 ![Placa T2 em 3D](imagens/3d.png)
 
@@ -12,7 +12,7 @@
 - [O que ajuda a montar certo](#o-que-ajuda-a-montar-certo)
 - [Processo de desenvolvimento](#processo-de-desenvolvimento)
 - [Arquivos de fabricação](#arquivos-de-fabricação)
-- [Firmware e aplicativo](#firmware-e-aplicativo)
+- [Firmware, aplicativo, protocolo e esquema](#firmware-aplicativo-protocolo-e-esquema)
 - [O que falta provar](#o-que-falta-provar)
 - [Cuidados na bancada](#cuidados-na-bancada)
 
@@ -111,7 +111,7 @@ São defesas, não garantia. A montagem só fica provada com a conferência e os
 4. **Simulação.** Ilha e controle simulados em uso normal e com peças em falha. Os defeitos achados mudaram o circuito: por exemplo, dois resistores de 100 ohm por canal entraram para conter a ponta de tensão ao abrir a carga no meio do pulso.
 5. **Esquema e placa, no KiCad 10.** Quatro camadas, peças só na frente. Regras elétricas sem avisos e regras da placa sem problemas. As 292 redes conferem com uma lista de ligações escrita à parte.
 6. **Programa do STM32.** Testado no computador com placa e celular simulados: 18 de 18 grupos passam. Também rodou num STM32 emulado.
-7. **Aplicativo Android.** Escrito e testado no emulador do Android, contra o programa da placa rodando no computador. Nunca usou um Bluetooth de verdade.
+7. **Aplicativo Android.** Escrito e testado no emulador do Android e num Redmi Note 14 5G, contra o programa da placa rodando no computador. Nunca usou um Bluetooth de verdade.
 8. **Fabricação.** Arquivos lidos pelo site da JLCPCB, com 52 tipos de peça encontrados e os giros conferidos no visualizador, menos o de U5.
 9. **Próximo passo.** Montar, medir um canal com carga artificial e só depois os outros.
 
@@ -166,16 +166,18 @@ Faltam nessa lista, por placa, porque não têm código da LCSC no projeto:
 
 Preços e estoques mudam: confira antes de comprar.
 
-## Firmware e aplicativo
+## Firmware, aplicativo, protocolo e esquema
 
 | Pasta | O que é |
 |---|---|
 | [firmware/t2](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t2) | programa do STM32F030C8T6, em C, com placa simulada, defeitos provocados e emulador do processador |
 | [app-android](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-android) | aplicativo em Kotlin para Android 12 ou mais novo |
+| [protocolo](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/protocolo) | mensagens Bluetooth entre o aplicativo e a placa, versão 1 |
+| [hardware/placa-t2](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/hardware/placa-t2) | esquema em PDF e em KiCad 10 |
 
 O celular e a placa conversam por Bluetooth com mensagens assinadas por uma chave própria de cada aparelho. Sem ouvir o celular por 1,5 s, a placa para. Nada volta sozinho depois de parada, falha ou queda.
 
-Os programas do aplicativo são registros de estudos publicados, **não recomendações de tratamento**. Alguns comentários do código citam as pastas `protocolo`, `docs` e `hardware`, que não estão publicadas.
+Os programas do aplicativo são registros de estudos publicados, **não recomendações de tratamento**. Alguns comentários do código citam a pasta `docs` e os arquivos `regras-do-programa.md` e `circuito.md`, que não estão publicados.
 
 ## O que falta provar
 

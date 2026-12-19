@@ -1,6 +1,7 @@
 package br.fes.app
 
 import android.content.Intent
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import br.fes.nucleo.Chave
@@ -20,7 +21,9 @@ internal fun preparaTeste(intent: Intent, central: CentralReal) {
     else if (texto != null) central.guardaChave(texto)
 }
 
-/** A placa simulada no computador, vista de dentro do emulador do Android. */
+/** A placa simulada no computador. O emulador a vê em 10.0.2.2; um celular, pelo cabo USB, depois de "adb reverse tcp:7700 tcp:7700". */
+private val COMPUTADOR = if (Build.HARDWARE == "ranchu") "10.0.2.2" else "127.0.0.1"
+
 private class TransporteRede(private val ouvinte: Ouvinte) : Transporte {
     private val principal = Handler(Looper.getMainLooper())
     private val fila = LinkedBlockingQueue<ByteArray>()
@@ -29,7 +32,7 @@ private class TransporteRede(private val ouvinte: Ouvinte) : Transporte {
     override fun abre() {
         thread(isDaemon = true) {
             try {
-                soquete.connect(InetSocketAddress("10.0.2.2", 7700), 5000)
+                soquete.connect(InetSocketAddress(COMPUTADOR, 7700), 5000)
                 soquete.tcpNoDelay = true
                 val saida = thread(isDaemon = true) {
                     try { while (true) soquete.getOutputStream().write(fila.take()) } catch (_: IOException) { fecha() } catch (_: InterruptedException) {}

@@ -15,7 +15,7 @@ STM32F030C8T6, 48 MHz, C11, sem bibliotecas de fora.
 | [testes/emulador](testes/emulador) | emulador do processador, que executa o programa compilado |
 | [ferramentas](ferramentas) | gera a chave de cada aparelho |
 
-Todos os limites e tempos estão em [nucleo/ajustes.h](nucleo/ajustes.h), com a origem de cada um. As mensagens estão em protocolo.
+Todos os limites e tempos estão em [nucleo/ajustes.h](nucleo/ajustes.h), com a origem de cada um. As mensagens estão em [../../protocolo](../../protocolo).
 
 ## Compilar e testar
 

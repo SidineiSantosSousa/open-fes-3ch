@@ -130,6 +130,14 @@ class TelasTeste {
         assertEquals(antes, onde())
     }
 
+    /** Visto num Redmi Note 14: o aviso não pode cobrir os botões do canal em uso. */
+    @Test fun avisoNaoCobreOsBotoes() {
+        central = FakeCentral(Cena.avisado)
+        regra.setContent { DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(384.dp, 853.dp))) { Montado(central) } }
+        for (b in listOf("menos", "mais", "zerar")) { val n = no("canal-1-$b").fetchSemanticsNode(); assertEquals(b, n.size.height.toFloat(), n.boundsInRoot.height, 1f) }
+        some("nota-corrente"); poe(Cena.ativo); no("nota-corrente").assertIsDisplayed()
+    }
+
     /** O teclado de verdade, em tela pequena: o campo continua ali e aceita o número. */
     @Test fun tecladoNaoDesfazOCampo() {
         central = FakeCentral(Cena.incompleto)

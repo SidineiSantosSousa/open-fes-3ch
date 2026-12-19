@@ -1,0 +1,1686 @@
+{
+  "board": {
+    "3dviewports": [],
+    "design_settings": {
+      "defaults": {
+        "apply_defaults_to_fp_barcodes": false,
+        "apply_defaults_to_fp_dimensions": false,
+        "apply_defaults_to_fp_fields": false,
+        "apply_defaults_to_fp_shapes": false,
+        "apply_defaults_to_fp_text": false,
+        "board_outline_line_width": 0.05,
+        "copper_line_width": 0.2,
+        "copper_text_italic": false,
+        "copper_text_size_h": 1.5,
+        "copper_text_size_v": 1.5,
+        "copper_text_thickness": 0.3,
+        "copper_text_upright": false,
+        "courtyard_line_width": 0.05,
+        "dimension_precision": 4,
+        "dimension_units": 3,
+        "dimensions": {
+          "arrow_length": 1270000,
+          "extension_offset": 500000,
+          "keep_text_aligned": true,
+          "suppress_zeroes": true,
+          "text_position": 0,
+          "units_format": 0
+        },
+        "fab_line_width": 0.1,
+        "fab_text_italic": false,
+        "fab_text_size_h": 1.0,
+        "fab_text_size_v": 1.0,
+        "fab_text_thickness": 0.15,
+        "fab_text_upright": false,
+        "other_line_width": 0.1,
+        "other_text_italic": false,
+        "other_text_size_h": 1.0,
+        "other_text_size_v": 1.0,
+        "other_text_thickness": 0.15,
+        "other_text_upright": false,
+        "pads": {
+          "drill": 0.8,
+          "height": 1.27,
+          "width": 1.27
+        },
+        "silk_line_width": 0.1,
+        "silk_text_italic": false,
+        "silk_text_size_h": 1.0,
+        "silk_text_size_v": 1.0,
+        "silk_text_thickness": 0.1,
+        "silk_text_upright": false,
+        "zones": {
+          "border_display_style": 2,
+          "border_hatch_pitch": 0.5,
+          "corner_radius": 0.0,
+          "corner_smoothing": 0,
+          "fill_mode": 0,
+          "hatch_gap": 1.5,
+          "hatch_orientation": 0.0,
+          "hatch_smoothing_level": 0,
+          "hatch_smoothing_value": 0.1,
+          "hatch_thickness": 1.0,
+          "min_clearance": 0.5,
+          "min_island_area": 10.0,
+          "min_thickness": 0.25,
+          "pad_connection": 1,
+          "remove_islands": 0,
+          "thermal_relief_gap": 0.5,
+          "thermal_relief_spoke_width": 0.5
+        }
+      },
+      "diff_pair_dimensions": [],
+      "drc_exclusions": [],
+      "meta": {
+        "version": 2
+      },
+      "rule_severities": {
+        "annular_width": "error",
+        "clearance": "error",
+        "connection_width": "warning",
+        "copper_edge_clearance": "error",
+        "copper_sliver": "warning",
+        "courtyards_overlap": "error",
+        "creepage": "error",
+        "diff_pair_gap_out_of_range": "error",
+        "diff_pair_uncoupled_length_too_long": "error",
+        "drill_out_of_range": "error",
+        "duplicate_footprints": "warning",
+        "extra_footprint": "warning",
+        "footprint": "error",
+        "footprint_filters_mismatch": "ignore",
+        "footprint_symbol_field_mismatch": "warning",
+        "footprint_symbol_mismatch": "warning",
+        "footprint_type_mismatch": "ignore",
+        "hole_clearance": "error",
+        "hole_to_hole": "warning",
+        "holes_co_located": "warning",
+        "invalid_outline": "error",
+        "isolated_copper": "warning",
+        "item_on_disabled_layer": "error",
+        "items_not_allowed": "error",
+        "length_out_of_range": "error",
+        "lib_footprint_issues": "warning",
+        "lib_footprint_mismatch": "ignore",
+        "malformed_courtyard": "error",
+        "microvia_drill_out_of_range": "error",
+        "mirrored_text_on_front_layer": "warning",
+        "missing_courtyard": "ignore",
+        "missing_footprint": "warning",
+        "missing_tuning_profile": "warning",
+        "net_conflict": "warning",
+        "nonmirrored_text_on_back_layer": "warning",
+        "npth_inside_courtyard": "error",
+        "padstack": "warning",
+        "pth_inside_courtyard": "error",
+        "shorting_items": "error",
+        "silk_edge_clearance": "warning",
+        "silk_over_copper": "warning",
+        "silk_overlap": "warning",
+        "skew_out_of_range": "error",
+        "solder_mask_bridge": "error",
+        "starved_thermal": "error",
+        "text_height": "warning",
+        "text_on_edge_cuts": "error",
+        "text_thickness": "warning",
+        "through_hole_pad_without_hole": "error",
+        "too_many_vias": "error",
+        "track_angle": "error",
+        "track_dangling": "warning",
+        "track_not_centered_on_via": "ignore",
+        "track_on_post_machined_layer": "error",
+        "track_segment_length": "error",
+        "track_width": "error",
+        "tracks_crossing": "error",
+        "tuning_profile_track_geometries": "ignore",
+        "unconnected_items": "error",
+        "unresolved_variable": "error",
+        "via_dangling": "warning",
+        "zones_intersect": "error"
+      },
+      "rules": {
+        "max_error": 0.005,
+        "min_clearance": 0.15,
+        "min_connection": 0.15,
+        "min_copper_edge_clearance": 0.3,
+        "min_groove_width": 0.0,
+        "min_hole_clearance": 0.2,
+        "min_hole_to_hole": 0.25,
+        "min_microvia_diameter": 0.2,
+        "min_microvia_drill": 0.1,
+        "min_resolved_spokes": 1,
+        "min_silk_clearance": 0.0,
+        "min_text_height": 0.8,
+        "min_text_thickness": 0.08,
+        "min_through_hole_diameter": 0.3,
+        "min_track_width": 0.15,
+        "min_via_annular_width": 0.1,
+        "min_via_diameter": 0.5,
+        "solder_mask_to_copper_clearance": 0.0,
+        "use_height_for_length_calcs": true
+      },
+      "teardrop_options": [
+        {
+          "td_onpthpad": true,
+          "td_onroundshapesonly": false,
+          "td_onsmdpad": true,
+          "td_ontrackend": false,
+          "td_onvia": true
+        }
+      ],
+      "teardrop_parameters": [
+        {
+          "td_allow_use_two_tracks": true,
+          "td_curve_segcount": 0,
+          "td_enabled": false,
+          "td_height_ratio": 1.0,
+          "td_length_ratio": 0.5,
+          "td_maxheight": 2.0,
+          "td_maxlen": 1.0,
+          "td_on_pad_in_zone": false,
+          "td_target_name": "td_round_shape",
+          "td_width_to_size_filter_ratio": 0.9
+        },
+        {
+          "td_allow_use_two_tracks": true,
+          "td_curve_segcount": 0,
+          "td_enabled": false,
+          "td_height_ratio": 1.0,
+          "td_length_ratio": 0.5,
+          "td_maxheight": 2.0,
+          "td_maxlen": 1.0,
+          "td_on_pad_in_zone": false,
+          "td_target_name": "td_rect_shape",
+          "td_width_to_size_filter_ratio": 0.9
+        },
+        {
+          "td_allow_use_two_tracks": true,
+          "td_curve_segcount": 0,
+          "td_enabled": false,
+          "td_height_ratio": 1.0,
+          "td_length_ratio": 0.5,
+          "td_maxheight": 2.0,
+          "td_maxlen": 1.0,
+          "td_on_pad_in_zone": false,
+          "td_target_name": "td_track_end",
+          "td_width_to_size_filter_ratio": 0.9
+        }
+      ],
+      "track_widths": [],
+      "tuning_pattern_settings": {
+        "diff_pair_defaults": {
+          "corner_radius_percentage": 80,
+          "corner_style": 1,
+          "max_amplitude": 1.0,
+          "min_amplitude": 0.2,
+          "single_sided": false,
+          "spacing": 1.0
+        },
+        "diff_pair_skew_defaults": {
+          "corner_radius_percentage": 80,
+          "corner_style": 1,
+          "max_amplitude": 1.0,
+          "min_amplitude": 0.2,
+          "single_sided": false,
+          "spacing": 0.6
+        },
+        "single_track_defaults": {
+          "corner_radius_percentage": 80,
+          "corner_style": 1,
+          "max_amplitude": 1.0,
+          "min_amplitude": 0.2,
+          "single_sided": false,
+          "spacing": 0.6
+        }
+      },
+      "via_dimensions": [],
+      "zones_allow_external_fillets": false
+    },
+    "ipc2581": {
+      "bom_rev": "",
+      "dist": "",
+      "distpn": "",
+      "internal_id": "",
+      "mfg": "",
+      "mpn": "",
+      "sch_revision": ""
+    },
+    "layer_pairs": [],
+    "layer_presets": [],
+    "viewports": []
+  },
+  "boards": [],
+  "component_class_settings": {
+    "assignments": [],
+    "meta": {
+      "version": 0
+    },
+    "sheet_component_classes": {
+      "enabled": false
+    }
+  },
+  "cvpcb": {
+    "equivalence_files": []
+  },
+  "libraries": {
+    "pinned_footprint_libs": [],
+    "pinned_symbol_libs": []
+  },
+  "meta": {
+    "filename": "fes-t2.kicad_pro",
+    "version": 3
+  },
+  "net_settings": {
+    "classes": [
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "Default",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 2147483647,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.15,
+        "tuning_profile": "",
+        "via_diameter": 0.5,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "CONTROLE",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 0,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.15,
+        "tuning_profile": "",
+        "via_diameter": 0.5,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "ILHA1",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 1,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.15,
+        "tuning_profile": "",
+        "via_diameter": 0.5,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "ILHA2",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 2,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.15,
+        "tuning_profile": "",
+        "via_diameter": 0.5,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "ILHA3",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 3,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.15,
+        "tuning_profile": "",
+        "via_diameter": 0.5,
+        "via_drill": 0.3,
+        "wire_width": 6
+      }
+    ],
+    "meta": {
+      "version": 5
+    },
+    "net_colors": {},
+    "netclass_assignments": {},
+    "netclass_patterns": [
+      {
+        "netclass": "CONTROLE",
+        "pattern": "+3V3"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "+5V"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/1. Energia da ilha/+8V"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/1. Energia da ilha/+VBUS"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/1. Energia da ilha/GND_ILHA"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/1. Energia da ilha/VREF"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/2. Comandos isolados/CHOP_G"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/2. Comandos isolados/CORR_B"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/2. Comandos isolados/LIGA_B"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/2. Comandos isolados/POL_B"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/2. Comandos isolados/REG_O"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/2. Comandos isolados/RUN"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/2. Comandos isolados/VSET"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/3. Saída/CAP_A"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/3. Saída/IS"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/3. Saída/PN"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/3. Saída/PONTE_A"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/3. Saída/PONTE_B"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/3. Saída/PP"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/3. Saída/PULSO_N"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/3. Saída/REALIM"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/3. Saída/RETORNO"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/3. Saída/SAIDA_A"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/3. Saída/SAIDA_B"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/3. Saída/V_PONTE"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/4. Cortes e trava/FAULT"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/4. Cortes e trava/FAULT_N"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/4. Cortes e trava/IS_F"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/4. Cortes e trava/OFF_G"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/4. Cortes e trava/POR"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/4. Cortes e trava/REPET"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/4. Cortes e trava/TH_ALTO"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/4. Cortes e trava/TH_BAIXO"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/4. Cortes e trava/TH_REP"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/4. Cortes e trava/T_FASE"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/4. Cortes e trava/VB_S"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "/Canal 1/4. Cortes e trava/VCAP_F"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 1/5V_SAIDA"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 1/CORR"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 1/ECO"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 1/LIGA"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 1/POL"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 1/SATUROU"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 1/SAUDE"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/1. Energia da ilha/+8V"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/1. Energia da ilha/+VBUS"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/1. Energia da ilha/GND_ILHA"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/1. Energia da ilha/VREF"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/2. Comandos isolados/CHOP_G"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/2. Comandos isolados/CORR_B"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/2. Comandos isolados/LIGA_B"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/2. Comandos isolados/POL_B"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/2. Comandos isolados/REG_O"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/2. Comandos isolados/RUN"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/2. Comandos isolados/VSET"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/3. Saída/CAP_A"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/3. Saída/IS"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/3. Saída/PN"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/3. Saída/PONTE_A"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/3. Saída/PONTE_B"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/3. Saída/PP"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/3. Saída/PULSO_N"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/3. Saída/REALIM"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/3. Saída/RETORNO"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/3. Saída/SAIDA_A"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/3. Saída/SAIDA_B"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/3. Saída/V_PONTE"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/4. Cortes e trava/FAULT"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/4. Cortes e trava/FAULT_N"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/4. Cortes e trava/IS_F"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/4. Cortes e trava/OFF_G"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/4. Cortes e trava/POR"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/4. Cortes e trava/REPET"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/4. Cortes e trava/TH_ALTO"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/4. Cortes e trava/TH_BAIXO"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/4. Cortes e trava/TH_REP"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/4. Cortes e trava/T_FASE"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/4. Cortes e trava/VB_S"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "/Canal 2/4. Cortes e trava/VCAP_F"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 2/CORR"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 2/ECO"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 2/LIGA"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 2/POL"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 2/SATUROU"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 2/SAUDE"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/1. Energia da ilha/+8V"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/1. Energia da ilha/+VBUS"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/1. Energia da ilha/GND_ILHA"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/1. Energia da ilha/VREF"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/2. Comandos isolados/CHOP_G"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/2. Comandos isolados/CORR_B"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/2. Comandos isolados/LIGA_B"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/2. Comandos isolados/POL_B"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/2. Comandos isolados/REG_O"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/2. Comandos isolados/RUN"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/2. Comandos isolados/VSET"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/3. Saída/CAP_A"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/3. Saída/IS"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/3. Saída/PN"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/3. Saída/PONTE_A"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/3. Saída/PONTE_B"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/3. Saída/PP"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/3. Saída/PULSO_N"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/3. Saída/REALIM"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/3. Saída/RETORNO"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/3. Saída/SAIDA_A"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/3. Saída/SAIDA_B"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/3. Saída/V_PONTE"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/4. Cortes e trava/FAULT"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/4. Cortes e trava/FAULT_N"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/4. Cortes e trava/IS_F"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/4. Cortes e trava/OFF_G"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/4. Cortes e trava/POR"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/4. Cortes e trava/REPET"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/4. Cortes e trava/TH_ALTO"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/4. Cortes e trava/TH_BAIXO"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/4. Cortes e trava/TH_REP"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/4. Cortes e trava/T_FASE"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/4. Cortes e trava/VB_S"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "/Canal 3/4. Cortes e trava/VCAP_F"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 3/CORR"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 3/ECO"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 3/LIGA"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 3/POL"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 3/SATUROU"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Canal 3/SAUDE"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/BATE"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/BT_3V3"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/BT_LIGA"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/BT_PORTA"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/BT_TXD"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/BT_TX_MCU"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/NRST"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/PAREAR"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/PAR_ADC"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/SAI_ADC"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/SWCLK"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/SWDIO"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/VIN_ADC"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Energia e parada/5V_PAR"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Energia e parada/ARMAR"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Energia e parada/ARMAR_C"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Energia e parada/BOMBA"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Energia e parada/FB"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Energia e parada/OVP_R"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Energia e parada/OVP_S"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Energia e parada/PORTA_SW"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Energia e parada/REF_1V9"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Energia e parada/SEGURA"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Energia e parada/SW"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Energia e parada/VIGIA"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "GND_CTRL"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(C113-Pad1)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(C116-Pad2)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(C14-Pad1)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(C213-Pad1)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(C216-Pad2)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(C313-Pad1)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(C316-Pad2)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(D1-A)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(D1-K)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(D101-A)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(D101-K)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(D102-A)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(D102-K)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(D104-A)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(D104-K)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(D106-K)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(D107-K)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(D108-K)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(D109-K)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(D110-A)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(D111-A)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(D113-A)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(D113-K)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(D201-A)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(D201-K)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(D202-A)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(D202-K)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(D204-A)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(D204-K)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(D206-K)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(D207-K)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(D208-K)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(D209-K)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(D210-A)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(D211-A)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(D213-A)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(D213-K)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(D3-K)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(D301-A)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(D301-K)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(D302-A)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(D302-K)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(D304-A)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(D304-K)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(D306-K)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(D307-K)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(D308-K)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(D309-K)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(D310-A)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(D311-A)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(D313-A)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(D313-K)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(D5-A)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(D6-A)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(D6-K)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(J1-Pin_1)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(L101-Pad1)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(L102-Pad1)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(L201-Pad1)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(L202-Pad1)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(L301-Pad1)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(L302-Pad1)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(Q1-S)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(Q101-E)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(Q103-E)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(Q104-G)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(Q105-G)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(Q106-D)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(Q107-D)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(Q116-D)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(Q117-D)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(Q120-D)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(Q2-D)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(Q2-S)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(Q201-E)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(Q203-E)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(Q204-G)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(Q205-G)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(Q206-D)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(Q207-D)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(Q216-D)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(Q217-D)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(Q220-D)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(Q3-B)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(Q301-E)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(Q303-E)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(Q304-G)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(Q305-G)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(Q306-D)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(Q307-D)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(Q316-D)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(Q317-D)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(Q320-D)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(Q5-B)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(R101-Pad2)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(R11-Pad1)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(R133-Pad2)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(R139-Pad2)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(R145-Pad2)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(R157-Pad2)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(R177-Pad1)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(R178-Pad1)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(R179-Pad1)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(R201-Pad2)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(R233-Pad2)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(R239-Pad2)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(R245-Pad2)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(R257-Pad2)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(R277-Pad1)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(R278-Pad1)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(R279-Pad1)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(R301-Pad2)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(R333-Pad2)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(R339-Pad2)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(R345-Pad2)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(R357-Pad2)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(R377-Pad1)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(R378-Pad1)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(R379-Pad1)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(R5-Pad1)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(U1-BOOT)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(U1-EN)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(U102-REF)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(U111B-+)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(U111B--)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(U116-K)"
+      },
+      {
+        "netclass": "ILHA1",
+        "pattern": "Net-(U116-REF)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(U202-REF)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(U211B-+)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(U211B--)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(U216-K)"
+      },
+      {
+        "netclass": "ILHA2",
+        "pattern": "Net-(U216-REF)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(U2B-+)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(U302-REF)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(U311B-+)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(U311B--)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(U316-K)"
+      },
+      {
+        "netclass": "ILHA3",
+        "pattern": "Net-(U316-REF)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(U5-BOOT0)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(U6-RXD)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U5-PA15-Pad38)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U5-PB1-Pad19)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U5-PB15-Pad28)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U5-PC14-Pad3)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U5-PC15-Pad4)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U5-PF0-Pad5)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U5-PF1-Pad6)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U5-PF6-Pad35)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U5-PF7-Pad36)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-NC-Pad14)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P0-Pad12)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P11-Pad2)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P14-Pad7)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P15-Pad1)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P16-Pad9)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P17-Pad10)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P18-Pad11)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P2-Pad16)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P20-Pad18)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P23-Pad19)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P24-Pad20)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P3-Pad17)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P31-Pad3)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P32-Pad5)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P33-Pad6)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P34-Pad13)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "unconnected-(U6-P7-Pad4)"
+      }
+    ]
+  },
+  "pcbnew": {
+    "last_paths": {
+      "idf": "",
+      "netlist": "",
+      "plot": "",
+      "specctra_dsn": "",
+      "step": "",
+      "vrml": ""
+    },
+    "page_layout_descr_file": ""
+  },
+  "schematic": {
+    "bus_aliases": {},
+    "legacy_lib_dir": "",
+    "legacy_lib_list": [],
+    "top_level_sheets": [
+      {
+        "filename": "fes-t2.kicad_sch",
+        "name": "fes-t2",
+        "uuid": "00000000-0000-0000-0000-000000000000"
+      }
+    ]
+  },
+  "sheets": [],
+  "text_variables": {},
+  "tuning_profiles": {
+    "meta": {
+      "version": 0
+    },
+    "tuning_profiles_impedance_geometric": []
+  }
+}

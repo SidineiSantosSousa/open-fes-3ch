@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "fes")(type "KiCad")(uri "${KIPRJMOD}/fes.kicad_sym")(options "")(descr "Símbolos do projeto"))
+)
