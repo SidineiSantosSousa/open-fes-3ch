@@ -1,0 +1,419 @@
+package br.fes.nucleo
+
+/** Aparelho de mentira, só para demonstração: deixa experimentar o app sem a placa. Não há saída nenhuma.
+    Fala o mesmo protocolo e segue os estados, prazos e respostas de firmware/t2/nucleo. O que é mais simples que lá:
+    pareamento sempre aberto, tensões fixas, teste de partida que só depende do botão, filtros do pedido sem atraso.
+    Tudo na mesma linha de execução do [Controle]. O que chega só é tratado no [tique], então [envia] pode entregar direto a [Controle.recebe]. */
+class AparelhoFicticio(
+    private val chave: Chave,
+    private val sorteia: (Int) -> ByteArray,
+    private val agora: () -> Long,
+    private val envia: (ByteArray) -> Unit,
+) {
+    /** Como veio em PROGRAMA. Tempos em ms. */
+    private class CanalPrograma(val ativo: Boolean, val area: Int, val fase: Int, val inicio: Int, val subida: Int, val firme: Int, val descida: Int) {
+        val fim get() = inicio + subida + firme + descida
+        /** Corrente máxima, em µA: 50 mA ou 30 µC por fase. */
+        val teto get() = minOf(50_000, 30_000_000 / fase)
+        fun envelope(t: Int): Int = when {                      /* 0 a 1000 */
+            t < inicio || t >= fim -> 0
+            t < inicio + subida -> (t - inicio) * 1000 / subida
+            t < inicio + subida + firme -> 1000
+            else -> (fim - t) * 1000 / descida
+        }
+    }
+    private class Programa(val frequencia: Int, val intervalo: Int, val ciclo: Int, val sessao: Int, val canais: List<CanalPrograma>)
+
+    /** Saída de um canal. Correntes em µA. */
+    private class Saida {
+        var alvo = 0; var aplicada = 0; var agora = 0; var envelope = 0
+        var provada = 0; var satura = 0; var saturado = false; var solto = false
+        var proximoUs = 0L
+        fun apaga() { alvo = 0; aplicada = 0; agora = 0; envelope = 0 }
+        fun zera() { alvo = 0; aplicada = 0; provada = 0; satura = 0; saturado = false }
+    }
+
+    private var relogio = agora()                               /* até onde o aparelho já andou */
+    private val fila = ArrayDeque<Pair<Long, ByteArray>>()
+    private val leitor = Linha.Leitor(::quadro)
+
+    /* mundo */
+    private var paradaApertada = false
+    private val eletrodoSolto = BooleanArray(CANAIS)
+
+    /* conversa */
+    private var ligado = false
+    private var proposta: ByteArray? = null
+    private var propostaMs = 0
+    private var sessao: ByteArray? = null
+    private var recebido = 0L
+    private var enviado = 0L
+    private var caladoMs = 0L
+    private var estadoMs = 0
+    private val marcas = ArrayDeque<Pair<Long, Long>>()         /* contador e hora das últimas mensagens; cobre 2 s */
+    private var recusadas = 0
+
+    /* estado */
+    private var fase = Fase.INICIO
+    private var faseMs = 0
+    private var motivo = Motivo.NENHUM
+    private var canalMotivo: Int? = null
+    private var testeFeito = false
+    private var travaMs = DESCARGA_MS                           /* ao ligar também espera a descarga */
+    private var desligadaMs = 0
+    private var armaEm = 0
+    private var correcao = 0
+    private var passo = 0                                       /* do teste; 0 fora dele */
+    private var etapa = 0
+    private var etapaMs = 0
+    private var apertou = false
+    private var soltaMs = 0
+
+    /* estímulo */
+    private var programa: Programa? = null
+    private var resumo = 0
+    private val saidas = List(CANAIS) { Saida() }
+    private var cicloMs = 0
+    private var sessaoMs = 0
+    private var someMs = 0
+    private var someTotal = 0
+    private var pulsou = false
+
+    /* ---- rádio ---- */
+
+    fun conectou() { ligado = true }
+    fun caiu() { ligado = false; fila.clear(); leitor.limpa(); fecha() }
+    fun recebe(bytes: ByteArray) { if (ligado) fila.addLast(agora() to bytes) }
+
+    /** Chamar a cada 50 ms, mais ou menos. Anda de 1 em 1 ms até a hora atual. */
+    fun tique() {
+        val t = agora()
+        if (t - relogio > PULO_MS) relogio = t - PULO_MS        /* o celular dormiu: este tempo basta para parar e descarregar */
+        while (relogio < t) { entrega(); relogio++; passa1ms() }
+        entrega()
+    }
+
+    private fun entrega() { while (fila.isNotEmpty() && fila.first().first <= relogio) leitor.recebe(fila.removeFirst().second) }
+
+    /* ---- o que a pessoa faz com a caixa ---- */
+
+    /** Botão de parada da caixa. Um toque curto, entre dois tiques, também conta. */
+    fun botaoParada(apertado: Boolean) { tique(); paradaApertada = apertado }
+
+    /** Abaixo de 7 mA o aparelho não percebe que o eletrodo soltou, como a placa. */
+    fun eletrodoSolto(canal: Int, solto: Boolean) { eletrodoSolto[canal] = solto }
+
+    /** Imita a trava de proteção de um canal, para experimentar a tela de falha. Só age com energia nos canais. */
+    fun travaCanal(canal: Int) { if (fase == Fase.ARMADO || fase.emSessao) para(TRAVA_CANAL, canal) }
+
+    /* ---- estados ---- */
+
+    private fun vai(f: Fase) { fase = f; faseMs = 0 }
+
+    private fun para(m: Int, canal: Int? = null) {
+        if (m == TRAVA_CANAL && pulsou) travaMs = DESCARGA_MS
+        for (s in saidas) s.apaga()
+        desligadaMs = 0; passo = 0
+        testeFeito = if (fase == Fase.TESTE) m == Motivo.TESTE_OK else testeFeito && !Motivo.falha(m)
+        motivo = m; canalMotivo = canal
+        vai(if (Motivo.falha(m)) Fase.FALHA else Fase.ESPERA)
+    }
+
+    private fun passa1ms() {
+        faseMs++
+        if (travaMs > 0) travaMs--
+        if (!fase.energizada) desligadaMs++
+        if (paradaApertada && fase.energizada && (fase != Fase.TESTE || passo != 0 && passo != PASSO_PARADA)) para(Motivo.PARADA_FISICA)
+        when (fase) {
+            Fase.INICIO -> if (faseMs >= INICIO_MS) vai(Fase.ESPERA)
+            Fase.TESTE -> teste()
+            Fase.ARMANDO -> if (faseMs >= armaEm) vai(Fase.ARMADO)
+            Fase.ARMADO -> if (faseMs >= ARMADO_MS) para(Motivo.ARMADO_SEM_USO)
+            Fase.ATIVO, Fase.TERMINANDO -> estimula()
+            else -> {}
+        }
+        conversa1ms()
+        if (fase.emSessao) pulsos()
+    }
+
+    private fun teste() {
+        val (numero, canal, ms) = TESTE[etapa]
+        passo = numero
+        etapaMs++
+        if (numero == PASSO_PARADA) {                           /* a pessoa aperta, e depois solta por 300 ms seguidos */
+            if (etapaMs >= BOTAO_MS) { para(Motivo.SEM_PARADA_NO_TESTE); return }
+            if (!apertou) { if (paradaApertada) { apertou = true; etapaMs = 0; soltaMs = 0 }; return }
+            soltaMs = if (paradaApertada) 0 else soltaMs + 1
+            if (soltaMs < ms) return
+        } else if (etapaMs < ms) return
+        etapaMs = 0
+        if (++etapa == TESTE.size) para(Motivo.TESTE_OK)
+    }
+
+    /* ---- estímulo ---- */
+
+    private fun comeca() {
+        val p = programa!!
+        cicloMs = 0; sessaoMs = 0; pulsou = false
+        val periodo = 1_000_000L / p.frequencia
+        saidas.forEachIndexed { i, s -> s.apaga(); s.zera(); s.solto = false; s.proximoUs = relogio * 1000 + 10_000 + i * (periodo / CANAIS) }
+    }
+
+    /** Segundos que faltam, sem contar a rampa final. */
+    private fun restaS() = if (fase == Fase.ATIVO) programa!!.sessao / 1000 - sessaoMs / 1000 else 0
+
+    private fun estimula() {
+        val p = programa!!
+        val fim = fase == Fase.TERMINANDO
+        var acabou = false
+        if (fim) someMs = maxOf(0, someMs - 1)
+        else {
+            if (++cicloMs >= p.ciclo) cicloMs = 0
+            if (++sessaoMs >= p.sessao) {
+                acabou = true
+                someTotal = maxOf(1, (0 until CANAIS).maxOf { if (p.canais[it].ativo && saidas[it].agora > 0) p.canais[it].descida else 0 })
+                someMs = someTotal
+            }
+        }
+        for ((c, s) in p.canais.zip(saidas)) {
+            if (!c.ativo) continue
+            if (!fim && !acabou) { s.envelope = c.envelope(cicloMs); s.aplicada = minOf(s.alvo, s.aplicada + SUBIDA_UA) }
+            var ua = s.aplicada * s.envelope / 1000
+            if (fim) ua = ua * (someMs * 1000 / someTotal) / 1000
+            s.agora = if (ua < MINIMA_UA) 0 else ua
+        }
+        if (acabou) fase = Fase.TERMINANDO
+        if (fim && someMs == 0) para(Motivo.FIM_SESSAO)
+    }
+
+    private fun pulsos() {
+        val p = programa!!
+        for ((i, s) in saidas.withIndex()) while (s.proximoUs <= relogio * 1000) {
+            s.proximoUs += 1_000_000L / p.frequencia
+            if (s.agora > 0) { pulsou = true; contato(s, eletrodoSolto[i]) }
+        }
+    }
+
+    /** Corrente que não se alcança: primeiro o canal volta a 95% do que já entregou e não sobe; se continua, o eletrodo soltou e ele zera. */
+    private fun contato(s: Saida, saturou: Boolean) {
+        if (s.agora < SATUROU_MIN_UA) return
+        if (!saturou) { if (s.satura > 0) s.satura--; s.provada = maxOf(s.provada, s.agora); return }
+        s.satura += 2
+        if (s.satura < 2 * SATUROU_PULSOS) return
+        val seguro = s.provada - s.provada / 20
+        val firme = s.envelope == 1000 && s.aplicada == s.alvo
+        if (s.provada == 0 || s.agora < seguro || firme && s.saturado) { s.zera(); s.solto = true; return }
+        s.saturado = true; s.satura = 0
+        s.alvo = minOf(s.alvo, seguro); s.aplicada = minOf(s.aplicada, seguro)
+    }
+
+    /* ---- ordens ---- */
+
+    private fun foraDaEspera() = if (fase == Fase.FALHA) Resultado.TRAVADO else Resultado.ESTADO
+
+    private fun testar(): Resultado = when {
+        fase != Fase.ESPERA -> foraDaEspera()
+        travaMs > 0 -> Resultado.ESPERE
+        paradaApertada -> Resultado.PARADA
+        else -> { testeFeito = false; etapa = 0; etapaMs = 0; apertou = false; vai(Fase.TESTE); Resultado.COMECOU }
+    }
+
+    private fun programar(d: ByteArray): Pair<Resultado, Long> {
+        if (d.size != 6 + 10 * CANAIS) return Resultado.FORMATO to 0
+        val canais = List(CANAIS) { i ->
+            val k = 6 + 10 * i
+            if (d.u8(k) > 1) return Resultado.FORMATO to 0
+            CanalPrograma(d.u8(k) == 1, d.u8(k + 1), d.u16(k + 2), d.u16(k + 4) * 100, d.u8(k + 6) * 100, d.u16(k + 7) * 100, d.u8(k + 9) * 100)
+        }
+        if (fase != Fase.ESPERA) return foraDaEspera() to 0xFF00
+        val p = Programa(d.u8(0), d.u8(1), d.u16(2) * 100, d.u16(4) * 1000, canais)
+        programa = null
+        val (campo, canal) = erro(p) ?: run { programa = p; resumo = crc16(d); return Resultado.FEITO to resumo.toLong() }
+        return Resultado.FAIXA to (campo or (canal shl 8)).toLong()
+    }
+
+    /** Campo fora da faixa e canal, com os números do protocolo. */
+    private fun erro(p: Programa): Pair<Int, Int>? {
+        if (p.frequencia !in 1..100) return 1 to 255
+        if (p.intervalo !in 80..200) return 2 to 255
+        if (p.ciclo !in 1_000..300_000) return 3 to 255
+        if (p.sessao !in 1_000..3_600_000) return 4 to 255
+        for ((i, c) in p.canais.withIndex()) {
+            if (!c.ativo) continue
+            if (c.fase !in 120..500) return 6 to i
+            if (2 * c.fase * p.frequencia > 100_000) return 7 to i
+            if (c.subida > 10_000 || c.descida > 10_000 || c.fim == c.inicio || c.fim > p.ciclo) return 8 to i
+            if (c.area == 0) return 9 to i
+        }
+        return if (p.canais.none { it.ativo }) 5 to 255 else null
+    }
+
+    private fun armar(pedido: Int): Resultado = when {
+        programa != null && pedido != resumo -> Resultado.FALTA_PROGRAMA
+        fase != Fase.ESPERA -> foraDaEspera()
+        !testeFeito -> Resultado.FALTA_TESTE
+        programa == null -> Resultado.FALTA_PROGRAMA
+        travaMs > 0 -> Resultado.ESPERE
+        paradaApertada -> Resultado.PARADA
+        else -> { armaEm = maxOf(0, REPOUSO_MS - desligadaMs) + ARMANDO_MS; vai(Fase.ARMANDO); Resultado.COMECOU }
+    }
+
+    private fun iniciar(): Resultado {
+        if (fase != Fase.ARMADO) return foraDaEspera()
+        comeca(); vai(Fase.ATIVO)
+        return Resultado.FEITO
+    }
+
+    private fun corrente(i: Int, ua: Int): Resultado {
+        if (!fase.emSessao) return foraDaEspera()
+        val c = programa!!.canais.getOrNull(i)?.takeIf { it.ativo } ?: return Resultado.CANAL
+        val s = saidas[i]
+        if (ua <= s.alvo) {                                     /* baixar vale na hora */
+            if (ua < s.alvo) s.saturado = false
+            s.alvo = ua; s.aplicada = minOf(s.aplicada, ua)
+            if (ua == 0) s.zera()
+            return Resultado.FEITO
+        }
+        return when {
+            fase == Fase.TERMINANDO -> Resultado.ESTADO
+            ua > c.teto -> Resultado.FAIXA
+            ua - s.alvo > PASSO_UA -> Resultado.PASSO
+            s.saturado -> Resultado.SATURADO
+            else -> { s.solto = false; s.alvo = ua; Resultado.FEITO }
+        }
+    }
+
+    private fun reconhecer(): Resultado { if (fase != Fase.FALHA) return Resultado.ESTADO; vai(Fase.ESPERA); return Resultado.FEITO }
+
+    private fun calibrar(mv: Int): Resultado = when {
+        fase != Fase.ESPERA -> Resultado.ESTADO
+        mv !in -Controle.CALIBRA_MAX..Controle.CALIBRA_MAX -> Resultado.FAIXA
+        else -> { correcao = mv; Resultado.FEITO }
+    }
+
+    /* ---- conversa ---- */
+
+    private fun manda(k: ByteArray, tipo: Int, conta: Long, d: ByteArray) { if (ligado) envia(Linha.escreve(Quadro.monta(k, SENTIDO_APARELHO, tipo, conta, d))) }
+
+    private fun responde(tipo: Int, conta: Long, r: Resultado, extra: Long = 0) {
+        val k = sessao ?: return
+        manda(k, Tipo.RESPOSTA, ++enviado, byteArrayOf(tipo.toByte(), r.ordinal.toByte()) + le32(conta) + le32(extra))
+    }
+
+    private fun marca() { marcas.addLast(enviado to relogio); if (marcas.size > 8) marcas.removeFirst() }
+
+    /** Há quanto tempo saiu a mensagem citada, que é a idade máxima da ordem. Nulo: citação sem sentido. */
+    private fun idade(citada: Long): Long? = if (citada > enviado) null else marcas.lastOrNull { it.first <= citada }?.let { relogio - it.second }
+
+    private fun fecha() {
+        if (sessao != null && fase.energizada) para(Motivo.SEM_COMUNICACAO)
+        sessao?.fill(0)
+        sessao = null; proposta = null
+    }
+
+    private fun conversa1ms() {
+        if (proposta != null && ++propostaMs > PROPOSTA_MS) proposta = null
+        if (sessao == null) return
+        if (++caladoMs >= VIVO_MS) { fecha(); return }
+        if (++estadoMs >= ESTADO_MS) { estadoMs = 0; estado() }
+    }
+
+    private fun quadro(q: Quadro) {
+        val d = q.dados
+        if (d.size > CURTO && (fase == Fase.TESTE || fase.emSessao)) { recusadas++; return }
+        if (q.tipo == Tipo.OLA) { if (d.size == 16 && q.confere(chave.segredo, SENTIDO_APP)) ola(d) else recusadas++; return }
+        val nova = proposta
+        if (q.tipo == Tipo.CONFIRMA && nova != null && d.isEmpty() && q.conta > 0 && q.confere(nova, SENTIDO_APP)) { confirma(nova, q.conta); return }
+        val k = sessao
+        if (k == null || !q.confere(k, SENTIDO_APP)) { recusadas++; return }
+        if (q.tipo == Tipo.PARAR) {                             /* vale sempre, mesmo fora de ordem */
+            if (fase.energizada) para(Motivo.PEDIDO_APP)
+            recebido = maxOf(recebido, q.conta)
+            responde(q.tipo, q.conta, Resultado.FEITO)
+            return
+        }
+        if (q.conta <= recebido) { responde(q.tipo, q.conta, Resultado.CONTADOR, recebido); return }
+        recebido = q.conta
+        if (d.size < 4) { responde(q.tipo, q.conta, Resultado.FORMATO); return }
+        val ms = idade(d.u32(0))
+        if (ms == null || ms >= VIVO_MS) { responde(q.tipo, q.conta, Resultado.VELHA); return }
+        caladoMs = minOf(caladoMs, ms)                          /* conta da idade, não da chegada */
+        if (q.tipo != Tipo.VIVO) ordem(q.tipo, q.conta, d.copyOfRange(4, d.size))
+    }
+
+    private fun ola(d: ByteArray) {
+        if (fase.energizada) { manda(chave.segredo, Tipo.RECUSA, 0, byteArrayOf(3)); return }       /* ninguém assume uma sessão em andamento */
+        val n = sorteia(8)
+        proposta = cmac(chave.segredo, byteArrayOf('S'.code.toByte()) + d + n); propostaMs = 0
+        manda(chave.segredo, Tipo.DESAFIO, 0, chave.id + n + d.copyOfRange(8, 16))
+    }
+
+    private fun confirma(nova: ByteArray, conta: Long) {
+        fecha()
+        sessao = nova
+        recebido = conta; enviado = 0; caladoMs = 0; estadoMs = ESTADO_MS
+        marcas.clear()
+        responde(Tipo.CONFIRMA, conta, Resultado.FEITO)
+        marca()
+    }
+
+    private fun ordem(tipo: Int, conta: Long, d: ByteArray) {
+        var extra = 0L
+        val r = when {
+            tipo == Tipo.TESTAR && d.size == 1 && d.u8(0) == 0xA5 -> testar()
+            tipo == Tipo.PROGRAMA -> programar(d).also { extra = it.second }.first
+            tipo == Tipo.ARMAR && d.size == 2 -> armar(d.u16(0))
+            tipo == Tipo.INICIAR && d.isEmpty() -> iniciar()
+            tipo == Tipo.CORRENTE && d.size == 3 -> corrente(d.u8(0), d.u16(1) * 10)
+            tipo == Tipo.RECONHECER && d.isEmpty() -> reconhecer()
+            tipo == Tipo.CALIBRAR && d.size == 2 -> calibrar(d.s16(0))
+            else -> Resultado.FORMATO
+        }
+        responde(tipo, conta, r, extra)
+    }
+
+    private fun estado() {
+        val k = sessao ?: return
+        fun bit(b: Boolean, n: Int) = if (b) 1 shl n else 0
+        val ilhas = fase == Fase.ARMADO || fase.emSessao || passo > PASSO_PARADA
+        val par = if (paradaApertada) 0 else PAR_MV
+        /* pareamento aparece fechado, como na placa depois que o celular entra */
+        var d = byteArrayOf(fase.ordinal.toByte(), motivo.toByte(), (canalMotivo ?: 255).toByte(), passo.toByte(),
+            (bit(testeFeito, 0) or bit(programa != null, 1) or bit(paradaApertada, 2)).toByte(), ((travaMs + 999) / 1000).toByte()) +
+            le16(restaS()) + le16(VIN_MV) + le16(par) + le16(if (ilhas) par - QUEDA_MV else 0) + le32(recebido) + le16(0) + le16(recusadas + leitor.ruins)
+        for (s in saidas) d += le16(s.alvo / 10) + le16(s.agora / 10) + (bit(s.saturado, 0) or bit(s.solto, 1) or bit(s.envelope > 0, 2) or bit(ilhas, 3)).toByte()
+        enviado++
+        marca()
+        manda(k, Tipo.ESTADO, enviado, d + le16(correcao))
+    }
+
+    private companion object {
+        /* de firmware/t2/nucleo/ajustes.h */
+        const val INICIO_MS = 200
+        const val DESCARGA_MS = 10_000
+        const val REPOUSO_MS = 300
+        const val ARMANDO_MS = 180                              /* 100 de preparo, uns 25 até o canal responder e 55 de espera */
+        const val ARMADO_MS = 60_000
+        const val VIVO_MS = 1500L
+        const val ESTADO_MS = 250
+        const val PROPOSTA_MS = 5000
+        const val CURTO = 16
+        const val SUBIDA_UA = 5                                 /* por ms */
+        const val PASSO_UA = 2000
+        const val MINIMA_UA = 1000
+        const val SATUROU_MIN_UA = 7000
+        const val SATUROU_PULSOS = 5
+        const val BOTAO_MS = 60_000
+        const val TRAVA_CANAL = 24
+        const val PULO_MS = 60_000L
+        /* fictícias: só para as telas terem o que mostrar */
+        const val VIN_MV = 12_000
+        const val PAR_MV = 5_100
+        const val QUEDA_MV = 450
+
+        const val PASSO_PARADA = 4
+        /** Passo, canal e duração aproximada em ms. */
+        val TESTE: List<Triple<Int, Int?, Int>> = listOf(Triple(1, null, 320), Triple(2, null, 200), Triple(3, null, 350), Triple(PASSO_PARADA, null, 300)) +
+            List(CANAIS) { c -> listOf(5 to 480, 6 to 190, 7 to 215, 8 to 495, 9 to 480).map { (p, ms) -> Triple(p, c, ms) } }.flatten()
+    }
+}

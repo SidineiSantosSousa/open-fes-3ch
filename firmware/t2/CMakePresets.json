@@ -1,0 +1,8 @@
+{ "version": 3,
+  "configurePresets": [
+    { "name": "stm32", "displayName": "Placa T2 (STM32F030C8)", "generator": "Ninja", "binaryDir": "${sourceDir}/build/stm32",
+      "toolchainFile": "${sourceDir}/placa/arm-none-eabi.cmake", "cacheVariables": { "CMAKE_BUILD_TYPE": "None" } },
+    { "name": "pc", "displayName": "Testes no computador", "generator": "Ninja", "binaryDir": "${sourceDir}/build/pc",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "None", "CMAKE_C_COMPILER": "gcc" } } ],
+  "buildPresets": [ { "name": "stm32", "configurePreset": "stm32" }, { "name": "pc", "configurePreset": "pc" } ],
+  "testPresets": [ { "name": "pc", "configurePreset": "pc", "output": { "outputOnFailure": true } } ] }

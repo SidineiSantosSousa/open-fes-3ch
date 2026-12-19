@@ -2,13 +2,17 @@
 
 > **Somente bancada, com carga artificial. Não ligar em pessoas.**
 > A T2 ainda não foi fabricada nem medida: todos os números abaixo são de desenho, cálculo ou simulação. Não é um produto médico e não tem certificação.
-> O STM32 vem sem programa. Esta pasta não traz o programa, o esquema nem os testes de bancada. **Sem eles, não energize a placa.**
+> O STM32 vem sem programa. O [firmware](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t2) e o [aplicativo](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-android) estão aqui, mas só rodaram em computador e emulador. O esquema e o roteiro dos testes de bancada ainda não estão publicados. **Sem eles, não energize a placa.**
 
 ![Placa T2 em 3D](imagens/3d.png)
 
 - [Topologia](#topologia)
+- [Caixa](#caixa)
+- [Ligação dentro da caixa](#ligação-dentro-da-caixa)
+- [O que ajuda a montar certo](#o-que-ajuda-a-montar-certo)
 - [Processo de desenvolvimento](#processo-de-desenvolvimento)
 - [Arquivos de fabricação](#arquivos-de-fabricação)
+- [Firmware e aplicativo](#firmware-e-aplicativo)
 - [O que falta provar](#o-que-falta-provar)
 - [Cuidados na bancada](#cuidados-na-bancada)
 
@@ -16,30 +20,19 @@
 
 Uma parte de controle manda em três ilhas. Cada ilha é um estimulador com energia e limites próprios. Nenhum fio de cobre liga uma ilha à outra nem ao controle.
 
-```mermaid
-flowchart LR
-    F["Fonte externa<br/>12 V"] --> B["Fusível, diodo e<br/>conversor para 5 V"]
-    B --> S["STM32F030<br/>comanda e vigia"]
-    B --> P["Parada física<br/>contato NF"]
-    P --> Q["Chave dos 5 V<br/>das ilhas"]
-    C["Celular"] -. Bluetooth .-> R["Módulo<br/>PB-03F"]
-    R --- S
-    S -. libera .-> Q
-    Q ==>|"conversor isolado"| I1["Ilha 1"] --> O1["Saída 1"]
-    Q ==>|"conversor isolado"| I2["Ilha 2"] --> O2["Saída 2"]
-    Q ==>|"conversor isolado"| I3["Ilha 3"] --> O3["Saída 3"]
-    S <-. "6 sinais por luz" .-> I1
-    S <-. "6 sinais por luz" .-> I2
-    S <-. "6 sinais por luz" .-> I3
-```
+![Diagrama: a fonte e o controle à esquerda, três ilhas isoladas à direita](imagens/topologia.png)
+
+Linha cheia é energia; tracejada é sinal. O amarelo é a barreira: só passam o conversor isolado e seis sinais por luz em cada canal.
 
 ### Energia
 
-1. A fonte externa de 12 V passa por fusível e diodo. O TPS54202 baixa para 5,17 V.
+1. A fonte externa de 12 V entra no borne J1. A proposta é uma fonte médica; o modelo está A DEFINIR. O aparelho não liga direto na tomada. A entrada tem fusível de 1,5 A e um diodo: com os fios trocados, a placa não deve ligar. O TPS54202 baixa para 5,17 V.
 2. Os 5 V das ilhas passam pelo botão de parada e por uma chave. Ela só conduz com a parada fechada, uma ordem de armar e um sinal que o programa precisa repetir sem parar.
 3. Em cada ilha, um conversor isolado H0524S-2WR2 leva os 5 V a cerca de 24 V.
 
 ### Dentro de cada ilha
+
+![Forma do pulso: duas fases iguais e opostas](imagens/pulso.png)
 
 - Uma ponte inverte o sentido da corrente. O programa pede duas fases iguais e opostas, para a carga ficar perto de zero. Os optoacopladores podem mudar a largura de cada fase em alguns microssegundos.
 - Dois limitadores seguram a corrente perto de 68 mA. Capacitores em série bloqueiam corrente contínua.
@@ -51,6 +44,10 @@ O programa nunca pulsa dois canais ao mesmo tempo. O circuito não impede isso: 
 Os tetos de engenharia, por canal, são 100 mA e 40 V entre os eletrodos. Eles não são valores de tratamento.
 
 ### Isolação
+
+A placa tem quatro regiões separadas. As faixas amarelas não têm cobre em nenhuma camada.
+
+<img src="imagens/isolamento.png" width="620" alt="Placa com o controle e as três ilhas marcados, separados por faixas sem cobre">
 
 | O que atravessa | Peça | Isolação declarada |
 |---|---|---|
@@ -69,6 +66,43 @@ No desenho, o cobre de regiões diferentes fica a 8,03 mm ou mais. A exceção s
 
 Manter os canais isolados foi uma decisão do projeto, mesmo com uma opção mais barata. A conta é de 19/12/2026, sem frete, imposto, fonte nem botão de parada.
 
+## Caixa
+
+| Fechada | Com as tampas transparentes |
+|---|---|
+| ![Caixa fechada, com o botão vermelho à esquerda](imagens/caixa-fechada.png) | ![Caixa com as tampas transparentes, mostrando a placa](imagens/caixa-aberta.png) |
+
+O botão de parada fica à esquerda e é acionado com a palma. A caixa mede 178,8 x 144,8 x 52,8 mm, sem contar o botão, e sai da impressora 3D em três peças: base, tampa e torre. Foi desenhada, mas não impressa. Os arquivos dela ainda não estão neste repositório.
+
+![Corte da caixa](imagens/caixa-corte.png)
+
+No corte, a placa fica apoiada em pinos de plástico, com 2 mm livres acima da peça mais alta.
+
+## Ligação dentro da caixa
+
+![Fios dentro da caixa, vista de cima](imagens/ligacao.png)
+
+| Borne | O que liga | Cuidado |
+|---|---|---|
+| J1, fundo à esquerda | Fonte de 12 V: + em cima, − embaixo | Passa por fora da guia, longe da ilha 3 |
+| J2, em frente ao botão | Dois fios no contato NF do botão | Não há lado certo. Fio solto equivale a parar |
+| J104, J204 e J304 | Carga artificial dos canais 1, 2 e 3, fios A e B | Cada canal sai por um furo próprio |
+
+Os blocos escuros são ancoragens: uma abraçadeira segura cada cabo, para o puxão não chegar ao borne. Os fios não foram testados no modelo 3D.
+
+## O que ajuda a montar certo
+
+São defesas, não garantia. A montagem só fica provada com a conferência e os ensaios na placa real.
+
+| Erro possível | O que existe contra ele | O que depende de quem monta |
+|---|---|---|
+| Ligar no borne errado | Função de cada borne escrita na placa; canal com número e símbolo na tampa | Os cinco bornes são iguais: **nada impede a troca** |
+| Inverter os 12 V | Diodo na entrada | Conferir + e − antes de ligar |
+| Peça girada na montagem da JLCPCB | Giros conferidos no visualizador deles, menos o de U5 | Conferir o pino 1 de U5 na confirmação do pedido |
+| Conversor de outra marca | Código exato na lista: C7468875 | Não aceitar troca: há um de mesmo nome com pinos invertidos |
+| Parafuso de metal na barreira | Aviso na placa; a caixa usa pinos de plástico | Nunca trocar os pinos por parafusos |
+| Canal ou botão com defeito | Teste de partida, que o programa exige antes de armar e que inclui apertar a parada | Fazer o teste com as saídas vazias. Ele não percebe tudo: veja [Dentro de cada ilha](#dentro-de-cada-ilha) |
+
 ## Processo de desenvolvimento
 
 1. **Requisitos.** Três canais, placa de até 100 x 100 mm, Bluetooth, parada física que não depende do celular e limites também por circuito, não só pelo programa.
@@ -77,7 +111,7 @@ Manter os canais isolados foi uma decisão do projeto, mesmo com uma opção mai
 4. **Simulação.** Ilha e controle simulados em uso normal e com peças em falha. Os defeitos achados mudaram o circuito: por exemplo, dois resistores de 100 ohm por canal entraram para conter a ponta de tensão ao abrir a carga no meio do pulso.
 5. **Esquema e placa, no KiCad 10.** Quatro camadas, peças só na frente. Regras elétricas sem avisos e regras da placa sem problemas. As 292 redes conferem com uma lista de ligações escrita à parte.
 6. **Programa do STM32.** Testado no computador com placa e celular simulados: 18 de 18 grupos passam. Também rodou num STM32 emulado.
-7. **Aplicativo Android.** Em desenvolvimento.
+7. **Aplicativo Android.** Escrito e testado no emulador do Android, contra o programa da placa rodando no computador. Nunca usou um Bluetooth de verdade.
 8. **Fabricação.** Arquivos lidos pelo site da JLCPCB, com 52 tipos de peça encontrados e os giros conferidos no visualizador, menos o de U5.
 9. **Próximo passo.** Montar, medir um canal com carga artificial e só depois os outros.
 
@@ -132,12 +166,25 @@ Faltam nessa lista, por placa, porque não têm código da LCSC no projeto:
 
 Preços e estoques mudam: confira antes de comprar.
 
+## Firmware e aplicativo
+
+| Pasta | O que é |
+|---|---|
+| [firmware/t2](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t2) | programa do STM32F030C8T6, em C, com placa simulada, defeitos provocados e emulador do processador |
+| [app-android](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-android) | aplicativo em Kotlin para Android 12 ou mais novo |
+
+O celular e a placa conversam por Bluetooth com mensagens assinadas por uma chave própria de cada aparelho. Sem ouvir o celular por 1,5 s, a placa para. Nada volta sozinho depois de parada, falha ou queda.
+
+Os programas do aplicativo são registros de estudos publicados, **não recomendações de tratamento**. Alguns comentários do código citam as pastas `protocolo`, `docs` e `hardware`, que não estão publicadas.
+
 ## O que falta provar
 
 - **O teto estrito ainda está em aberto.** Com um fio da saída em curto com o terra ou a alimentação da ilha, a simulação ainda mostra uma ponta muito curta de até 106 mA, acima do teto de 100 mA. O valor depende do cabo e da placa.
 - **Uma falha só também pode passar de 40 V.** Se o resistor R186 ou R187, ou o equivalente dos canais 2 e 3, abrir, desligar a carga no meio do pulso gera uma ponta de 116 V na simulação, e nenhum teste da placa avisa. Mesmo com a placa boa, o teto de 40 V ao abrir a carga ainda precisa ser medido.
 - Duas falhas ao mesmo tempo também podem passar de 40 V: um caso simulado deu 42 V.
-- Isolação, aquecimento e corrente real: nada foi ensaiado.
+- Isolação, aquecimento com a caixa fechada e corrente real: nada foi ensaiado.
+- O botão de parada e a fonte ainda não foram escolhidos. A altura da torre da caixa depende do botão.
+- Uso em pessoas é outra etapa, com avaliação de engenharia, clínica e regulatória.
 - O programa que vem de fábrica no PB-03F e a homologação dele na Anatel não foram confirmados.
 
 ## Cuidados na bancada

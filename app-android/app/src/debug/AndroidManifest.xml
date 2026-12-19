@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Só na versão de testes: conversa por rede com a placa simulada no computador. A versão final não tem acesso à internet. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- deixa o serviço subir no emulador sem a permissão de Bluetooth -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+</manifest>

@@ -1,0 +1,405 @@
+/* Placa T2: STM32F030C8T6, 48 MHz pelo oscilador interno. Pinos conferidos com hardware/placa-t2 e com o DS9773. */
+#include "placa.h"
+#include "ajustes.h"
+#include "fes.h"
+#include "stm32f030.h"
+#include <string.h>
+
+/* porta A: 0-2 ECO, 3-5 SATUROU, 6 VIN, 7 SAI, 8-10 LIGA (TIM1), 11 POL_3, 12 BT_LIGA, 13-14 gravação
+   porta B: 0 PAR, 2 PAREAR, 3 ARMAR, 4-5 CORR_1 e 2 (TIM3), 6-7 rádio, 8 CORR_3 (TIM16), 9 BATE, 10 11 14 SAUDE, 12-13 POL_1 e 2
+   porta C: 13 LED do Bluetooth */
+#define LIGA_PINOS (BIT(8) | BIT(9) | BIT(10))
+#define NUNCA      0xFFFFu
+#define AMOSTRA_US 10u                     /* SATUROU é lido 10 us antes do fim da fase */
+
+static gpio_t *const POL_PORTA[CANAIS] = { GPIOB, GPIOB, GPIOA };
+static const uint16_t POL_PINO[CANAIS] = { BIT(12), BIT(13), BIT(11) };
+static const uint16_t SAUDE_PINO[CANAIS] = { BIT(10), BIT(11), BIT(14) };
+
+/* ---- tempo: SysTick a cada meio milissegundo ---- */
+static volatile uint32_t meios;
+void SysTick_Handler(void) { meios++; }
+
+uint32_t placa_us(void)
+{
+    uint32_t m, v;
+    do {                                   /* repete se o contador virou no meio da leitura */
+        m = meios;
+        v = SYSTICK->VAL;
+        if (SCB_ICSR & BIT(26)) { v = SYSTICK->VAL; m++; }     /* virou com a interrupção ainda esperando */
+    } while (m - meios > 1u);
+    return m * 500u + (23999u - v) / 48u;
+}
+
+/* ---- pulso: TIM1 a 1 MHz em disparo único. O próprio temporizador apaga LIGA no fim da fase. ----
+   Os três canais ficam sempre no modo PWM 2, ativos em nível baixo. Canal parado: comparação em NUNCA. */
+static struct {
+    volatile uint8_t etapa;                /* 0 livre; 1 e 2: fase em curso */
+    volatile bool terminou;
+    volatile bool pol_feito;
+    bool parado;                           /* sem pulso desde a última leitura de 1 ms: já pode soltar POL */
+    pulso_t p;
+    pulso_fim_t fim;
+} g;
+
+static void pol(uint8_t canal, bool aceso)
+{
+    if (aceso) POL_PORTA[canal]->BRR = POL_PINO[canal];
+    else POL_PORTA[canal]->BSRR = POL_PINO[canal];
+}
+
+static void liga_apaga(void)
+{
+    TIM1->BDTR = BIT(10);                  /* MOE em zero, OSSI: saída forçada em repouso (nível alto) na hora */
+    TIM1->CR1 = BIT(3) | BIT(2);
+    TIM1->DIER = 0;
+    TIM1->CCR1 = TIM1->CCR2 = TIM1->CCR3 = TIM1->CCR4 = NUNCA;
+    TIM1->EGR = BIT(0);
+    TIM1->SR = 0;
+}
+
+static void dispara(uint32_t espera, uint32_t fase)            /* com o contador parado */
+{
+    reg_t *ccr[CANAIS] = { &TIM1->CCR1, &TIM1->CCR2, &TIM1->CCR3 };
+    g.pol_feito = false;
+    for (uint8_t c = 0; c < CANAIS; c++) *ccr[c] = c == g.p.canal ? espera : NUNCA;
+    TIM1->ARR = espera + fase - 1u;
+    TIM1->CCR4 = POL_ESPERA_US;
+    TIM1->EGR = BIT(0);                    /* passa os valores novos e zera o contador; URS evita o aviso */
+    TIM1->SR = 0;
+    TIM1->DIER = BIT(0) | BIT(4);
+    TIM1->BDTR = BIT(15) | BIT(10);
+    TIM1->CR1 = BIT(3) | BIT(2) | BIT(0);
+}
+
+static void encerra(bool incompleto)
+{
+    liga_apaga();                          /* POL fica como está: trocar junto com LIGA quebraria a espera de 20 us */
+    g.fim.canal = g.p.canal;
+    g.fim.incompleto = incompleto;
+    g.etapa = 0;
+    g.terminou = true;
+}
+
+/* 20 us depois de LIGA apagar: troca POL. Depois, 10 us antes do fim da fase: lê SATUROU. */
+void TIM1_CC_Handler(void)
+{
+    if (!(TIM1->SR & BIT(4)) || !g.etapa) { TIM1->SR = ~BIT(4); return; }
+    uint32_t espera = g.etapa == 1 ? *(&TIM1->CCR1 + g.p.canal) : g.p.intervalo_us;
+    if (!g.pol_feito) {
+        pol(g.p.canal, g.etapa == 1 ? g.p.pol : !g.p.pol);
+        g.pol_feito = true;
+        if (TIM1->CNT + POL_FIRME_US > espera) { encerra(true); return; }     /* atrasou: sem esta fase */
+        TIM1->CCR4 = espera + g.p.fase_us - AMOSTRA_US;
+    } else {
+        g.fim.saturou[g.etapa - 1] = !(GPIOA->IDR & BIT(3 + g.p.canal));
+        TIM1->DIER = BIT(0);
+    }
+    TIM1->SR = ~BIT(4);
+}
+
+void TIM1_UP_Handler(void)                 /* a fase acabou e o contador parou sozinho */
+{
+    TIM1->SR = 0;
+    if (!g.etapa) return;
+    if (!g.pol_feito) encerra(true);
+    else if (g.etapa == 1 && g.p.duas) { g.etapa = 2; dispara(g.p.intervalo_us, g.p.fase_us); }
+    else encerra(false);
+}
+
+bool placa_pulso(const pulso_t *p)
+{
+    if (g.etapa || g.terminou || p->canal >= CANAIS || p->fase_us < FASE_MIN_US || p->fase_us > TESTE_FASE_MAX_US) return false;
+    if (p->duas && (p->fase_us > FASE_MAX_US || p->intervalo_us < INTERVALO_MIN_US || p->intervalo_us > INTERVALO_MAX_US)) return false;
+    trava();
+    uint32_t espera = p->inicio_us - placa_us();
+    bool ok = espera >= 100u && espera <= 10000u;
+    if (ok) {
+        g.p = *p;
+        g.parado = false;
+        memset(&g.fim, 0, sizeof g.fim);
+        g.etapa = 1;
+        dispara(espera, p->fase_us);
+    }
+    solta();
+    return ok;
+}
+
+bool placa_pulso_livre(void) { return !g.etapa && !g.terminou; }
+
+void placa_pulso_corta(void)
+{
+    trava();
+    liga_apaga();
+    g.etapa = 0; g.terminou = false; g.parado = false;
+    solta();
+}
+
+bool placa_pulso_fim(pulso_fim_t *f)
+{
+    if (!g.terminou) return false;
+    *f = g.fim;
+    g.terminou = false;
+    return true;
+}
+
+/* ---- pedido de corrente, BATE, ARMAR, luz ---- */
+void placa_pedido(uint8_t c, uint16_t fracao)
+{
+    uint32_t v = (fracao > 10000u ? 10000u : fracao) * 4u / 5u;
+    if (c == 0) TIM3->CCR1 = v; else if (c == 1) TIM3->CCR2 = v; else if (c == 2) TIM16->CCR1 = v;
+}
+void placa_bate(bool n)   { if (n) GPIOB->BSRR = BIT(9); else GPIOB->BRR = BIT(9); }
+void placa_armar(bool n)  { if (n) GPIOB->BSRR = BIT(3); else GPIOB->BRR = BIT(3); }
+void placa_luz_bt(bool a) { if (a) GPIOC->BRR = BIT(13); else GPIOC->BSRR = BIT(13); }
+
+/* ---- leituras ---- */
+static uint32_t converte(uint32_t canal)
+{
+    ADC->CHSELR = BIT(canal);
+    ADC->ISR = BIT(2) | BIT(3) | BIT(4);
+    ADC->CR |= BIT(2);
+    for (uint32_t n = 0; !(ADC->ISR & BIT(2)); n++) if (n > 2000u) return 0;    /* sem resposta vira zero, e zero desarma */
+    return ADC->DR & 0xFFFu;
+}
+
+void placa_le(leitura_t *l)
+{
+    static uint32_t vdda = 3300u * 16u;
+    uint32_t ref = converte(17), cal = VREFINT_CAL;
+    if (ref > 1000u && cal > 1000u && cal < 2000u) {
+        uint32_t v = 3300u * 16u * cal / ref;
+        vdda += ((int32_t)(v - vdda)) / 16;
+    }
+    uint32_t vin = converte(6) * vdda / (4095u * 16u), sai = converte(7) * vdda / (4095u * 16u), par = converte(8) * vdda / (4095u * 16u);
+    l->vin_mv = (int32_t)(vin * 115u / 15u);           /* 100k e 15k */
+    l->sai_mv = (int32_t)(sai * 2u);                   /* 47k e 47k */
+    l->par_mv = (int32_t)(par * 2u);
+    uint32_t a = GPIOA->IDR, b = GPIOB->IDR, b2 = GPIOB->IDR, b3 = GPIOB->IDR, bordas = EXTI->PR & 7u;
+    EXTI->PR = bordas;
+    l->eco_bordas = (uint8_t)bordas;
+    for (uint8_t c = 0; c < CANAIS; c++) {
+        l->eco[c] = !(a & BIT(c));
+        l->saturou[c] = !(a & BIT(3 + c));
+        l->saude[c] = !(b & b2 & b3 & SAUDE_PINO[c]);     /* apagada só se as três leituras disserem: contra ruído, sem esperar */
+    }
+    l->parear = !(b & BIT(2));
+    if (!g.etapa) {
+        if (g.parado) for (uint8_t c = 0; c < CANAIS; c++) pol(c, false);
+        g.parado = true;
+    }
+}
+
+/* ---- rádio ---- */
+static volatile uint8_t tx[256], rx[256];
+static volatile uint8_t tx_p, tx_t, rx_p, rx_t;
+
+void USART1_Handler(void)
+{
+    uint32_t e = USART1->ISR;
+    if (e & BIT(5)) {
+        uint8_t d = (uint8_t)USART1->RDR;
+        if (!(e & (BIT(1) | BIT(2))) && (uint8_t)(rx_p + 1u) != rx_t) { rx[rx_p] = d; rx_p++; }
+    }
+    USART1->ICR = BIT(0) | BIT(1) | BIT(2) | BIT(3);
+    if ((USART1->CR1 & BIT(7)) && (e & BIT(7))) {
+        if (tx_t != tx_p) USART1->TDR = tx[tx_t++];
+        else USART1->CR1 &= ~BIT(7);
+    }
+}
+
+void placa_radio_energia(bool ligada)
+{
+    if (!ligada) {
+        GPIOB->BRR = BIT(6);
+        GPIOB->MODER = (GPIOB->MODER & ~(3u << 12)) | 1u << 12;       /* linha de dados em zero antes de cortar a energia */
+        GPIOA->BSRR = BIT(12);
+        trava(); USART1->CR1 &= ~BIT(7); tx_t = tx_p; rx_t = rx_p; solta();
+    } else {
+        GPIOA->BRR = BIT(12);
+        GPIOB->MODER = (GPIOB->MODER & ~(3u << 12)) | 2u << 12;       /* USART em repouso: nível alto */
+    }
+}
+
+bool placa_radio_envia(const uint8_t *d, size_t n)
+{
+    if (n > (uint8_t)(tx_t - tx_p - 1u)) return false;
+    while (n--) { tx[tx_p] = *d++; tx_p++; }           /* primeiro o dado, depois o aviso */
+    trava(); USART1->CR1 |= BIT(7); solta();
+    return true;
+}
+
+int placa_radio_recebe(void)
+{
+    if (rx_t == rx_p) return -1;
+    uint8_t d = rx[rx_t];
+    rx_t++;
+    return d;
+}
+
+/* ---- memória: as últimas cinco páginas de 1 KB; a da chave fica em 0x0800F000 ---- */
+#define PAGINA0 0x0800EC00u
+const uint8_t *placa_pagina(uint8_t p) { return (const uint8_t *)(PAGINA0 + p * PAGINA_BYTES); }
+
+static bool flash_espera(void) { while (FLASH->SR & BIT(0)) { } bool ok = !(FLASH->SR & (BIT(2) | BIT(4))); FLASH->SR = BIT(2) | BIT(4) | BIT(5); return ok; }
+static void flash_abre(void) { IWDG->KR = 0xAAAA; if (FLASH->CR & BIT(7)) { FLASH->KEYR = 0x45670123u; FLASH->KEYR = 0xCDEF89ABu; } (void)flash_espera(); }
+
+bool placa_pagina_apaga(uint8_t p)
+{
+    if (p == PAG_CHAVE || p >= PAGINAS) return false;
+    flash_abre();
+    FLASH->CR = BIT(1);
+    FLASH->AR = PAGINA0 + p * PAGINA_BYTES;
+    FLASH->CR = BIT(1) | BIT(6);
+    (void)FLASH->CR;
+    bool ok = flash_espera();
+    FLASH->CR = BIT(7);
+    IWDG->KR = 0xAAAA;
+    return ok;
+}
+
+bool placa_pagina_grava(uint8_t p, uint16_t onde, const void *d, uint16_t n)
+{
+    const uint8_t *o = d;
+    if (p == PAG_CHAVE || p >= PAGINAS || ((onde | n) & 1u) || onde + n > PAGINA_BYTES) return false;
+    flash_abre();
+    bool ok = true;
+    for (uint16_t i = 0; i < n && ok; i += 2) {
+        FLASH->CR = BIT(0);
+        *(volatile uint16_t *)(PAGINA0 + p * PAGINA_BYTES + onde + i) = (uint16_t)(o[i] | o[i + 1] << 8);
+        ok = flash_espera();
+    }
+    FLASH->CR = BIT(7);
+    return ok;
+}
+
+/* ---- partida ---- */
+static void pino(gpio_t *g_, uint32_t n, uint32_t modo, uint32_t dreno, uint32_t resistor, uint32_t af)
+{
+    reg_t *afr = n < 8 ? &g_->AFRL : &g_->AFRH;
+    g_->OTYPER = (g_->OTYPER & ~BIT(n)) | dreno << n;
+    g_->PUPDR = (g_->PUPDR & ~(3u << (2 * n))) | resistor << (2 * n);
+    *afr = (*afr & ~(15u << (4 * (n & 7)))) | af << (4 * (n & 7));
+    g_->MODER = (g_->MODER & ~(3u << (2 * n))) | modo << (2 * n);
+}
+
+static void relogio(void)
+{
+    FLASH->ACR = 0x11;                      /* um ciclo de espera e busca antecipada, antes de subir a velocidade */
+    while ((FLASH->ACR & 7u) != 1u) { }
+    RCC->CFGR = 0x00280000u;                /* 8 MHz / 2 x 12 */
+    RCC->CR |= BIT(24);
+    while (!(RCC->CR & BIT(25))) { }
+    RCC->CFGR |= 2u;
+    while ((RCC->CFGR & 12u) != 8u) { }
+}
+
+static void perifericos(void)
+{
+    RCC->AHBENR |= BIT(17) | BIT(18) | BIT(19);
+    RCC->APB2ENR |= BIT(0) | BIT(9) | BIT(11) | BIT(14) | BIT(17);
+    RCC->APB1ENR |= BIT(1);
+    (void)RCC->APB1ENR;
+
+    /* LIGA: temporizador parado e em repouso antes de o pino passar para ele */
+    TIM1->PSC = 47;
+    TIM1->ARR = NUNCA - 1u;
+    TIM1->CR2 = BIT(8) | BIT(10) | BIT(12);                 /* repouso em nível alto: LED apagado */
+    TIM1->CCMR1 = 7u << 4 | BIT(3) | 7u << 12 | BIT(11);
+    TIM1->CCMR2 = 7u << 4 | BIT(3);                         /* canal 4: só conta tempo, sem pino */
+    TIM1->CCER = BIT(1) | BIT(5) | BIT(9);
+    TIM1->CCER = BIT(1) | BIT(5) | BIT(9) | BIT(0) | BIT(4) | BIT(8);
+    liga_apaga();
+
+    /* CORR: 1 kHz, aceso em nível baixo, começa em zero */
+    TIM3->PSC = 5; TIM3->ARR = 7999;
+    TIM3->CCMR1 = 6u << 4 | BIT(3) | 6u << 12 | BIT(11);
+    TIM3->CCER = BIT(1) | BIT(5) | BIT(0) | BIT(4);
+    TIM3->EGR = BIT(0);
+    TIM3->CR1 = BIT(7) | BIT(0);
+    TIM16->PSC = 5; TIM16->ARR = 7999;
+    TIM16->CCMR1 = 6u << 4 | BIT(3);
+    TIM16->CCER = BIT(1) | BIT(0);
+    TIM16->BDTR = BIT(15);
+    TIM16->EGR = BIT(0);
+    TIM16->CR1 = BIT(7) | BIT(0);
+
+    /* primeiro o nível, depois a função do pino */
+    GPIOA->BSRR = BIT(11) | BIT(12) | LIGA_PINOS;           /* POL_3 apagado, rádio desligado */
+    GPIOB->BSRR = BIT(12) | BIT(13) | BIT(4) | BIT(5) | BIT(8);
+    GPIOB->BRR = BIT(3) | BIT(6) | BIT(9);                  /* ARMAR, dados do rádio e BATE em zero */
+    GPIOC->BSRR = BIT(13);
+    for (uint32_t n = 8; n <= 10; n++) pino(GPIOA, n, 2, 1, 0, 2);
+    pino(GPIOA, 11, 1, 1, 0, 0);
+    pino(GPIOB, 12, 1, 1, 0, 0);
+    pino(GPIOB, 13, 1, 1, 0, 0);
+    pino(GPIOB, 4, 2, 1, 0, 1);
+    pino(GPIOB, 5, 2, 1, 0, 1);
+    pino(GPIOB, 8, 2, 1, 0, 2);
+    pino(GPIOB, 3, 1, 0, 0, 0);
+    pino(GPIOB, 9, 1, 0, 0, 0);
+    pino(GPIOB, 6, 1, 0, 0, 0);        /* BT_TX em zero antes de desligar o módulo */
+    pino(GPIOA, 12, 1, 0, 0, 0);
+    pino(GPIOB, 7, 2, 0, 0, 0);
+    pino(GPIOC, 13, 1, 1, 0, 0);
+    pino(GPIOA, 6, 3, 0, 0, 0);
+    pino(GPIOA, 7, 3, 0, 0, 0);
+    pino(GPIOB, 0, 3, 0, 0, 0);
+
+    EXTI->RTSR |= 7u;                                        /* bordas de ECO: só o registro, sem interrupção */
+    EXTI->FTSR |= 7u;
+    EXTI->IMR |= 7u;
+
+    ADC->CFGR2 = 2u << 30;                                   /* 48 / 4 = 12 MHz */
+    ADC->CR = BIT(31);
+    while (ADC->CR & BIT(31)) { }
+    for (volatile uint32_t n = 0; n < 50; n++) { }
+    ADC->ISR = BIT(0);
+    do ADC->CR |= BIT(0); while (!(ADC->ISR & BIT(0)));
+    ADC->SMPR = 6;                                           /* 71,5 ciclos: 6 us */
+    ADC->CFGR1 = BIT(12);
+    ADC_CCR = BIT(22);
+
+    USART1->BRR = 417;                                       /* 115200 */
+    USART1->CR1 = BIT(0) | BIT(2) | BIT(3) | BIT(5);
+
+    SYSTICK->LOAD = 23999; SYSTICK->VAL = 0; SYSTICK->CTRL = 7;
+    NVIC_IPR[IRQ_TIM1_UP / 4] = 0;                           /* TIM1 acima de tudo */
+    NVIC_IPR[IRQ_USART1 / 4] = 0x80u << (8 * (IRQ_USART1 % 4));
+    SCB_SHPR3 = 0x40000000u;
+    NVIC_ISER = BIT(IRQ_TIM1_UP) | BIT(IRQ_TIM1_CC) | BIT(IRQ_USART1);
+}
+
+static void cachorro(void)                                   /* reinicia o chip se o laço parar: de 67 a 133 ms */
+{
+    IWDG->KR = 0xCCCC;
+    IWDG->KR = 0x5555;
+    IWDG->PR = 1;
+    IWDG->RLR = 499;
+    while (IWDG->SR) { }
+    IWDG->KR = 0xAAAA;
+}
+
+void Falha_Handler(void)                                     /* erro do processador: apaga tudo e deixa o cão reiniciar */
+{
+    trava();
+    TIM1->BDTR = BIT(10);
+    GPIOB->BRR = BIT(3) | BIT(9);
+    for (;;) { }
+}
+
+int main(void)
+{
+    relogio();
+    perifericos();
+    cachorro();
+    solta();
+    fes_inicia();
+    for (uint32_t antes = meios;;) {
+        uint32_t n = meios - antes;
+        if (!n) { __asm volatile("wfi"); continue; }
+        antes += n;
+        fes_passo(n);
+        IWDG->KR = 0xAAAA;
+    }
+}

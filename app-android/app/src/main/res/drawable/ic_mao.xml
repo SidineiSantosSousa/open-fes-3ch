@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mão aberta com um pulso na palma. Uma cor só, para servir também de ícone temático. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M35.5,54L70.5,54L70.5,70C70.5,78 65,83 57,83L49,83C41,83 35.5,78 35.5,70zM38.5,69.5L46.9,69.5L49.8,64.4L55.8,79.7L60.9,69.5L67.5,69.5L67.5,66.5L59.1,66.5L56.2,72.3L50.2,57.6L45.1,66.5L38.5,66.5z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="7.2" android:strokeLineCap="round" android:pathData="M39.3,56L39.3,38" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="7.2" android:strokeLineCap="round" android:pathData="M48.6,56L48.6,30" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="7.2" android:strokeLineCap="round" android:pathData="M57.9,56L57.9,28.5" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="7.2" android:strokeLineCap="round" android:pathData="M66.9,56L66.9,33.5" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="7.2" android:strokeLineCap="round" android:pathData="M68.5,74C74,71 76.5,64 79.5,56.5" />
+</vector>

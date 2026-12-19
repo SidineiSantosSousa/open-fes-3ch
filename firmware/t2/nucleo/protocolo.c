@@ -1,0 +1,257 @@
+#include "protocolo.h"
+#include "ajustes.h"
+#include "cifra.h"
+#include "estado.h"
+#include "memoria.h"
+#include "placa.h"
+#include "radio.h"
+#include <string.h>
+
+static struct {
+    identidade_t id;
+    ajuste_t aj;
+    bool tem_id;
+    uint32_t partida, olas;
+    /* proposta: só vira sessão quando o aplicativo prova que também sabe a chave */
+    bool proposta;
+    uint8_t chave_prop[16], app_prop[8];
+    uint32_t prop_ms;
+    /* sessão */
+    bool aberta;
+    uint8_t chave[16];
+    uint32_t recebido, enviado, calado_ms, estado_ms;
+    struct { uint32_t conta, ms; } marca[8];                        /* quando saíram as últimas mensagens; cobre 2 s */
+    uint8_t marca_n;
+    uint32_t botao_ms, janela_ms;
+    uint16_t crc_programa, recusadas;
+    uint32_t agora_ms, ruido;
+} p;
+
+static uint16_t u16(const uint8_t *d) { return (uint16_t)(d[0] | d[1] << 8); }
+static uint32_t u32(const uint8_t *d) { return (uint32_t)u16(d) | (uint32_t)u16(d + 2) << 16; }
+static uint8_t *poe16(uint8_t *d, uint32_t v) { d[0] = (uint8_t)v; d[1] = (uint8_t)(v >> 8); return d + 2; }
+static uint8_t *poe32(uint8_t *d, uint32_t v) { return poe16(poe16(d, v), v >> 16); }
+
+void protocolo_inicia(void)
+{
+    memset(&p, 0, sizeof p);
+    p.tem_id = memoria_identidade(&p.id);
+    memoria_ajuste(&p.aj);
+    p.partida = memoria_partida();
+}
+
+bool protocolo_sessao(void) { return p.aberta; }
+bool protocolo_janela(void) { return p.janela_ms != 0; }
+
+/* A assinatura cobre também o sentido da mensagem: uma resposta do aparelho não serve como ordem. */
+static void assina(const uint8_t chave[16], uint8_t sentido, const uint8_t *q, size_t n, uint8_t mac[ASSINATURA])
+{
+    uint8_t t[1 + CABECA + DADOS_MAX], c[16];
+    t[0] = sentido;
+    memcpy(t + 1, q, n);
+    cmac(chave, t, n + 1, c);
+    memcpy(mac, c, ASSINATURA);
+}
+
+/* Toda ordem, menos PARAR, cita o contador da última mensagem que o celular recebeu do aparelho. A idade dessa mensagem
+   é o máximo que a ordem pode ter de idade. Sem isso, um intermediário poderia guardar mensagens boas, segurar o PARAR
+   e manter o estímulo, ou entregar um ARMAR muito depois. */
+static void marca(void)
+{
+    p.marca[p.marca_n].conta = p.enviado; p.marca[p.marca_n].ms = p.agora_ms;
+    p.marca_n = (uint8_t)((p.marca_n + 1) % 8);
+}
+
+static uint32_t idade(uint32_t citado)
+{
+    uint32_t melhor = 0, ms = 0;
+    if (citado > p.enviado) return UINT32_MAX;
+    for (uint8_t i = 0; i < 8; i++)
+        if (p.marca[i].conta && p.marca[i].conta <= citado && p.marca[i].conta > melhor) { melhor = p.marca[i].conta; ms = p.marca[i].ms; }
+    return melhor ? p.agora_ms - ms : UINT32_MAX;
+}
+
+static bool manda(const uint8_t *chave, uint8_t tipo, uint32_t conta, const uint8_t *d, uint8_t n)
+{
+    uint8_t q[QUADRO_MAX] = { VERSAO, tipo };
+    poe32(q + 2, conta);
+    q[6] = n;
+    memcpy(q + CABECA, d, n);
+    size_t k = CABECA + n;
+    if (chave) assina(chave, 'D', q, k, q + k); else memset(q + k, 0, ASSINATURA);
+    k += ASSINATURA;
+    poe16(q + k, crc16(q, k));
+    return radio_envia(q, k + 2);
+}
+
+static void recusa(uint8_t porque) { (void)manda(p.tem_id ? p.id.chave : 0, T_RECUSA, 0, &porque, 1); }
+
+static void responde(uint8_t tipo, uint32_t conta, resposta_t r, uint32_t extra)
+{
+    uint8_t d[10] = { tipo, (uint8_t)r };
+    poe32(poe32(d + 2, conta), extra);
+    (void)manda(p.chave, T_RESPOSTA, ++p.enviado, d, sizeof d);
+}
+
+static void fecha(void)
+{
+    if (p.aberta && estado_painel()->estado != ST_ESPERA) {
+        estado_t e = estado_painel()->estado;
+        if (e != ST_FALHA && e != ST_INICIO) estado_para(M_SEM_COMUNICACAO, 0xFF);
+    }
+    p.aberta = p.proposta = false;
+    memset(p.chave, 0, 16);
+    cifra_esquece();
+}
+
+void protocolo_caiu(void) { fecha(); }
+
+/* OLA: celular (8), número sorteado pelo app (8). Assinada com a chave do aparelho. */
+static void ola(const uint8_t *d)
+{
+    if (!p.partida) { recusa(RC_MEMORIA); return; }
+    if (!(p.aj.tem_app && iguais(p.aj.app, d, 8)) && !p.janela_ms) { recusa(RC_APERTE_PAREAR); return; }
+    if (estado_com_energia()) { recusa(RC_OCUPADO); return; }        /* ninguém assume uma sessão em andamento */
+    uint8_t t[25] = { 'N' }, n[16], resp[24];
+    poe32(poe32(poe32(t + 1, p.partida), ++p.olas), p.ruido);        /* a partida é gravada e não se repete; o ruído cobre uma memória estragada */
+    cmac(p.id.chave, t, 13, n);
+    t[0] = 'S'; memcpy(t + 1, d, 16); memcpy(t + 17, n, 8);
+    cmac(p.id.chave, t, 25, p.chave_prop);
+    memcpy(p.app_prop, d, 8);
+    p.proposta = true; p.prop_ms = 0;
+    memcpy(resp, p.id.id, 8); memcpy(resp + 8, n, 8); memcpy(resp + 16, d + 8, 8);
+    (void)manda(p.id.chave, T_DESAFIO, 0, resp, 24);
+}
+
+static void confirma(uint32_t conta)
+{
+    if (!(p.aj.tem_app && iguais(p.aj.app, p.app_prop, 8))) {
+        if (!p.janela_ms || estado_com_energia()) return;
+        p.aj.tem_app = true;
+        ajuste_t j;
+        memoria_ajuste(&j);                                          /* não perder uma calibração feita depois da partida */
+        j.tem_app = true; memcpy(j.app, p.app_prop, 8);
+        if (!memoria_guarda_ajuste(&j)) { p.proposta = false; memoria_ajuste(&p.aj); recusa(RC_MEMORIA); return; }
+        p.aj = j;
+    }
+    fecha();
+    memcpy(p.chave, p.chave_prop, 16);
+    p.aberta = true; p.janela_ms = 0;
+    p.recebido = conta; p.enviado = 0; p.calado_ms = 0; p.estado_ms = ESTADO_MS;
+    memset(p.marca, 0, sizeof p.marca);
+    responde(T_CONFIRMA, conta, R_FEITO, 0);
+    marca();
+}
+
+static resposta_t programa(const uint8_t *d, uint8_t n, uint32_t *extra)
+{
+    /* frequência, intervalo, ciclo(2), sessão(2); por canal: ativo, área, fase(2), início(2), subida, firme(2), descida */
+    if (n != 6 + 10 * CANAIS) return R_FORMATO;
+    programa_t g = { .freq_hz = d[0], .intervalo_us = d[1], .ciclo_ds = u16(d + 2), .sessao_s = u16(d + 4) };
+    for (uint8_t i = 0; i < CANAIS; i++) {
+        const uint8_t *c = d + 6 + 10 * i;
+        if (c[0] > 1) return R_FORMATO;
+        g.canal[i] = (canal_prog_t){ c[0] == 1, c[1], u16(c + 2), u16(c + 4), c[6], u16(c + 7), c[9] };
+    }
+    uint8_t campo = 0, canal = 0xFF;
+    resposta_t r = ordem_programa(&g, &campo, &canal);
+    if (r == R_FEITO) p.crc_programa = crc16(d, n);                 /* programa recusado não muda o resumo do que está valendo */
+    *extra = r == R_FEITO ? p.crc_programa : (uint32_t)(campo | canal << 8);
+    return r;
+}
+
+static void ordem(uint8_t tipo, uint32_t conta, const uint8_t *d, uint8_t n)
+{
+    resposta_t r = R_FORMATO;
+    uint32_t extra = 0;
+    switch (tipo) {
+    case T_TESTAR:     if (n == 1 && d[0] == 0xA5) r = ordem_testar(); break;      /* 0xA5: "nada ligado nas saídas" */
+    case T_PROGRAMA:   r = programa(d, n, &extra); break;
+    case T_ARMAR:      /* repete o resumo do programa: arma só o que a pessoa viu na tela */
+        if (n == 2) r = !estado_painel()->programa_ok || u16(d) == p.crc_programa ? ordem_armar() : R_FALTA_PROGRAMA;
+        break;
+    case T_INICIAR:    if (n == 0) r = ordem_iniciar(); break;
+    case T_CORRENTE:   if (n == 3) r = ordem_corrente(d[0], u16(d + 1) * 10u); break;      /* unidade: 10 uA */
+    case T_RECONHECER: if (n == 0) r = ordem_reconhecer(); break;
+    case T_CALIBRAR:   if (n == 2) r = ordem_calibrar((int16_t)u16(d)); break;
+    default: break;
+    }
+    responde(tipo, conta, r, extra);
+}
+
+void protocolo_recebe(const uint8_t *q, size_t n)
+{
+    uint8_t mac[ASSINATURA];
+    if (n < CABECA + ASSINATURA + 2 || q[0] != VERSAO || q[6] > DADOS_MAX || n != CABECA + q[6] + ASSINATURA + 2u || crc16(q, n - 2) != u16(q + n - 2)) {
+        p.recusadas++;
+        return;
+    }
+    uint8_t tipo = q[1], tam = q[6];
+    /* conferir a assinatura de um quadro longo atrasa o laço: com pulsos, só os curtos, que são todos os que valem nessa hora */
+    estado_t e = estado_painel()->estado;
+    if (tam > CURTO && (e == ST_ATIVO || e == ST_TERMINANDO || e == ST_TESTE)) { p.recusadas++; return; }
+    uint32_t conta = u32(q + 2);
+    const uint8_t *d = q + CABECA, *m = d + tam;
+    if (!p.tem_id) { if (tipo == T_OLA) recusa(RC_SEM_CHAVE); return; }
+    if (tipo == T_OLA) {
+        assina(p.id.chave, 'A', q, CABECA + tam, mac);
+        if (tam == 16 && iguais(mac, m, ASSINATURA)) ola(d); else p.recusadas++;
+        return;
+    }
+    if (tipo == T_CONFIRMA && p.proposta) {
+        assina(p.chave_prop, 'A', q, CABECA + tam, mac);
+        if (tam == 0 && conta && iguais(mac, m, ASSINATURA)) { confirma(conta); return; }
+    }
+    if (!p.aberta) { p.recusadas++; return; }
+    assina(p.chave, 'A', q, CABECA + tam, mac);
+    if (!iguais(mac, m, ASSINATURA)) { p.recusadas++; return; }
+    if (tipo == T_PARAR) {                                           /* parar vale sempre, mesmo fora de ordem */
+        resposta_t r = ordem_parar();
+        if (conta > p.recebido) p.recebido = conta;
+        responde(tipo, conta, r, 0);
+        return;
+    }
+    if (conta <= p.recebido) { responde(tipo, conta, R_CONTADOR, p.recebido); return; }
+    p.recebido = conta;
+    if (tam < 4) { responde(tipo, conta, R_FORMATO, 0); return; }
+    uint32_t ms = idade(u32(d));
+    if (ms >= VIVO_MS) { responde(tipo, conta, R_VELHA, 0); return; }
+    if (ms < p.calado_ms) p.calado_ms = ms;                          /* só isto mantém a sessão; conta da idade, não da chegada */
+    if (tipo != T_VIVO) ordem(tipo, conta, d + 4, (uint8_t)(tam - 4));
+}
+
+static void manda_estado(void)
+{
+    const painel_t *e = estado_painel();
+    uint8_t d[DADOS_MAX], *q = d;
+    *q++ = (uint8_t)e->estado; *q++ = (uint8_t)e->motivo; *q++ = e->canal; *q++ = e->passo_teste;
+    *q++ = (uint8_t)(e->teste_ok | e->programa_ok << 1 | e->parada_aberta << 2 | (p.janela_ms != 0) << 3);
+    *q++ = (uint8_t)e->espera_s;
+    q = poe16(q, saida_resta_s());
+    q = poe16(q, (uint32_t)e->leitura.vin_mv); q = poe16(q, (uint32_t)e->leitura.par_mv); q = poe16(q, (uint32_t)e->leitura.sai_mv);
+    q = poe32(q, p.recebido);
+    q = poe16(q, saida_perdidos()); q = poe16(q, p.recusadas);
+    for (uint8_t i = 0; i < CANAIS; i++) {
+        canal_estado_t c = saida_canal(i);
+        q = poe16(q, c.alvo_ua / 10u); q = poe16(q, c.agora_ua / 10u);
+        *q++ = (uint8_t)(c.saturado | c.sem_contato << 1 | c.no_tempo << 2 | e->leitura.saude[i] << 3);
+    }
+    q = poe16(q, (uint16_t)e->desvio_mv);
+    p.enviado++;
+    marca();
+    (void)manda(p.chave, T_ESTADO, p.enviado, d, (uint8_t)(q - d));
+}
+
+void protocolo_1ms(bool botao)
+{
+    const leitura_t *l = &estado_painel()->leitura;
+    p.agora_ms++;
+    p.ruido = (p.ruido ^ placa_us() ^ (uint32_t)(l->vin_mv << 20) ^ (uint32_t)(l->par_mv << 10) ^ (uint32_t)l->sai_mv) * 16777619u;
+    if (p.janela_ms) p.janela_ms--;
+    if (!botao) p.botao_ms = 0;
+    else if (p.botao_ms < PAREAR_SEGURA_MS && ++p.botao_ms == PAREAR_SEGURA_MS && !estado_com_energia()) p.janela_ms = PAREAR_JANELA_MS;
+    if (p.proposta && ++p.prop_ms > 5000) p.proposta = false;
+    if (!p.aberta) return;
+    if (++p.calado_ms >= VIVO_MS) { fecha(); return; }
+    if (++p.estado_ms >= ESTADO_MS) { p.estado_ms = 0; manda_estado(); }
+}
