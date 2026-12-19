@@ -2,7 +2,7 @@
 
 > **Somente bancada, com carga artificial. Não ligar em pessoas.**
 > A T2 ainda não foi fabricada nem medida: todos os números abaixo são de desenho, cálculo ou simulação. Não é um produto médico e não tem certificação.
-> O STM32 vem sem programa. O [firmware](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t2) e o [aplicativo](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-android) estão aqui, mas nunca rodaram numa placa de verdade. O [esquema](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/hardware/placa-t2) está publicado; o roteiro dos testes de bancada, não. **Sem esse roteiro, não energize a placa.**
+> O STM32 vem sem programa. O [firmware](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t2) e o [aplicativo](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-android) estão aqui, mas nunca rodaram numa placa de verdade. Antes de energizar, leia as [notas do circuito](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/circuito.md) e os [testes de bancada](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/regras-do-programa.md). **Os testes têm valores em aberto, e o passo a passo da primeira energização ainda não foi escrito. Sem ele, não energize a placa.**
 
 ![Placa T2 em 3D](imagens/3d.png)
 
@@ -12,7 +12,7 @@
 - [O que ajuda a montar certo](#o-que-ajuda-a-montar-certo)
 - [Processo de desenvolvimento](#processo-de-desenvolvimento)
 - [Arquivos de fabricação](#arquivos-de-fabricação)
-- [Firmware, aplicativo, protocolo e esquema](#firmware-aplicativo-protocolo-e-esquema)
+- [Firmware, aplicativo, protocolo e placa](#firmware-aplicativo-protocolo-e-placa)
 - [O que falta provar](#o-que-falta-provar)
 - [Cuidados na bancada](#cuidados-na-bancada)
 
@@ -166,18 +166,18 @@ Faltam nessa lista, por placa, porque não têm código da LCSC no projeto:
 
 Preços e estoques mudam: confira antes de comprar.
 
-## Firmware, aplicativo, protocolo e esquema
+## Firmware, aplicativo, protocolo e placa
 
 | Pasta | O que é |
 |---|---|
 | [firmware/t2](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t2) | programa do STM32F030C8T6, em C, com placa simulada, defeitos provocados e emulador do processador |
 | [app-android](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-android) | aplicativo em Kotlin para Android 12 ou mais novo |
 | [protocolo](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/protocolo) | mensagens Bluetooth entre o aplicativo e a placa, versão 1 |
-| [hardware/placa-t2](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/hardware/placa-t2) | esquema em PDF e em KiCad 10 |
+| [hardware/placa-t2](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/hardware/placa-t2) | esquema e layout em KiCad 10, notas do circuito e testes de bancada |
 
 O celular e a placa conversam por Bluetooth com mensagens assinadas por uma chave própria de cada aparelho. Sem ouvir o celular por 1,5 s, a placa para. Nada volta sozinho depois de parada, falha ou queda.
 
-Os programas do aplicativo são registros de estudos publicados, **não recomendações de tratamento**. Alguns comentários do código citam a pasta `docs` e os arquivos `regras-do-programa.md` e `circuito.md`, que não estão publicados.
+Os programas do aplicativo são registros de estudos publicados, **não recomendações de tratamento**. Alguns comentários do código citam a pasta `docs`, que não está publicada.
 
 ## O que falta provar
 

@@ -1,6 +1,7 @@
 /* Todos os números do programa da placa T2, num lugar só.
    [R] vem de hardware/placa-t2/regras-do-programa.md. [P] é proposta do projeto, a confirmar na bancada.
-   Nada aqui é valor de tratamento. Os tetos de 100 mA e 40 V são do circuito, não deste programa. */
+   Nada aqui é valor de tratamento. Os tetos de 100 mA e 40 V cabem ao circuito,
+   não a este programa, e ainda não estão provados. */
 #ifndef AJUSTES_H
 #define AJUSTES_H
 
@@ -26,7 +27,7 @@
 #define SUBIDA_UA_POR_MS   5u        /* [P] pedido novo sobe no máximo 5 mA por segundo; descer é na hora */
 
 /* contato do eletrodo, pelo aviso SATUROU [P] */
-#define SATUROU_MIN_UA     7000u     /* o documento diz 5 a 55 mA; na simulação do circuito, com a saída aberta, ele só acende com certeza a partir de uns 6 mA */
+#define SATUROU_MIN_UA     7000u     /* [R] só vale de 7 a 55 mA; na simulação, com a saída aberta, só acende com certeza a partir de uns 6 mA */
 #define SATUROU_PULSOS     5u
 #define PROVADO_PULSOS     1u        /* [P] pulsos bons seguidos antes de a corrente contar como entregue; com 1 a 3 Hz não dá para esperar mais */
 

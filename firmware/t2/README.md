@@ -3,7 +3,7 @@
 STM32F030C8T6, 48 MHz, C11, sem bibliotecas de fora.
 
 > **Só rodou no computador.** Nenhuma placa existe ainda. Nada aqui foi medido, e a placa é só para carga artificial.
-> Os tetos de 100 mA e 40 V são do circuito e não dependem deste programa.
+> Os tetos de 100 mA e 40 V cabem ao circuito, não a este programa, e ainda não estão provados: a simulação tem casos que passam deles. Os casos estão no [README da placa](../../hardware/placa-t2/README.md).
 
 ## Pastas
 
@@ -52,7 +52,7 @@ Números do programa real num STM32 emulado, com a placa simplificada. **Não s�
 ## Como funciona
 
 1. **Ligar.** Tudo apagado por 200 ms. Nada é armado sozinho. O primeiro teste só é aceito 10 s depois, porque pode ter havido uma trava antes de desligar.
-2. **Teste de partida**, por ordem da pessoa e sem nada ligado nas saídas. Faz os 9 passos de regras-do-programa.md. No passo 4 a pessoa aperta e solta a parada.
+2. **Teste de partida**, por ordem da pessoa e sem nada ligado nas saídas. Faz os 9 passos de [regras-do-programa.md](../../hardware/placa-t2/regras-do-programa.md). No passo 4 a pessoa aperta e solta a parada.
 3. **Programa**: frequência, fases, rampas, ciclo e canais. Fora da faixa, é recusado inteiro.
 4. **Armar**, depois **iniciar**. As correntes começam em zero e a pessoa sobe uma a uma, até 2 mA por ordem e 5 mA por segundo.
 5. **Parar**: pelo aplicativo, pela parada física, por perda do celular ou por falha. Corta na hora, sem rampa. Só o fim normal da sessão desce com rampa.
@@ -96,6 +96,7 @@ Quem abrir a caixa e ligar um gravador consegue ler a chave. Proteção de leitu
 |---|---|
 | Relação entre CORR e corrente real | a conta em `ajustes.h` é calculada. A placa não mede a corrente |
 | Diferença PAR menos SAI de cada placa | a margem da regra de 0,6 V é quase toda o erro de leitura. Ordem CALIBRAR |
+| Corte do capacitor de bloqueio | o ensaio pede pulsos de uma só polaridade. Este programa não os faz, e falta um programa de bancada |
 | Descarga do módulo Bluetooth (1 s, proposto) | se for pouco, o módulo não reinicia |
 | Firmware que vem no PB-03F e como ele divide os blocos | com outro firmware não há comunicação |
 | Exatidão do relógio interno com a temperatura | ±5% típico. Muda a frequência dos pulsos e pode atrapalhar a serial |

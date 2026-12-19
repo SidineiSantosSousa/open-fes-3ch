@@ -1,0 +1,28 @@
+(version 1)
+# Fios que vão ao borne de saida, depois dos resistores de 100 ohms: nada chega a menos de 1 mm
+(rule "fios_de_saida"
+  (condition "(A.NetName == '/Canal 1/3. Saída/SAIDA_A' || A.NetName == '/Canal 1/3. Saída/SAIDA_B' || A.NetName == 'Net-(L101-Pad1)' || A.NetName == 'Net-(L102-Pad1)') || (B.NetName == '/Canal 1/3. Saída/SAIDA_A' || B.NetName == '/Canal 1/3. Saída/SAIDA_B' || B.NetName == 'Net-(L101-Pad1)' || B.NetName == 'Net-(L102-Pad1)') || (A.NetName == '/Canal 2/3. Saída/SAIDA_A' || A.NetName == '/Canal 2/3. Saída/SAIDA_B' || A.NetName == 'Net-(L201-Pad1)' || A.NetName == 'Net-(L202-Pad1)') || (B.NetName == '/Canal 2/3. Saída/SAIDA_A' || B.NetName == '/Canal 2/3. Saída/SAIDA_B' || B.NetName == 'Net-(L201-Pad1)' || B.NetName == 'Net-(L202-Pad1)') || (A.NetName == '/Canal 3/3. Saída/SAIDA_A' || A.NetName == '/Canal 3/3. Saída/SAIDA_B' || A.NetName == 'Net-(L301-Pad1)' || A.NetName == 'Net-(L302-Pad1)') || (B.NetName == '/Canal 3/3. Saída/SAIDA_A' || B.NetName == '/Canal 3/3. Saída/SAIDA_B' || B.NetName == 'Net-(L301-Pad1)' || B.NetName == 'Net-(L302-Pad1)')")
+  (constraint clearance (min 1mm)))
+# As duas pontas do mesmo indutor
+(rule "indutor_de_saida"
+  (condition "((A.NetName == '/Canal 1/3. Saída/SAIDA_A' || A.NetName == 'Net-(L101-Pad1)') && (B.NetName == '/Canal 1/3. Saída/SAIDA_A' || B.NetName == 'Net-(L101-Pad1)')) || ((A.NetName == '/Canal 1/3. Saída/SAIDA_B' || A.NetName == 'Net-(L102-Pad1)') && (B.NetName == '/Canal 1/3. Saída/SAIDA_B' || B.NetName == 'Net-(L102-Pad1)')) || ((A.NetName == '/Canal 2/3. Saída/SAIDA_A' || A.NetName == 'Net-(L201-Pad1)') && (B.NetName == '/Canal 2/3. Saída/SAIDA_A' || B.NetName == 'Net-(L201-Pad1)')) || ((A.NetName == '/Canal 2/3. Saída/SAIDA_B' || A.NetName == 'Net-(L202-Pad1)') && (B.NetName == '/Canal 2/3. Saída/SAIDA_B' || B.NetName == 'Net-(L202-Pad1)')) || ((A.NetName == '/Canal 3/3. Saída/SAIDA_A' || A.NetName == 'Net-(L301-Pad1)') && (B.NetName == '/Canal 3/3. Saída/SAIDA_A' || B.NetName == 'Net-(L301-Pad1)')) || ((A.NetName == '/Canal 3/3. Saída/SAIDA_B' || A.NetName == 'Net-(L302-Pad1)') && (B.NetName == '/Canal 3/3. Saída/SAIDA_B' || B.NetName == 'Net-(L302-Pad1)'))")
+  (constraint clearance (min 0.5mm)))
+# Eletrodos longe dos pontos antes do limitador de corrente
+(rule "antes_do_limitador"
+  (condition "((A.NetName == '/Canal 1/3. Saída/CAP_A' || A.NetName == '/Canal 1/3. Saída/PONTE_B') && (B.NetName == '/Canal 1/1. Energia da ilha/+VBUS' || B.NetName == 'Net-(Q103-E)' || B.NetName == '/Canal 1/3. Saída/V_PONTE')) || ((A.NetName == '/Canal 2/3. Saída/CAP_A' || A.NetName == '/Canal 2/3. Saída/PONTE_B') && (B.NetName == '/Canal 2/1. Energia da ilha/+VBUS' || B.NetName == 'Net-(Q203-E)' || B.NetName == '/Canal 2/3. Saída/V_PONTE')) || ((A.NetName == '/Canal 3/3. Saída/CAP_A' || A.NetName == '/Canal 3/3. Saída/PONTE_B') && (B.NetName == '/Canal 3/1. Energia da ilha/+VBUS' || B.NetName == 'Net-(Q303-E)' || B.NetName == '/Canal 3/3. Saída/V_PONTE'))")
+  (constraint clearance (min 0.5mm)))
+# Controle, canal 1, canal 2 e canal 3: 8 mm de um para o outro, em todas as camadas
+(rule "barreira_distancia"
+  (condition "(A.NetClass == 'CONTROLE' && B.NetClass == 'ILHA1') || (A.NetClass == 'CONTROLE' && B.NetClass == 'ILHA2') || (A.NetClass == 'CONTROLE' && B.NetClass == 'ILHA3') || (A.NetClass == 'ILHA1' && B.NetClass == 'ILHA2') || (A.NetClass == 'ILHA1' && B.NetClass == 'ILHA3') || (A.NetClass == 'ILHA2' && B.NetClass == 'ILHA3')")
+  (constraint clearance (min 8mm)))
+(rule "barreira_superficie"
+  (condition "(A.NetClass == 'CONTROLE' && B.NetClass == 'ILHA1') || (A.NetClass == 'CONTROLE' && B.NetClass == 'ILHA2') || (A.NetClass == 'CONTROLE' && B.NetClass == 'ILHA3') || (A.NetClass == 'ILHA1' && B.NetClass == 'ILHA2') || (A.NetClass == 'ILHA1' && B.NetClass == 'ILHA3') || (A.NetClass == 'ILHA2' && B.NetClass == 'ILHA3')")
+  (constraint creepage (min 8mm)))
+# Cobre perto do pino oposto do conversor: 7 mm
+(rule "perto_do_conversor"
+  (condition "((A.NetClass == 'CONTROLE' && B.NetClass == 'ILHA1') || (A.NetClass == 'CONTROLE' && B.NetClass == 'ILHA2') || (A.NetClass == 'CONTROLE' && B.NetClass == 'ILHA3') || (A.NetClass == 'ILHA1' && B.NetClass == 'ILHA2') || (A.NetClass == 'ILHA1' && B.NetClass == 'ILHA3') || (A.NetClass == 'ILHA2' && B.NetClass == 'ILHA3')) && (A.memberOfFootprint('U101') || A.memberOfFootprint('U201') || A.memberOfFootprint('U301') || B.memberOfFootprint('U101') || B.memberOfFootprint('U201') || B.memberOfFootprint('U301'))")
+  (constraint clearance (min 7mm)))
+# Pinos 2 e 5 do proprio conversor: 6,02 mm em linha reta. O rasgo so aumenta o caminho pela placa
+(rule "pinos_do_conversor"
+  (condition "((A.NetClass == 'CONTROLE' && B.NetClass == 'ILHA1') || (A.NetClass == 'CONTROLE' && B.NetClass == 'ILHA2') || (A.NetClass == 'CONTROLE' && B.NetClass == 'ILHA3') || (A.NetClass == 'ILHA1' && B.NetClass == 'ILHA2') || (A.NetClass == 'ILHA1' && B.NetClass == 'ILHA3') || (A.NetClass == 'ILHA2' && B.NetClass == 'ILHA3')) && (A.memberOfFootprint('U101') || A.memberOfFootprint('U201') || A.memberOfFootprint('U301')) && (B.memberOfFootprint('U101') || B.memberOfFootprint('U201') || B.memberOfFootprint('U301'))")
+  (constraint clearance (min 6mm)))

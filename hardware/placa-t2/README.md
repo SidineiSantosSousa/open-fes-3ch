@@ -1,10 +1,13 @@
-# Esquema da placa T2
+# Placa T2: esquema, layout e testes de bancada
 
 > **Só para bancada, com carga artificial. Não ligar em pessoas.**
 > Nada foi fabricado nem medido.
 
 - [esquema-placa-t2.pdf](esquema-placa-t2.pdf): 18 páginas, para ler sem instalar nada. As dos canais 2 e 3 repetem as do canal 1.
-- [fes-t2.kicad_pro](fes-t2.kicad_pro): o mesmo esquema, para abrir no KiCad 10.
+- [fes-t2.kicad_pro](fes-t2.kicad_pro): esquema e placa, para abrir no KiCad 10.
+- [fes-t2.kicad_pcb](fes-t2.kicad_pcb): layout de quatro camadas. [fes-t2.kicad_dru](fes-t2.kicad_dru) tem as regras de distância, inclusive os 8 mm entre canais.
+- [circuito.md](circuito.md): como o circuito funciona, como medir sem juntar os canais e a regra da carga de teste.
+- [regras-do-programa.md](regras-do-programa.md): o que o circuito exige do STM32, o teste de partida e os testes de bancada.
 
 | Folha | O que tem |
 |---|---|
@@ -19,9 +22,13 @@
 
 O primeiro algarismo do número da peça é o canal: R120, R220 e R320 são a mesma peça nos canais 1, 2 e 3. Números abaixo de 100 são das folhas energia e controle, que ficam fora das ilhas.
 
-As regras elétricas do KiCad não dão nenhum aviso. Isso confere as ligações do desenho, **não prova que o circuito é seguro nem que funciona**. O que ainda está em aberto está no [README principal](../../README.md#o-que-falta-provar).
+As regras elétricas e as da placa, no KiCad, não dão nenhum aviso. Está desligado de propósito o aviso de diferença entre as peças da placa e a biblioteca `fes.pretty`: riscos brancos que se encostavam foram tirados só na placa. **Não atualize as peças pela biblioteca.**
 
-O layout da placa em KiCad, as notas do circuito e o roteiro dos testes de bancada ainda não estão publicados. Os arquivos para fabricar estão em [jlcpcb](../../jlcpcb).
+Essas regras conferem as ligações e as distâncias do desenho. **Não provam que o circuito é seguro nem que funciona**. O que ainda está em aberto está no [README principal](../../README.md#o-que-falta-provar).
+
+Os testes de bancada ainda têm valores **A DEFINIR** e nunca foram feitos numa placa. Um deles, o do corte do capacitor, depende de um programa de bancada que não existe. O passo a passo da primeira energização também não foi escrito. **Sem ele, não energize a placa.**
+
+Os arquivos para fabricar estão em [jlcpcb](../../jlcpcb).
 
 ## Bibliotecas
 
