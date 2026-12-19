@@ -24,7 +24,7 @@ A placa é ligada por partes. Os conversores são soldados à mão, por último,
 - Multímetro a pilha.
 - Para a etapa 8: osciloscópio a bateria com duas pontas, ou ponta diferencial. Sem isso, pare na etapa 7.
 - Gravador ST-Link.
-- Botão de parada com retenção e contato NF. O modelo está **A DEFINIR**.
+- [Botão de parada](../../mecanica/caixa-t2/README.md#botão-de-parada) com retenção e contato NF: Metaltex P20AKR-R-1B, com o bloco de contato trocado pelo M20-1B/D.
 - Resistor de 470 ohm, 1%, 0,5 W ou mais. Só resistor: sem capacitor.
 - Haste de plástico para o botão PAREAR.
 - 4 pés de silicone adesivos, com 5 mm ou mais de altura, e uma base isolante, seca e limpa.

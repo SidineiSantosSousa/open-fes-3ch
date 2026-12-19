@@ -21,7 +21,7 @@ Caixa em três peças para impressora 3D: base, tampa da placa e torre do botão
 ## Conferido no modelo do computador
 
 - A placa, com todas as peças, só toca nos apoios. Sobram 2 mm acima do conversor, que é a peça mais alta.
-- Base, tampa, torre e a maquete do botão não se sobrepõem. As malhas dos três STL estão fechadas.
+- Base, tampa, torre e a maquete do botão Metaltex, com as medidas do catálogo, não se sobrepõem. As malhas dos três STL estão fechadas.
 - Quatro pinos de plástico, nas faixas sem cobre, seguram a placa. Quatro apoios ficam sob os cantos marcados PE. **Não troque pino por parafuso de metal.**
 - Os parafusos de metal ficam a 13 mm ou mais da borda da placa, medidos no centro do parafuso.
 - Os fios não estão no modelo. O de 12 V sobe pela esquerda, por fora da guia, para não passar junto da ilha 3.
@@ -32,6 +32,19 @@ Caixa em três peças para impressora 3D: base, tampa da placa e torre do botão
 - São seis rebaixos de 10,4 mm no fundo para pés de borracha.
 - As saídas têm número e marca gravada: ponto, duas barras e triângulo.
 - As luzes aparecem por uma camada fina da tampa, dentro dos anéis. PAREAR é um furo: aperte com um palito de plástico.
+
+## Botão de parada
+
+Botão Metaltex **P20AKR-R-1B**, vermelho, de 40 mm: trava ao apertar e gira para destravar. Troque o bloco de contato dele pelo **M20-1B/D**.
+
+- **Por que trocar:** a placa passa só 5 V por esse contato. O [catálogo da Metaltex](https://metaltex.com.br/assets/produtos/pdf/p20.pdf) só informa o mínimo de 5 V e 5 mA para o bloco /D, que tem banho de ouro. Para o bloco comum, o campo está vazio.
+- **Corrente:** o catálogo dá 2,7 A em 24 V CC (DC-13) e 10 A térmicos. Na placa passam até cerca de 0,9 A em uso, e o circuito limita em 1,1 a 1,4 A (calculado).
+- **Contato:** 1 NF com ruptura positiva, resistência inicial abaixo de 50 mΩ. Use só o bloco NF, marcado 1B, nunca o 1A.
+- **Medidas do catálogo:** furo de 22,5 mm, 42 mm atrás do painel, 31,5 mm acima dele. Sobram 6 mm até o fundo da caixa. Com o botão, a altura total fica perto de 84 mm.
+- **Posição:** o lado de 40 mm do suporte fica no sentido esquerda-direita da caixa, o mais estreito da torre (46 mm). Girado em 90 graus, ele bate nas colunas dos parafusos.
+- **A confirmar com o botão na mão:** a espessura máxima de painel, que o catálogo não informa (aqui são 2,4 mm), o aperto do anel no plástico impresso e a força para apertar.
+
+Antes de montar, confira com o multímetro: solto, conduz; apertado, abre e continua aberto até girar.
 
 ## Impressão e montagem
 
@@ -45,9 +58,8 @@ PETG para o protótipo, com parede de 2,4 mm e tampa em cor clara, para a luz pa
 
 | Item | Medida usada agora | Por que importa |
 | --- | --- | --- |
-| Botão de parada, contato NF | furo de 22,6 mm, 46 mm de profundidade, cabeça de 40 mm | muda a altura da torre |
 | Cabos | 5 mm de diâmetro | muda os furos e as ancoragens |
 | Insertos M3 | furo de 4,0 mm, 8 mm de profundidade | o encaixe muda de um fabricante para outro |
 | Conector das saídas | cabo direto, sem conector no painel | a versão final pode pedir conector protegido contra toque |
 
-São medidas provisórias, não de uma peça escolhida. Imprima primeiro um pedaço com o furo do botão, um inserto e um pino. A caixa não foi avaliada contra queda, líquido, fogo nem aquecimento com a placa ligada.
+São medidas provisórias, não de peças escolhidas. Imprima primeiro um pedaço com o furo do botão, um inserto e um pino. A caixa não foi avaliada contra queda, líquido, fogo nem aquecimento com a placa ligada.

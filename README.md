@@ -75,7 +75,7 @@ Manter os canais isolados foi uma decisão do projeto, mesmo com uma opção mai
 
 O botão de parada fica à esquerda e é acionado com a palma. A caixa mede 178,8 x 144,8 x 52,8 mm, sem contar o botão, e sai da impressora 3D em três peças: base, tampa e torre. Foi desenhada, mas não impressa.
 
-Os arquivos para imprimir (STL e 3MF) e para editar (STEP e SolidCraft) estão em [mecanica/caixa-t2](mecanica/caixa-t2). **O botão de parada ainda não foi escolhido, e ele define a altura da torre:** leia antes [o que falta definir](mecanica/caixa-t2/README.md#a-definir-antes-de-imprimir-a-versão-final).
+Os arquivos para imprimir (STL e 3MF) e para editar (STEP e SolidCraft) estão em [mecanica/caixa-t2](mecanica/caixa-t2). O [botão de parada](mecanica/caixa-t2/README.md#botão-de-parada) é um Metaltex P20AKR-R-1B com o bloco de contato M20-1B/D. Cabos e insertos ainda têm medidas provisórias: leia antes [o que falta definir](mecanica/caixa-t2/README.md#a-definir-antes-de-imprimir-a-versão-final).
 
 ![Corte da caixa](imagens/caixa-corte.png)
 
@@ -188,7 +188,7 @@ Os programas do aplicativo são registros de estudos publicados, **não recomend
 - **Uma falha só também pode passar de 40 V.** Se o resistor R186 ou R187, ou o equivalente dos canais 2 e 3, abrir, desligar a carga no meio do pulso gera uma ponta de 116 V na simulação, e nenhum teste da placa avisa. Mesmo com a placa boa, o teto de 40 V ao abrir a carga ainda precisa ser medido.
 - Duas falhas ao mesmo tempo também podem passar de 40 V: um caso simulado deu 42 V.
 - Isolação, aquecimento com a caixa fechada e corrente real: nada foi ensaiado.
-- O botão de parada e a fonte ainda não foram escolhidos. A altura da torre da caixa depende do botão.
+- A fonte ainda não foi escolhida. O botão de parada foi escolhido pelo catálogo, mas ainda não foi testado na placa nem na caixa.
 - Uso em pessoas é outra etapa, com avaliação de engenharia, clínica e regulatória.
 - O programa que vem de fábrica no PB-03F e a homologação dele na Anatel não foram confirmados.
 
