@@ -2,7 +2,7 @@
 
 > **Somente bancada, com carga artificial. Não ligar em pessoas.**
 > A T2 ainda não foi fabricada nem medida: todos os números abaixo são de desenho, cálculo ou simulação. Não é um produto médico e não tem certificação.
-> O STM32 vem sem programa. O [firmware](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t2) e o [aplicativo](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-android) estão aqui, mas nunca rodaram numa placa de verdade. Antes de energizar, leia as [notas do circuito](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/circuito.md) e os [testes de bancada](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/regras-do-programa.md). **Os testes têm valores em aberto, e o passo a passo da primeira energização ainda não foi escrito. Sem ele, não energize a placa.**
+> O STM32 vem sem programa. O [firmware](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t2) e o [aplicativo](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-android) estão aqui, mas nunca rodaram numa placa de verdade. Antes de energizar, leia as [notas do circuito](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/circuito.md) e os [testes de bancada](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/regras-do-programa.md). **Só energize seguindo a [primeira energização](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/primeira-energizacao.md), etapa por etapa.** Esse roteiro nunca foi executado, e os testes ainda têm valores em aberto.
 
 ![Placa T2 em 3D](imagens/3d.png)
 
@@ -153,7 +153,7 @@ Não troque estas peças por parecidas, porque os pinos 1 e 2 podem vir invertid
 As quantidades de `lcsc/BOM.xlsx` são para **2 placas montadas**. A coluna "Por placa" serve para outras quantidades. O módulo Bluetooth tem 1 de reserva, e o pedido mínimo da barra de pinos é de 20 unidades.
 
 - Bornes: entrada do fio para fora da placa.
-- Conversores: pino 1 na ilha quadrada.
+- Conversores: pino 1 na ilha quadrada. **Solde por último**, um de cada vez, na etapa 4 da [primeira energização](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/primeira-energizacao.md).
 - Módulo U6: antena para fora, sobre o recorte da borda.
 
 Faltam nessa lista, por placa, porque não têm código da LCSC no projeto:
@@ -173,7 +173,7 @@ Preços e estoques mudam: confira antes de comprar.
 | [firmware/t2](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t2) | programa do STM32F030C8T6, em C, com placa simulada, defeitos provocados e emulador do processador |
 | [app-android](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-android) | aplicativo em Kotlin para Android 12 ou mais novo |
 | [protocolo](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/protocolo) | mensagens Bluetooth entre o aplicativo e a placa, versão 1 |
-| [hardware/placa-t2](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/hardware/placa-t2) | esquema e layout em KiCad 10, notas do circuito e testes de bancada |
+| [hardware/placa-t2](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/hardware/placa-t2) | esquema e layout em KiCad 10, notas do circuito, primeira energização e testes de bancada |
 
 O celular e a placa conversam por Bluetooth com mensagens assinadas por uma chave própria de cada aparelho. Sem ouvir o celular por 1,5 s, a placa para. Nada volta sozinho depois de parada, falha ou queda.
 

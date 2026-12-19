@@ -7,6 +7,7 @@
 - [fes-t2.kicad_pro](fes-t2.kicad_pro): esquema e placa, para abrir no KiCad 10.
 - [fes-t2.kicad_pcb](fes-t2.kicad_pcb): layout de quatro camadas. [fes-t2.kicad_dru](fes-t2.kicad_dru) tem as regras de distância, inclusive os 8 mm entre canais.
 - [circuito.md](circuito.md): como o circuito funciona, como medir sem juntar os canais e a regra da carga de teste.
+- [primeira-energizacao.md](primeira-energizacao.md): passo a passo para ligar a placa pela primeira vez, por partes.
 - [regras-do-programa.md](regras-do-programa.md): o que o circuito exige do STM32, o teste de partida e os testes de bancada.
 
 | Folha | O que tem |
@@ -26,7 +27,9 @@ As regras elétricas e as da placa, no KiCad, não dão nenhum aviso. Está desl
 
 Essas regras conferem as ligações e as distâncias do desenho. **Não provam que o circuito é seguro nem que funciona**. O que ainda está em aberto está no [README principal](../../README.md#o-que-falta-provar).
 
-Os testes de bancada ainda têm valores **A DEFINIR** e nunca foram feitos numa placa. Um deles, o do corte do capacitor, depende de um programa de bancada que não existe. O passo a passo da primeira energização também não foi escrito. **Sem ele, não energize a placa.**
+Os testes de bancada ainda têm valores **A DEFINIR** e nunca foram feitos numa placa. Um deles, o do corte do capacitor, depende de um programa de bancada que não existe.
+
+**Só energize seguindo a [primeira energização](primeira-energizacao.md).** O roteiro nunca foi executado: ninguém tem uma placa destas ainda.
 
 Os arquivos para fabricar estão em [jlcpcb](../../jlcpcb).
 

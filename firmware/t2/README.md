@@ -68,7 +68,7 @@ Com pouquíssimos pulsos por ciclo (1 a 5 Hz ligado por até 2 s) isso pode demo
 
 ## Gravar (nunca feito)
 
-Grave com a placa **sem nada nas saídas**. Primeiro a chave, numa pasta fora do projeto. Cada arquivo serve uma única vez; se o chip for apagado, gere outro:
+Na primeira vez, siga a [primeira energização](../../hardware/placa-t2/primeira-energizacao.md). Grave com a placa **sem nada nas saídas**. Primeiro a chave, numa pasta fora do projeto. Cada arquivo serve uma única vez; se o chip for apagado, gere outro:
 
 O Python que vem com o KiCad serve:
 
