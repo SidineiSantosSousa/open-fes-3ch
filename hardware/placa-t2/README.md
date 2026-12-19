@@ -35,6 +35,6 @@ Os arquivos para fabricar estão em [jlcpcb](../../jlcpcb).
 
 ## Bibliotecas
 
-[fes.kicad_sym](fes.kicad_sym) e [fes.pretty](fes.pretty) partem das [bibliotecas oficiais do KiCad](https://www.kicad.org/libraries/license/), com mudanças. O encapsulamento DCDC_SIP7_H_S-2W e os símbolos H0524S-2WR2 e PB-03F foram desenhados para este projeto. As partes que vêm do KiCad seguem a licença CC BY-SA 4.0 com a exceção dele para projetos.
+[fes.kicad_sym](fes.kicad_sym) e [fes.pretty](fes.pretty) partem das [bibliotecas oficiais do KiCad](https://www.kicad.org/libraries/license/), com mudanças. O encapsulamento DCDC_SIP7_H_S-2W e os símbolos H0524S-2WR2 e PB-03F foram desenhados para este projeto. As partes que vêm do KiCad seguem a licença CC BY-SA 4.0 com a exceção dele para projetos. O resto segue a [licença MIT](../../LICENSE).
 
 Os modelos 3D do conversor, do borne, do módulo PB-03F e do botão não estão publicados: essas peças aparecem sem corpo na vista 3D.

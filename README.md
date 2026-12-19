@@ -15,6 +15,7 @@
 - [Firmware, aplicativo, protocolo e placa](#firmware-aplicativo-protocolo-e-placa)
 - [O que falta provar](#o-que-falta-provar)
 - [Cuidados na bancada](#cuidados-na-bancada)
+- [Licença](#licença)
 
 ## Topologia
 
@@ -197,3 +198,18 @@ Os programas do aplicativo são registros de estudos publicados, **não recomend
 - **Parada:** um toque curto, de menos de 100 ms, pode religar as ilhas sozinho. Quem evita isso é o programa.
 - **Sobrecarga parcial:** um defeito que puxe de 1,1 a 1,4 A dos 5 V das ilhas aquece R33 e R34 sem prazo. Só o programa desliga.
 - **Tensão dos conversores:** com os três canais em pulso, meça TP3. Abaixo de 4,5 V, não siga.
+
+## Licença
+
+[MIT](LICENSE). Ela vale para os textos, as imagens, a placa, os arquivos de fabricação, o firmware e o aplicativo. Você pode usar, mudar e vender, desde que mantenha o aviso de autoria e o texto da licença. Não há garantia de nenhum tipo.
+
+A licença não muda o aviso do começo: a placa é só para bancada, não foi ensaiada e não tem certificação.
+
+Estas partes são de terceiros e seguem a licença delas:
+
+| Parte | Licença |
+|---|---|
+| Símbolos e encapsulamentos que vêm do KiCad ou partem dele, em [hardware/placa-t2](hardware/placa-t2) | [CC BY-SA 4.0, com a exceção do KiCad para projetos](https://www.kicad.org/libraries/license/) |
+| Gradle Wrapper: `gradlew`, `gradlew.bat` e `gradle-wrapper.jar`, em [app-android](app-android) | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+
+As bibliotecas que o aplicativo baixa ao compilar não estão aqui e têm as próprias licenças.
