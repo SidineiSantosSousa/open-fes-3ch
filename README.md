@@ -27,7 +27,7 @@ Linha cheia é energia; tracejada é sinal. O amarelo é a barreira: só passam 
 
 ### Energia
 
-1. A fonte externa de 12 V entra no borne J1. A proposta é uma fonte médica; o modelo está A DEFINIR. O aparelho não liga direto na tomada. A entrada tem fusível de 1,5 A e um diodo: com os fios trocados, a placa não deve ligar. O TPS54202 baixa para 5,17 V.
+1. A fonte externa de 12 V entra no borne J1. É uma [fonte de classe médica](#fonte-de-12-v), a Mean Well GSM25B12-P1J. O aparelho não liga direto na tomada. A entrada tem fusível de 1,5 A e um diodo: com os fios trocados, a placa não deve ligar. O TPS54202 baixa para 5,17 V.
 2. Os 5 V das ilhas passam pelo botão de parada e por uma chave. Ela só conduz com a parada fechada, uma ordem de armar e um sinal que o programa precisa repetir sem parar.
 3. Em cada ilha, um conversor isolado H0524S-2WR2 leva os 5 V a cerca de 24 V.
 
@@ -161,13 +161,26 @@ As quantidades de `lcsc/BOM.xlsx` são para **2 placas montadas**. A coluna "Por
 
 Faltam nessa lista, por placa, porque não têm código da LCSC no projeto:
 
-- 1 fonte externa de 12 V, ligada em J1 (modelo a definir).
-- 1 botão de parada com retenção e contato NF, ligado em J2 (modelo a definir). Sem ele, as ilhas não ligam.
+- 1 [fonte de 12 V](#fonte-de-12-v) Mean Well GSM25B12-P1J, ligada em J1, com cabo de tomada e adaptador para fios.
+- 1 [botão de parada](mecanica/caixa-t2/README.md#botão-de-parada) Metaltex P20AKR-R-1B, com o bloco de contato trocado pelo M20-1B/D, ligado em J2. Sem ele, as ilhas não ligam.
 - 4 pinos de plástico de 3 mm para os furos H1 a H4. **Nunca use metal**: os furos ficam nas faixas de isolação.
 - 4 pés de silicone adesivos, com até 6 mm de diâmetro e 5 mm ou mais de altura, nos círculos PE do verso.
 - 3 argolas de fio rígido em TP109, TP209 e TP309, para a garra de terra do osciloscópio.
 
 Preços e estoques mudam: confira antes de comprar.
+
+## Fonte de 12 V
+
+Mean Well **GSM25B12-P1J**, escolhida pelo [catálogo](https://www.meanwell.com/Upload/PDF/GSM25B/GSM25B-SPEC.PDF). Ainda não foi testada com a placa.
+
+- **Saída:** 12 V ± 3 % (11,64 a 12,36 V) e 2,08 A. A placa pede até cerca de 0,9 A (calculado).
+- **Isolação, pelo catálogo:** Classe II, sem pino de terra, 2 × MOPP e corrente de toque abaixo de 50 µA. Isso vale para a fonte e **não torna o aparelho um equipamento médico**.
+- **Cabo de tomada:** a entrada é IEC 320-C8, o "oitinho". O cabo é vendido à parte e precisa ter plugue brasileiro.
+- **Ligação em J1:** a saída é um plugue de 5,5 × 2,1 mm. Use um adaptador fêmea com dois fios. Antes de ligar na placa, confira com o multímetro qual fio é o + e se a tensão está entre 11,6 e 12,4 V.
+- **Risco que continua:** com defeito, a fonte pode passar de 12 V e só se desligar entre 12,6 e 17,2 V. A proteção D2 é de 15 V e pode esquentar nesse caso. O conversor de 5 V aceita até 28 V.
+- **Não use no lugar dela:** fonte comum de 12 V, sem isolação médica declarada, nem um pack de lítio de 4 células ligado direto, que chega a 16,8 V.
+
+A primeira energização não usa esta fonte: usa uma fonte de bancada com limite de corrente.
 
 ## Firmware, aplicativo, protocolo e placa
 
@@ -188,7 +201,7 @@ Os programas do aplicativo são registros de estudos publicados, **não recomend
 - **Uma falha só também pode passar de 40 V.** Se o resistor R186 ou R187, ou o equivalente dos canais 2 e 3, abrir, desligar a carga no meio do pulso gera uma ponta de 116 V na simulação, e nenhum teste da placa avisa. Mesmo com a placa boa, o teto de 40 V ao abrir a carga ainda precisa ser medido.
 - Duas falhas ao mesmo tempo também podem passar de 40 V: um caso simulado deu 42 V.
 - Isolação, aquecimento com a caixa fechada e corrente real: nada foi ensaiado.
-- A fonte ainda não foi escolhida. O botão de parada foi escolhido pelo catálogo, mas ainda não foi testado na placa nem na caixa.
+- A fonte e o botão de parada foram escolhidos pelo catálogo. Nenhum dos dois foi testado com a placa.
 - Uso em pessoas é outra etapa, com avaliação de engenharia, clínica e regulatória.
 - O programa que vem de fábrica no PB-03F e a homologação dele na Anatel não foram confirmados.
 
