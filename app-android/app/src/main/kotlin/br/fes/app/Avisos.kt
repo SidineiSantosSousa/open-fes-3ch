@@ -75,7 +75,8 @@ fun avisoDe(e: Evento): Aviso? = when (e) {
     is Evento.Mudou -> if (e.para.fase == Fase.FALHA) Aviso("O aparelho parou por falha", comConselho(e.para.motivo, e.para.canalMotivo), true) else null
     is Evento.Parou -> if (e.estado.fase == Fase.FALHA) null else when (val m = e.estado.motivo) {
         Motivo.PEDIDO_APP, Motivo.FIM_SESSAO, Motivo.TESTE_OK -> null
-        Motivo.PARADA_FISICA, Motivo.SEM_COMUNICACAO, Motivo.ARMADO_SEM_USO, Motivo.SEM_PARADA_NO_TESTE -> Aviso("O aparelho parou", comConselho(m, e.estado.canalMotivo), false)
+        Motivo.PARADA_FISICA, Motivo.SEM_COMUNICACAO, Motivo.ARMADO_SEM_USO -> Aviso("O aparelho parou", comConselho(m, e.estado.canalMotivo), false)
+        Motivo.SEM_PARADA_NO_TESTE -> Aviso("O teste não passou", comConselho(m, e.estado.canalMotivo), true)
         Motivo.NENHUM -> Aviso("O aparelho parou", "Ele não disse o motivo. Pode ter ficado sem energia e ligado de novo.", true)
         else -> Aviso("O aparelho parou", comConselho(m, e.estado.canalMotivo), true)
     }

@@ -68,7 +68,7 @@ object Motivo {
             SEM_COMUNICACAO -> "O aparelho ficou sem ouvir o celular e parou sozinho."
             ARMADO_SEM_USO -> "O aparelho ficou 1 minuto armado sem iniciar e desarmou."
             TESTE_OK -> "O teste de partida passou."
-            SEM_PARADA_NO_TESTE -> "O botão de parada não foi apertado a tempo no teste."
+            SEM_PARADA_NO_TESTE -> "O aparelho não percebeu o botão de parada ser apertado e solto no teste."
             20 -> "A alimentação interna subiu demais."
             21, 22 -> "A energia dos canais caiu: há sobrecarga."
             23 -> "Falha: $c não ficou pronto."
@@ -99,7 +99,8 @@ object Motivo {
     fun oQueFazer(n: Int): String? = when {
         n == BATE || n == 28 || n == 41 || n == 42 -> "Aperte o botão de parada da caixa e tire os 12 V. Desarmar pelo app pode não desligar os canais."
         n == 44 -> "Tire os 12 V. Não use o aparelho: o botão de parada não está funcionando."
-        n == SEM_PARADA_NO_TESTE -> "Refaça o teste e aperte o botão quando o app pedir."
+        /* o aparelho não distingue quem não apertou de um botão que não abre: primeiro o caso perigoso */
+        n == SEM_PARADA_NO_TESTE -> "Se você apertou e soltou, tire os 12 V e não use o aparelho: o botão pode não estar funcionando. Se não deu tempo, refaça o teste."
         n == 48 -> "Tire tudo o que estiver ligado nas saídas e refaça o teste."
         n == 24 -> "Solte os cabos, confira a ligação e refaça o teste."
         falha(n) -> "Solte os cabos das saídas. Depois reconheça a falha e refaça o teste. Se repetir, não use o aparelho."

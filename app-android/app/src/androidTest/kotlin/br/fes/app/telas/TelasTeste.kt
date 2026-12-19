@@ -303,6 +303,7 @@ class TelasTeste {
         poe(Cena.teste(4, br.fes.app.Modo.DEMONSTRACAO)); rolaEToca("demo-apertar"); rolaEToca("demo-soltar")
         assertEquals(listOf("testar", "botaoParada true", "botaoParada false"), central.pedidos)
         poe(Cena.testeFalhou); no("teste-falhou").assertExists(); no("acao").assertTextContains("Reconhecer falha")
+        poe(Cena.paradaNaoVista); no("teste-falhou").assertExists(); regra.onNodeWithText("tire os 12 V e não use o aparelho", substring = true).assertExists()
     }
 
     @Test fun voltarSoTrocaDeTela() {

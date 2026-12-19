@@ -32,6 +32,12 @@ class EstadoTest {
         assertEquals(setOf(Resultado.FEITO, Resultado.COMECOU), Resultado.entries.filter { it.ok }.toSet())
     }
 
+    @Test fun `parada não percebida avisa primeiro do botão com defeito`() {
+        val t = Motivo.oQueFazer(Motivo.SEM_PARADA_NO_TESTE)!!
+        assertTrue(t, "tire os 12 V e não use o aparelho" in t)
+        assertTrue("o caso perigoso vem antes de refazer", t.indexOf("12 V") < t.indexOf("refaça"))
+    }
+
     @Test fun `todo motivo tem texto e toda falha tem conduta`() {
         val conhecidos = (0..7) + (20..28) + (41..54)
         for (n in 0..255) {

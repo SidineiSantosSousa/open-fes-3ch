@@ -137,4 +137,5 @@ O aparelho informa a corrente **pedida**, não a medida: a placa T2 não mede a 
 - Só mostrar como aplicado o que veio em RESPOSTA ou ESTADO. A corrente escolhida pode baixar sozinha (saturação ou eletrodo solto); nunca sobe sozinha.
 - Depois de qualquer parada, queda ou falha, nada recomeça sozinho: ARMAR, INICIAR e subir a corrente de novo são da pessoa.
 - Motivos 28, 41, 42 e 43: mandar apertar a parada física e tirar os 12 V, porque desarmar pode não desligar.
+- Motivo 7: o aparelho não distingue quem não apertou a parada de um botão que não abre. Dizer primeiro: se a pessoa apertou e soltou, tirar os 12 V e não usar o aparelho. Só depois: se não deu tempo, refazer o teste.
 - Motivo 44: mandar tirar os 12 V e não usar o aparelho, porque o botão de parada não está funcionando.

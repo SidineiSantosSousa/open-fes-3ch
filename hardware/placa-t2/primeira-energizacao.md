@@ -200,7 +200,7 @@ Botão de parada em J2 e **nada nas saídas**. Fonte em J1: **12,0 V, limite de 
 
 4. Olhe as três saídas: vazias. Espere 10 s depois de ligar e faça o teste de partida. No passo 4, aperte e solte a parada quando o aplicativo pedir.
 
-Se o teste não passar, siga a seção "Teste de partida" de [regras-do-programa.md](regras-do-programa.md#teste-de-partida). **Nos passos 1, 2 e 3: aperte a parada e tire os 12 V. No passo 4: se você apertou e soltou o botão e o aplicativo não percebeu, tire os 12 V e não use a placa, mesmo que ele mande refazer o teste.** Só refaça se você demorou mais de 60 s para apertar ou para soltar.
+Se o teste não passar, siga a seção "Teste de partida" de [regras-do-programa.md](regras-do-programa.md#teste-de-partida). **Nos passos 1, 2 e 3: aperte a parada e tire os 12 V. No passo 4: se você apertou e soltou o botão e o aplicativo não percebeu, tire os 12 V e não use a placa.** Só refaça se você demorou mais de 60 s para apertar ou para soltar.
 
 ## Etapa 7: armada, sem pulsos
 

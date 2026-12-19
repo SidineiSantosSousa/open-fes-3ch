@@ -233,6 +233,8 @@ class CentralTeste {
         ativa(); val e = t.vista.estado!!
         val a = avisoDe(br.fes.nucleo.Evento.Mudou(Fase.ATIVO, e.copy(fase = Fase.FALHA, motivo = 43)))!!
         assertTrue(a.grave); assertTrue("tire os 12 V" in a.texto)
+        val b = avisoDe(br.fes.nucleo.Evento.Parou(e.copy(fase = Fase.ESPERA, motivo = 7)))!!
+        assertTrue(b.grave); assertEquals("O teste não passou", b.titulo); assertTrue("tire os 12 V e não use o aparelho" in b.texto)
         for (m in listOf(1, 2, 6)) assertNull(avisoDe(br.fes.nucleo.Evento.Parou(e.copy(fase = Fase.ESPERA, motivo = m))))
         assertFalse(t.registro.any { "medida" in it.texto }); assertTrue(t.registro.any { "corrente pedida" in it.texto })
     }

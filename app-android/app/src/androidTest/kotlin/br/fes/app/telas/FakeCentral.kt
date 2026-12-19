@@ -99,6 +99,7 @@ object Cena {
     val falha = tela(vista(estado(Fase.FALHA, 24, 0, testeFeito = false)))
     fun teste(passo: Int, modo: Modo = Modo.APARELHO) = tela(vista(estado(Fase.TESTE, passo = passo, testeFeito = false)), modo = modo)
     val testeFalhou = tela(vista(estado(Fase.FALHA, 48, 1, testeFeito = false)))
+    val paradaNaoVista = tela(vista(estado(Fase.ESPERA, 7, testeFeito = false)))
     val avisado = ativo.copy(aviso = Aviso("Canal 2: eletrodo solto", "O aparelho zerou a corrente deste canal. Pare tudo antes de mexer no eletrodo ou no cabo.", false))
     val recusado = tela(Vista(ligacao = Ligacao.ABRINDO, recusa = Recusa.APERTE_PAREAR))
     val busca = tela(Vista(), modo = Modo.NENHUM).copy(conhecido = false, procurando = true, achados = listOf(Achado("A", "PB-03F", -52, true), Achado("B", null, -84, false)))

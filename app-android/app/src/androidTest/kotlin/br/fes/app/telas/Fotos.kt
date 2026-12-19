@@ -57,6 +57,7 @@ class Fotos {
         foto("08-teste-passo-3", Cena.teste(3), "acao")
         foto("09-teste-passo-4", Cena.teste(4, Modo.DEMONSTRACAO), "acao")
         foto("10-teste-falhou", Cena.testeFalhou)
+        foto("39-teste-parada-nao-vista", Cena.paradaNaoVista, "acao")
         foto("11-sessao-parado", Cena.parado)
         foto("12-conferencia", Cena.parado, "acao")
         foto("13-conferencia-fim", Cena.parado, "acao", ate = "armar")
