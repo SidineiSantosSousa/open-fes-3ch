@@ -73,7 +73,9 @@ Manter os canais isolados foi uma decisão do projeto, mesmo com uma opção mai
 |---|---|
 | ![Caixa fechada, com o botão vermelho à esquerda](imagens/caixa-fechada.png) | ![Caixa com as tampas transparentes, mostrando a placa](imagens/caixa-aberta.png) |
 
-O botão de parada fica à esquerda e é acionado com a palma. A caixa mede 178,8 x 144,8 x 52,8 mm, sem contar o botão, e sai da impressora 3D em três peças: base, tampa e torre. Foi desenhada, mas não impressa. Os arquivos dela ainda não estão neste repositório.
+O botão de parada fica à esquerda e é acionado com a palma. A caixa mede 178,8 x 144,8 x 52,8 mm, sem contar o botão, e sai da impressora 3D em três peças: base, tampa e torre. Foi desenhada, mas não impressa.
+
+Os arquivos para imprimir (STL e 3MF) e para editar (STEP e SolidCraft) estão em [mecanica/caixa-t2](mecanica/caixa-t2). **O botão de parada ainda não foi escolhido, e ele define a altura da torre:** leia antes [o que falta definir](mecanica/caixa-t2/README.md#a-definir-antes-de-imprimir-a-versão-final).
 
 ![Corte da caixa](imagens/caixa-corte.png)
 
@@ -201,7 +203,7 @@ Os programas do aplicativo são registros de estudos publicados, **não recomend
 
 ## Licença
 
-[MIT](LICENSE). Ela vale para os textos, as imagens, a placa, os arquivos de fabricação, o firmware e o aplicativo. Você pode usar, mudar e vender, desde que mantenha o aviso de autoria e o texto da licença. Não há garantia de nenhum tipo.
+[MIT](LICENSE). Ela vale para os textos, as imagens, a placa, a caixa, os arquivos de fabricação, o firmware e o aplicativo. Você pode usar, mudar e vender, desde que mantenha o aviso de autoria e o texto da licença. Não há garantia de nenhum tipo.
 
 A licença não muda o aviso do começo: a placa é só para bancada, não foi ensaiada e não tem certificação.
 
