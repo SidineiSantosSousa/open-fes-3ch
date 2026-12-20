@@ -22,7 +22,7 @@ Caixa em três peças para impressora 3D: base, tampa da placa e torre do botão
 ## Conferido no modelo do computador
 
 - A placa, com todas as peças, só toca nos apoios. Sobram 2 mm acima do conversor, que é a peça mais alta.
-- Entre a aba das tampas e a base sobram 0,24 mm ou mais em toda a volta. Se a tampa entrar apertada na sua impressora, aumente `folga_encaixe`.
+- Entre a aba das tampas e a base sobram 0,24 mm ou mais em toda a volta. Se a tampa entrar apertada na sua impressora, a folga do encaixe, de 0,25 mm no modelo, precisa aumentar.
 - Base, tampa, torre e a maquete do botão Metaltex, com as medidas do catálogo, não se sobrepõem. As malhas dos três STL estão fechadas.
 - Quatro pinos de plástico, nas faixas sem cobre, seguram a placa. Quatro apoios ficam sob os cantos marcados PE. **Não troque pino por parafuso de metal.**
 - Os parafusos de metal ficam a 13 mm ou mais da borda da placa, medidos no centro do parafuso.
