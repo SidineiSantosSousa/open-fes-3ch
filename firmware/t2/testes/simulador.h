@@ -9,6 +9,10 @@ typedef struct {
     /* defeitos */
     bool q1_curto, q2_curto, q3_curto, parada_soldada;
     bool saude_morta[3], sem_repeticao[3], sem_fase[3], sem_trava[3], eco_morto[3], eco_preso[3], satura_morto[3], satura_preso[3];
+    bool corte_morto[3][2];                    /* corte do capacitor que não age: [canal][0 com POL aceso, 1 com POL apagado] */
+    double cap_uf[3];                          /* 0: os 30 uF do projeto; negativo: capacitor em curto */
+    int pol_preso[3];                          /* 1: POL sempre aceso; 2: sempre apagado */
+    uint32_t corta_corrente_ua[3];             /* defeito: o canal trava ao entregar esta corrente; 0 desliga */
     int32_t par_mv, queda_mv, vin_mv;          /* linha de 5 V, queda na chave, entrada */
     uint32_t pisca_ms[3]; bool saude_tremula;   /* SAUDE apaga por um instante e volta */
     int apaga_saude;                           /* 1 a 3: dispara a trava desse canal */
@@ -26,6 +30,10 @@ typedef struct {
     bool ilhas, liga[3];
     uint32_t infracoes; char primeira[160];
     uint32_t armadas, pulsos_teste, armar_sem_bate;
+    bool bancada;                              /* programa de bancada: pulso de uma fase segue as mesmas regras dos outros */
+    bool luz;
+    uint32_t ma_pico_x10;
+    double vc[3], vc_max;                      /* tensão nos capacitores de bloqueio; sobrevive sem energia */
     double carga[3];                           /* soma algébrica, em uC */
 } mundo_t;
 extern mundo_t M;

@@ -7,6 +7,7 @@ Caixa em três peças para impressora 3D: base, tampa da placa e torre do botão
 ## Arquivos
 
 - [impressao/](impressao): `base.stl`, `tampa.stl`, `torre.stl` e `caixa.3mf`, já deitados na face de impressão.
+- [desenho/caixa-cotas.pdf](desenho/caixa-cotas.pdf): desenho com as cotas, em sete folhas A3, feito no CADCraft. [caixa-cotas.dxf](desenho/caixa-cotas.dxf) é o mesmo desenho para editar. Imprima em 100%, sem ajustar à página: as vistas 1:1 saem no tamanho real.
 - [caixa.sc](caixa.sc): projeto do SolidCraft, para mudar as medidas. [caixa.step](caixa.step) abre em outros programas.
 
 ## Onde fica cada coisa
@@ -21,6 +22,7 @@ Caixa em três peças para impressora 3D: base, tampa da placa e torre do botão
 ## Conferido no modelo do computador
 
 - A placa, com todas as peças, só toca nos apoios. Sobram 2 mm acima do conversor, que é a peça mais alta.
+- Entre a aba das tampas e a base sobram 0,24 mm ou mais em toda a volta. Se a tampa entrar apertada na sua impressora, aumente `folga_encaixe`.
 - Base, tampa, torre e a maquete do botão Metaltex, com as medidas do catálogo, não se sobrepõem. As malhas dos três STL estão fechadas.
 - Quatro pinos de plástico, nas faixas sem cobre, seguram a placa. Quatro apoios ficam sob os cantos marcados PE. **Não troque pino por parafuso de metal.**
 - Os parafusos de metal ficam a 13 mm ou mais da borda da placa, medidos no centro do parafuso.

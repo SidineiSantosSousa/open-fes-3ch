@@ -18,7 +18,7 @@ Origem dos números: simulação e cálculo de 19/12/2026. **Nada foi medido.** 
 2. Armar: BATE oscilando, depois uma subida de ARMAR. Antes de uma nova subida, ARMAR fica em zero por 300 ms ou mais.
 3. Depois que SAUDE acender, esperar 50 ms antes do primeiro LIGA.
 4. Desarmar: apagar LIGA nos três canais, baixar ARMAR e parar BATE por 300 ms. Só parar BATE leva até cerca de 0,1 s.
-5. Depois de um desarme ou de uma trava, armar **só por ordem da pessoa**. Nunca sozinho. A única exceção é o teste de partida.
+5. Depois de um desarme ou de uma trava, armar **só por ordem da pessoa**. Nunca sozinho. As únicas exceções são o teste de partida e o [programa de bancada](../../firmware/t2/bancada/README.md), que arma de novo para a segunda polaridade do mesmo ensaio, só com resistor.
 
 ## Vigiar enquanto estiver armado
 
@@ -79,12 +79,12 @@ Sem nada ligado na saída. Conferir as três saídas a olho. Qualquer resultado 
 
 - Passo 6 errado: Dx12 ou um transistor da ponte em curto, ou algo ligado na saída.
 - Passo 7 prova o corte de repetição. Passo 8 prova o corte de fase longa e a memória da trava.
-- Só neste teste, com CORR em zero, LIGA pode passar de 10% do tempo e de 500 us, e o programa pode cortar e armar sozinho.
+- Só neste teste, com CORR em zero, LIGA pode passar de 10% do tempo e de 500 us. O programa pode cortar e armar sozinho, como na regra 5.
 - Durante os passos 7 e 8 a regra de SAUDE apagado por 0,5 s não pode estourar: cortar os 5 V logo depois de ler o resultado.
 
 ## Teste de bancada, antes do primeiro uso e periódico
 
-1. **Corte do capacitor, um canal por vez. Ainda não dá para fazer.** O programa publicado só manda pulsos de duas fases e, depois da trava, exige refazer o teste de partida com as saídas vazias. Falta um programa de bancada: **A DEFINIR**. Uma sessão comum não prova este corte. Não mude o programa normal para pulsar numa só polaridade. O ensaio previsto: carga de 220 ohm, 40 mA, LIGA de 0,5 ms a cada 5 ms, só com POL aceso. SAUDE apaga entre o 4º e o 7º pulso; parar no 8º. Cortar os 5 V, esperar 15 s, armar e repetir só com POL apagado. Esperar mais 15 s. Não apagou com POL aceso: Ux12. Não apagou com POL apagado: Ux13.
+1. **Corte do capacitor, um canal por vez.** Usa um programa à parte, o [programa de bancada](../../firmware/t2/bancada/README.md), porque pede pulsos de uma polaridade só. Uma sessão comum não prova este corte. **Não mude o programa normal para pulsar numa só polaridade.** O ensaio: carga de 220 ohm, 30 mA, LIGA de 0,5 ms a cada 5 ms, só com POL aceso. Na simulação, SAUDE apaga entre o 5º e o 8º pulso; o programa aceita do 4º ao 9º e para no 10º. Cortar os 5 V, esperar 15 s, armar e repetir só com POL apagado. Esperar mais 15 s. Não apagou com POL aceso: Ux12. Não apagou com POL apagado: Ux13. Depois, gravar de novo o programa normal.
 2. **Dx12.** Placa desligada e nada na saída. Fonte de 45 V com 10k em série entre os dois pinos da saída, nas duas polaridades. Medir direto na saída: de 33 a 38 V, boa; perto de 41 V, aberta; perto de zero, em curto.
 3. Conferir as duas polaridades do pulso com osciloscópio na carga artificial. Ler antes o aviso de medição em [circuito.md](circuito.md).
 
@@ -97,4 +97,4 @@ Sem nada ligado na saída. Conferir as três saídas a olho. Qualquer resultado 
 - Carga de cerca de 450 ohm ou mais esquecida na saída (calculado): SATUROU acende e o passo 6 passa com ela.
 - Corte de 5,9 V, corte por sobrecarga e limitador da chave de 5 V.
 
-O teste de bancada, quando puder ser feito inteiro, acha só o corte do capacitor e Dx12. Para os outros, o ensaio está **A DEFINIR**.
+O teste de bancada acha só o corte do capacitor e Dx12. Para os outros, o ensaio está **A DEFINIR**.

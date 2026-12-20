@@ -277,7 +277,8 @@ Repita tudo no canal 2 e depois no canal 3. Antes de passar as garras para outra
 
 - Os tetos de 100 mA e 40 V. A lista do que falta está em "O que falta provar", no [README principal](../../README.md#o-que-falta-provar).
 - TP3 e TPx01 com os três canais em pulso. Essa medida continua obrigatória antes de usar os três juntos, como em [circuito.md](circuito.md#controle): abaixo de 4,5 V em TP3, não siga.
-- O corte do capacitor, que ainda não tem programa de bancada, o de corrente e o limitador da chave de 5 V.
+- O corte do capacitor, que tem um [programa de bancada](../../firmware/t2/bancada/README.md) próprio, para depois deste roteiro.
+- O corte de corrente e o limitador da chave de 5 V.
 - Curto na saída, carga aberta no meio do pulso e falhas de peça.
 - Aquecimento com a caixa fechada e isolação.
 - Funcionamento com capacitor na carga. Ele pede a regra dos 220 ohm de [circuito.md](circuito.md#regra-da-carga-artificial).

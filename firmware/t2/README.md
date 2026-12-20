@@ -11,6 +11,7 @@ STM32F030C8T6, 48 MHz, C11, sem bibliotecas de fora.
 |---|---|
 | [nucleo](nucleo) | tudo o que decide: estados, pulsos, vigilância, teste de partida, protocolo. Não conhece o chip |
 | [placa](placa) | pinos, temporizadores, conversor, serial e memória do STM32 |
+| [bancada](bancada) | **outro programa**, só para resistor: testa o corte do capacitor. Não faz parte do programa normal |
 | [testes](testes) | placa e celular simulados, com defeitos injetados |
 | [testes/emulador](testes/emulador) | emulador do processador, que executa o programa compilado |
 | [ferramentas](ferramentas) | gera a chave de cada aparelho |
@@ -96,7 +97,7 @@ Quem abrir a caixa e ligar um gravador consegue ler a chave. Proteção de leitu
 |---|---|
 | Relação entre CORR e corrente real | a conta em `ajustes.h` é calculada. A placa não mede a corrente |
 | Diferença PAR menos SAI de cada placa | a margem da regra de 0,6 V é quase toda o erro de leitura. Ordem CALIBRAR |
-| Corte do capacitor de bloqueio | o ensaio pede pulsos de uma só polaridade. Este programa não os faz, e falta um programa de bancada |
+| Corte do capacitor de bloqueio | este programa não consegue testá-lo. O [programa de bancada](bancada/README.md) está escrito, mas nunca rodou numa placa |
 | Descarga do módulo Bluetooth (1 s, proposto) | se for pouco, o módulo não reinicia |
 | Firmware que vem no PB-03F e como ele divide os blocos | com outro firmware não há comunicação |
 | Exatidão do relógio interno com a temperatura | ±5% típico. Muda a frequência dos pulsos e pode atrapalhar a serial |

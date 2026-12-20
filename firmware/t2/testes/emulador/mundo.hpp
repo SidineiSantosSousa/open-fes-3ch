@@ -133,6 +133,8 @@ struct Mundo : Processador<Mundo>, Perifericos<Mundo> {
     Ilha ilha[3]; bool eco[3] = {}; double carga_ohm[3] = { 0, 0, 0 }; T t_fis = 0, prox_fis = 0; T sat_desde[3] = {}, sat_ate[3] = {}; uint32_t ruido = 1;
     bool aceso(int s) const { return nivel[s] == BAIXO; }
     bool sat_vista(int c) const { const T atraso = 30 * US; return ilha[c].satura ? t > sat_desde[c] + atraso : t < sat_ate[c] + atraso && sat_ate[c]; }
+    bool corte_morto[2] = {};                                              // corte do capacitor que não age: POL aceso, POL apagado
+    bool corte_cap(double q) const { return (q > 96 && !corte_morto[0]) || (q < -96 && !corte_morto[1]); }      // 30 uF a 3,2 V
     void fisica(T q)
     {
         if (q <= t_fis) return;
@@ -144,14 +146,14 @@ struct Mundo : Processador<Mundo>, Perifericos<Mundo> {
         no_par += (vp / 2 - no_par) * (1 - exp(-dt / 235)); no_sai += (v5 / 2 - no_sai) * (1 - exp(-dt / 235));
         for (int c = 0; c < 3; c++) {
             Ilha &i = ilha[c]; bool lig = aceso(LIGA1 + c), pol = aceso(POL1 + c);
-            if (v5 < 3.9) { if (lig && !ignora_ilha) reclama("LIGA_%d aceso sem 5 V nas ilhas", c + 1); i = Ilha{}; i.q = 0; i.viva_desde = t_fis; satura(c, false, q); continue; }
+            if (v5 < 3.9) { if (lig && !ignora_ilha) reclama("LIGA_%d aceso sem 5 V nas ilhas", c + 1); double q0 = i.q * exp(-dt / 3e6); i = Ilha{}; i.q = q0; /* o capacitor guarda a carga sem energia */ i.viva_desde = t_fis; satura(c, false, q); continue; }
             i.pronta = q - i.viva_desde > 200 * MS;
             double k = 1 - exp(-dt / 10000); i.v1 += ((aceso(CORR1 + c) ? 2.5 : 0) - i.v1) * k; i.vset += (i.v1 - i.vset) * k;
             i.media += ((lig ? 1 : 0) - i.media) * (1 - exp(-dt / 200000));
             if (lig && !i.lig_desde) i.lig_desde = q - (T)(dt * US); if (!lig) i.lig_desde = 0;
             double pede = std::max(0.0, (1.047 * i.vset - 0.117) / 33.333 * 1000), max = carga_ohm[c] ? 36000 / carga_ohm[c] : 0;
             if (i.pronta) {
-                if (i.media > 0.156 || (i.lig_desde && q - i.lig_desde > 820 * US) || fabs(i.q) > 96) { if (!i.trava) { travas++; motivo_trava = i.media > 0.156 ? 1 : fabs(i.q) > 96 ? 3 : 2; } i.trava = true; }
+                if (i.media > 0.156 || (i.lig_desde && q - i.lig_desde > 820 * US) || corte_cap(i.q)) { if (!i.trava) { travas++; motivo_trava = i.media > 0.156 ? 1 : corte_cap(i.q) ? 3 : 2; } i.trava = true; }
             }
             bool passa = lig && i.pronta && !i.trava; i.ma = passa ? std::min(pede, max) : 0;
             double uc = i.ma * dt / 1000; i.q += pol ? uc : -uc; if (pol) i.uc_pos += uc; else i.uc_neg += uc; i.q *= exp(-dt / 3e6);

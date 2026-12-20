@@ -313,10 +313,60 @@ static void c_pisca(const char *elf)
     }
 }
 
+// programa de bancada (bancada_t2.elf): ensaio do corte do capacitor, com o resultado lido no LED
+static int le_luz(Mundo &w, int &a, int &b)                  // 0 passou, 1 a 11 motivo, -1 aceso direto, -2 escolha
+{
+    auto acesa = [&] { return w.nivel[LED] == BAIXO; };
+    auto dura = [&](bool x, int max) { int t = 0; while (acesa() == x && t < max) { w.anda(1); t++; } return t; };
+    auto conta = [&] { int n = 0; do { dura(true, 5000); n++; } while (dura(false, 700) < 700); return n; };
+    if (dura(true, 3000) >= 3000) return -1;
+    for (int v = 0; v < 60; v++) {
+        dura(false, 5000); int t = dura(true, 3000); if (t >= 3000) return -1;
+        if (t > 1900) { dura(false, 5000); a = conta(); dura(false, 5000); b = conta(); return 0; }
+        if (t > 40 && t < 60) { while (dura(false, 700) < 100) dura(true, 100); dura(false, 5000); return conta(); }
+        if (t > 450 && t < 550 && v > 4) return -2;
+    }
+    return -3;
+}
+static void c_corte(const char *elf)
+{
+    struct { const char *nome; int canal; bool m0, m1; double ohm; int parada_ms, quer; } Q[] = {
+        { "canal 1, placa boa", 0, false, false, 220, 0, 0 }, { "canal 2, placa boa", 1, false, false, 220, 0, 0 }, { "canal 3, placa boa", 2, false, false, 220, 0, 0 },
+        { "corte morto com POL aceso", 0, true, false, 220, 0, 7 }, { "corte morto com POL apagado", 1, false, true, 220, 0, 8 }, { "os dois mortos", 2, true, true, 220, 0, 9 },
+        { "sem resistor", 0, false, false, 0, 0, 5 }, { "parada apertada nos pulsos normais", 1, false, false, 220, 500, 1 }, { "parada apertada nos pulsos de uma polaridade", 2, false, false, 220, 640, 1 } };
+    const int n = sizeof Q / sizeof *Q; std::string saida[n]; Mundo b; carrega(b, elf); energia(b, true); CONFERE(b.sim.count("cmac") == 0, "este não é o programa de bancada"); b.anda(500);
+    CONFERE(!b.primeiro_ato, "mexeu sozinho");
+    cada(b, n, [&](Mundo &w, int k) {
+        auto &q = Q[k]; auto aperta = [&](double ms) { w.botao = true; w.anda(ms); w.botao = false; w.anda(60); };
+        w.carga_ohm[q.canal] = q.ohm; w.corte_morto[0] = q.m0; w.corte_morto[1] = q.m1; for (auto &x : w.fase_us) x = 500;
+        for (int i = 0; i < q.canal; i++) aperta(100);
+        aperta(3100); w.comeca_medida(); w.gravando = true;
+        if (q.parada_ms) { while (!w.armadas) w.anda(1); w.anda(q.parada_ms); w.parada = w.ignora_ilha = true; w.anda(300); }
+        w.anda(q.parada_ms ? 20000 : 50000); w.gravando = false; w.parada = false; uint64_t arm = (uint64_t)w.armadas; w.anda(q.parada_ms ? 20000 : 1);
+        // dos pinos: pulsos de uma fase com POL aceso e com POL apagado, e o maior tempo ligado em 100 ms
+        int lado[2] = {}, normais = 0, outros = 0; T sobe = 0, ult = 0; bool pol = false; std::vector<std::pair<T, double>> acesos; struct P { T t; bool pol; }; std::vector<P> v;
+        for (auto &o : w.ondas) {
+            if (o.s == POL1 + q.canal) pol = o.n == BAIXO;
+            if (o.s <= LIGA3 && o.s != q.canal && o.n == BAIXO) outros++;
+            if (o.s == LIGA1 + q.canal) { if (o.n == BAIXO) { sobe = o.t; v.push_back({ o.t, pol }); } else if (sobe) acesos.push_back({ sobe, (double)(o.t - sobe) / US }); }
+        }
+        for (size_t i = 0; i < v.size(); i++) { bool par = (i + 1 < v.size() && v[i + 1].t - v[i].t < MS) || (i && v[i].t - v[i - 1].t < MS); if (par) normais++; else lado[v[i].pol ? 0 : 1]++; } (void)ult;
+        double pior = 0; for (size_t i = 0; i < acesos.size(); i++) { double s = 0; for (size_t j = i; j < acesos.size() && acesos[j].first < acesos[i].first + 100 * MS; j++) s += acesos[j].second; pior = std::max(pior, s / 1000); }
+        int a = 0, c = 0, r = le_luz(w, a, c); char t[400]; std::lock_guard<std::mutex> l(trinco);
+        snprintf(t, sizeof t, "  %-46s LED: %s %d (%d e %d)   nos pinos: %d fases normais, %d com POL aceso, %d com POL apagado; até %.1f%% do tempo em 100 ms\n", q.nome, r ? "motivo" : "passou", r, a, c, normais, lado[0], lado[1], pior);
+        saida[k] = t; if (k == 0) saida[k] += "    fase a mais que 500 us: " + w.med.largura.txt() + "\n    POL firme antes de LIGA: " + w.med.pol_antes.txt() + "\n    SAUDE até LIGA: " + w.saude_liga.txt("ms") + "\n    BATE, meio período: " + w.med.bate_meio.txt() + "\n";
+        CONFERE(r == q.quer, "%s: deu %d", q.nome, r); CONFERE(!outros, "%s: outro canal pulsou", q.nome); CONFERE(pior < 10.6, "%s: %.2f%% do tempo", q.nome, pior); CONFERE((uint64_t)w.armadas == arm && w.nivel[ARMAR] == BAIXO, "%s: religou", q.nome);
+        if (!r) CONFERE(a == lado[0] && c == lado[1] && a == 7 && c == 7 && normais == 80, "%s: contagem", q.nome);
+        if (q.parada_ms) CONFERE(q.parada_ms == 500 ? normais > 2 && normais < 38 && !lado[0] : normais == 40 && lado[0] > 0 && lado[0] < 7, "%s: a parada não caiu na hora certa", q.nome);
+        for (auto &y : w.queixas) { saida[k] += "    reclamação: " + y.first + "\n"; ruins++; } CONFERE(!w.falhas_cpu && !w.reinicios && !w.gravacoes && !w.apagadas && !w.mod_energia, "%s: falha, reinício, gravação ou rádio", q.nome);
+    });
+    for (auto &x : saida) printf("%s", x.c_str());
+}
+
 int main(int argc, char **argv)
 {
-    static const struct { const char *n; void (*f)(const char *); } C[] = { { "cpu", c_cpu }, { "partida", c_partida }, { "sessao", c_sessao }, { "varre", c_varre }, { "paradas", c_paradas }, { "travas", c_travas }, { "relogio", c_relogio }, { "testes", c_testes }, { "pisca", c_pisca }, { "memoria", c_memoria } };
-    if (argc < 3) { printf("uso: emulador <fes_t2.elf> <cpu|partida|sessao|varre|paradas|travas|relogio|memoria|testes|pisca> [opção=valor]\n"); return 2; }
+    static const struct { const char *n; void (*f)(const char *); } C[] = { { "cpu", c_cpu }, { "partida", c_partida }, { "sessao", c_sessao }, { "varre", c_varre }, { "paradas", c_paradas }, { "travas", c_travas }, { "relogio", c_relogio }, { "testes", c_testes }, { "pisca", c_pisca }, { "memoria", c_memoria }, { "corte", c_corte } };
+    if (argc < 3) { printf("uso: emulador <fes_t2.elf> <cpu|partida|sessao|varre|paradas|travas|relogio|memoria|testes|pisca|corte> [opção=valor]\n"); return 2; }
     for (int i = 3; i < argc; i++) { std::string s = argv[i]; size_t k = s.find('='); if (k != std::string::npos) OPC[s.substr(0, k)] = atof(s.c_str() + k + 1); }
     for (auto &c : C) if (!strcmp(c.n, argv[2])) { printf("== %s", c.n); for (int i = 3; i < argc; i++) printf(" %s", argv[i]); printf("\n"); c.f(argv[1]); printf("%s: %s\n", c.n, ruins ? "HÁ PROBLEMAS" : "passou"); return ruins != 0; }
     printf("cenário desconhecido\n"); return 2;

@@ -39,10 +39,10 @@ void sim_infracao(const char *f, ...)
 }
 
 /* ---- placa ---- */
-enum { T_VSET, T_MEDIA, T_SOBE, T_DESCE, TAUS };
+enum { T_VSET, T_MEDIA, T_SOBE, T_DESCE, T_CAP, TAUS };
 static double queda(int t, uint32_t dt)                       /* 1 - exp(-dt/tau), guardado por passo: a conta é sempre a mesma */
 {
-    static const double tau[TAUS] = { 10000, 200000, 2000, 5000 };
+    static const double tau[TAUS] = { 10000, 200000, 2000, 5000, 3000000 };
     static double g[TAUS][501];
     if (dt > 500) return 1 - exp(-(double)dt / tau[t]);
     if (g[t][dt] == 0 && dt) g[t][dt] = 1 - exp(-(double)dt / tau[t]);
@@ -53,8 +53,11 @@ static bool bomba(void) { return M.q3_curto || (S.bate_vivo && M.us - S.us_bate 
 static void ilha(int c, uint32_t dt)
 {
     bool viva = S.v5 > 3.5;
+    bool pol = M.pol_preso[c] ? M.pol_preso[c] == 1 : S.i[c].pol;
     bool liga = S.ativo && S.p.canal == c && S.etapa > 0 && (S.etapa & 1);      /* etapas ímpares: LIGA aceso */
     M.liga[c] = liga;
+    double uf = M.cap_uf[c] ? M.cap_uf[c] : 30;                /* capacitor de bloqueio: descarrega em 100k, com ou sem energia */
+    M.vc[c] -= M.vc[c] * (uf == 30 ? queda(T_CAP, dt) : uf < 0 ? 1 : 1 - exp(-(double)dt / (uf * 1e5)));
     if (!viva) {
         S.i[c].trava = S.i[c].saude = S.i[c].sat = false; S.i[c].us_viva = S.i[c].us_saude = 0; S.i[c].media = S.i[c].vset = S.i[c].vset1 = S.i[c].aceso_us = 0;
         if (liga) sim_infracao("LIGA_%d aceso com a ilha sem energia", c + 1);
@@ -80,8 +83,12 @@ static void ilha(int c, uint32_t dt)
     if (S.i[c].trava) sai = 0;
     S.i[c].sat = (liga && !S.i[c].trava && pedida > 6 && maxima < pedida * 0.98 && !M.satura_morto[c]) || M.satura_preso[c];
     if (liga) {
-        M.carga[c] += (S.i[c].pol ? 1 : -1) * sai * dt / 1000.0;
-        M.ma_x10[c] = (uint32_t)(sai * 10);
+        M.carga[c] += (pol ? 1 : -1) * sai * dt / 1000.0;
+        if (uf > 0) M.vc[c] += (pol ? 1 : -1) * sai * dt / 1000.0 / uf;
+        if (fabs(M.vc[c]) > M.vc_max) M.vc_max = fabs(M.vc[c]);
+        if ((M.vc[c] > 3.15 && !M.corte_morto[c][0]) || (M.vc[c] < -3.26 && !M.corte_morto[c][1])) S.i[c].trava = true;
+        if (M.corta_corrente_ua[c] && sai * 1000 > M.corta_corrente_ua[c]) S.i[c].trava = true;
+        M.ma_x10[c] = (uint32_t)(sai * 10); if (M.ma_x10[c] > M.ma_pico_x10) M.ma_pico_x10 = M.ma_x10[c];
         if (sai > 55) sim_infracao("canal %d pediu %.1f mA", c + 1, sai);
         S.i[c].soma += dt;
     }
@@ -150,7 +157,7 @@ bool placa_pulso(const pulso_t *p)
     if (!M.ilhas) sim_infracao("pulso com as ilhas sem energia");
     for (int c = 0; c < 3; c++) if (c != p->canal && M.liga[c]) sim_infracao("dois canais ao mesmo tempo");
     S.p = *p; S.ativo = true; S.etapa = 0; S.t0 = inicio; memset(&S.fim, 0, sizeof S.fim);
-    S.em_teste = teste;
+    S.em_teste = teste && !M.bancada;
     return true;
 }
 bool placa_pulso_livre(void) { return !S.ativo && !S.pronto; }
@@ -195,7 +202,7 @@ void placa_le(leitura_t *l)
     }
     l->parear = M.botao_parear;
 }
-void placa_luz_bt(bool a) { (void)a; }
+void placa_luz_bt(bool a) { M.luz = a; }
 
 /* ---- memória ---- */
 static jmp_buf fora;
@@ -290,13 +297,17 @@ void sim_zera(void)
     sim_reinicia();
 }
 
-static void confere_ms(void)                                  /* soma das fases em 200 ms: até 10%, fora do teste */
+static void confere_tempo(void)                               /* a cada ms: soma das fases em 200 ms, até 10%, fora do teste */
 {
     for (int c = 0; c < 3; c++) {
         uint32_t *j = S.i[c].janela; unsigned n = S.i[c].jn;
         j[n % 200] = S.i[c].soma; S.i[c].jn++;
         if (n >= 200 && !S.em_teste && M.pulsos[c] && S.i[c].soma - j[(n + 1) % 200] > 20000 + 500) sim_infracao("canal %d acima de 10%% do tempo", c + 1);
     }
+}
+static void confere_ms(void)
+{
+    confere_tempo();
     if (S.bate_vivo && M.us - S.us_bate > 2000) S.bate_vivo = false;
 }
 
@@ -310,4 +321,4 @@ static void meio_ms(void)
     pode_sair = false;
 }
 void sim_anda(uint32_t ms) { for (uint32_t k = 0; k < ms * 2 && !M.sem_energia; k++) meio_ms(); }
-void sim_atrasa(uint32_t ms) { passa(ms * 1000); fes_passo(ms * 2); }
+void sim_atrasa(uint32_t ms) { for (uint32_t k = 0; k < ms; k++) { passa(1000); confere_tempo(); } fes_passo(ms * 2); }

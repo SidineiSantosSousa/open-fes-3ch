@@ -27,7 +27,7 @@ As regras elétricas e as da placa, no KiCad, não dão nenhum aviso. Está desl
 
 Essas regras conferem as ligações e as distâncias do desenho. **Não provam que o circuito é seguro nem que funciona**. O que ainda está em aberto está no [README principal](../../README.md#o-que-falta-provar).
 
-Os testes de bancada ainda têm valores **A DEFINIR** e nunca foram feitos numa placa. Um deles, o do corte do capacitor, depende de um programa de bancada que não existe.
+Os testes de bancada ainda têm valores **A DEFINIR** e nunca foram feitos numa placa. Um deles, o do corte do capacitor, usa um [programa de bancada](../../firmware/t2/bancada/README.md) próprio, testado só no computador.
 
 **Só energize seguindo a [primeira energização](primeira-energizacao.md).** O roteiro nunca foi executado: ninguém tem uma placa destas ainda.
 
