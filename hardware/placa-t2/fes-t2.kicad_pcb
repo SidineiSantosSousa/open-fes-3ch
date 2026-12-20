@@ -13159,13 +13159,13 @@
 		(embedded_fonts no)
 		(model "${KIPRJMOD}/modelos/KF301-5.0-2P.step"
 			(offset
-				(xyz 0 0 0)
+				(xyz 2.5 0.2 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz -90 0 0)
 			)
 		)
 	)
@@ -35275,13 +35275,13 @@
 		(embedded_fonts no)
 		(model "${KIPRJMOD}/modelos/KF301-5.0-2P.step"
 			(offset
-				(xyz 0 0 0)
+				(xyz 2.5 0.2 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz -90 0 0)
 			)
 		)
 	)
@@ -49693,13 +49693,13 @@
 		(embedded_fonts no)
 		(model "${KIPRJMOD}/modelos/KF301-5.0-2P.step"
 			(offset
-				(xyz 0 0 0)
+				(xyz 2.5 0.2 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz -90 0 0)
 			)
 		)
 	)
@@ -58972,13 +58972,13 @@
 		(embedded_fonts no)
 		(model "${KIPRJMOD}/modelos/KF301-5.0-2P.step"
 			(offset
-				(xyz 0 0 0)
+				(xyz 2.5 0.2 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz -90 0 0)
 			)
 		)
 	)
@@ -91914,13 +91914,13 @@
 		(embedded_fonts no)
 		(model "${KIPRJMOD}/modelos/KF301-5.0-2P.step"
 			(offset
-				(xyz 0 0 0)
+				(xyz 2.5 0.2 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz -90 0 0)
 			)
 		)
 	)

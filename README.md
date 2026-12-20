@@ -6,7 +6,10 @@
 
 ![Placa T2 em 3D](imagens/3d.png)
 
+Imagem gerada no computador. O modelo 3D dos bornes azuis é do [SnapMagic](https://www.snapeda.com/). Os três conversores pretos, o módulo Bluetooth e o botão PAREAR são blocos simplificados.
+
 - [Topologia](#topologia)
+- [Controle de corrente](#controle-de-corrente)
 - [Caixa](#caixa)
 - [Ligação dentro da caixa](#ligação-dentro-da-caixa)
 - [O que ajuda a montar certo](#o-que-ajuda-a-montar-certo)
@@ -66,6 +69,79 @@ No desenho, o cobre de regiões diferentes fica a 8,03 mm ou mais. A exceção s
 | **T2: três ilhas sem processador, conversor de 6 kV** | **sim** | **US$ 33** |
 
 Manter os canais isolados foi uma decisão do projeto, mesmo com uma opção mais barata. A conta é de 19/12/2026, sem frete, imposto, fonte nem botão de parada.
+
+## Controle de corrente
+
+Quem escolhe a corrente é o celular. Quem a mantém é um circuito dentro de cada ilha, sem ajuda do programa durante o pulso. Se a resistência da carga muda, o circuito ajusta a tensão na carga para a corrente ficar perto da pedida, até onde os 24 V da ilha alcançam.
+
+Os números desta parte são de cálculo e simulação. **Nada foi medido.**
+
+### O caminho do pedido
+
+![Diagrama do controle de corrente: o pedido sai do celular, passa pelo STM32 e pela barreira e chega ao comparador, que ajusta o transistor até o resistor de medida dar o valor certo](imagens/corrente-malha.png)
+
+O x é o número do canal: Qx14 é Q114, Q214 ou Q314.
+
+1. O celular manda o pedido em mA. O STM32 aceita até 50 mA. Um pedido maior sobe no máximo 5 mA por segundo; um pedido menor vale na hora, e a corrente acompanha em cerca de um décimo de segundo. Depois, a cada ciclo de estímulo, a corrente volta ao valor pedido no tempo da rampa do programa, que pode ser zero.
+2. O STM32 pisca o sinal CORR cerca de mil vezes por segundo. Quanto maior o pedido, mais tempo ele fica aceso em cada piscada.
+3. Um optoacoplador leva esse sinal por luz até a ilha. Dois filtros transformam o tempo aceso numa tensão, VSET.
+4. A corrente da carga volta por um resistor de 33,3 ohm (três de 100 ohm em paralelo). A tensão nele mostra a corrente que está passando.
+5. O comparador Ux11 olha as duas tensões e deixa passar mais ou menos corrente pelo transistor Qx14 até elas combinarem. Essa é a realimentação, em azul no diagrama.
+6. Outros dois sinais cuidam do pulso: LIGA diz quando ele começa e termina, e POL diz para que lado a corrente passa.
+
+### Do pedido à corrente
+
+![Três pedidos, 10, 30 e 50 mA: o sinal CORR fica aceso 17,2%, 42,7% e 68,1% do tempo, e VSET vale 0,43 V, 1,07 V e 1,70 V](imagens/corrente-pedido.png)
+
+A conta, sem as tolerâncias das peças:
+
+- VSET = parte do tempo em que CORR fica aceso × 2,5 V
+- corrente em mA = 1000 × (1,047 × VSET − 0,117 V) ÷ 33,3 ohm
+
+Exemplo com 20 mA: 0,299 × 2,5 V = 0,75 V, e 1000 × (1,047 × 0,75 − 0,117) ÷ 33,3 dá cerca de 20 mA.
+
+O desconto de 0,117 V é de propósito: sem ele, o pedido zero poderia deixar passar um resto de corrente.
+
+Na simulação, com peças de valor exato e carga de 100 ohm, a corrente fica a até cerca de 1,3 mA do pedido entre 10 e 50 mA. Com 50 mA, por exemplo, sairiam uns 48,7 mA. Com 5 mA o erro pesa mais: sairiam cerca de 6,1 mA. As tolerâncias das peças não entram nessa conta. Falta medir na placa.
+
+### Até onde a corrente se mantém
+
+![Gráfico da corrente contra a resistência da carga, para pedidos de 10, 20, 30 e 50 mA: cada curva é plana e depois cai](imagens/corrente-carga.png)
+
+Para manter a corrente numa carga maior, é preciso mais tensão, e a ilha só tem 24 V. Uma parte fica no próprio circuito.
+
+| Pedido | Na simulação, mantém a corrente até cerca de |
+|---|---|
+| 10 mA | 1800 ohm |
+| 20 mA | 750 ohm |
+| 30 mA | 400 ohm |
+| 50 mA | 120 ohm |
+
+A tabela é para 24 V exatos. Essa tensão não é regulada e deve ficar perto de 23 V com os três canais ligados. Aí a corrente começa a cair um pouco antes.
+
+Depois desse ponto a corrente cai, porque os 24 V já estão todos em uso. A placa **não** sobe os 24 V, não alonga os pulsos e não os repete mais vezes para compensar. Quando falta bastante corrente, o aviso SATUROU pode acender. Depois de alguns pulsos com aviso, mesmo que não sejam seguidos, o programa baixa o pedido para um pouco menos do maior pedido que tinha passado sem aviso. Ele não mede a corrente, então esse valor ainda pode ser maior do que a carga recebe. Se continuar ruim, ou se nenhum pedido tinha passado sem aviso, zera o canal.
+
+### Quem segura a corrente se algo falhar
+
+![Gráfico no tempo: com pedido de 20 mA, o transistor entra em curto, a corrente sobe para 68 mA e a trava corta 66 milionésimos de segundo depois](imagens/corrente-defeito.png)
+
+No exemplo, o transistor Qx14 entra em curto no meio do pulso e deixa de dosar a corrente. O limitador alto segura a corrente perto de 68 mA, e a trava desliga a ponte. A carga aqui é quase um curto, de 1 ohm. É um caso em que o corte age rápido; nem sempre é assim, como mostra a tabela.
+
+| Proteção | O que faz | Depende do programa? |
+|---|---|---|
+| Teto do pedido | não aceita mais de 50 mA | sim |
+| Limite do próprio Qx14 | segura perto de 68 mA, mesmo com o comparador travado no máximo | não |
+| Limitador alto | segura perto de 68 mA, com referência própria, mesmo com Qx14 em curto | não |
+| Corte de corrente | trava a ilha se a corrente passa **bastante** do pedido: pela conta, acima de 27 mA para um pedido de 20, e de 62 mA para um pedido de 50. Quanto maior o pedido, mais demora. Com pedido alto ou carga de resistência maior, pode não agir, e aí só o limitador alto segura | não, mas compara com o pedido: se o programa pedir demais, não age |
+| Cortes de fase longa e de repetição | travam a ilha se o pulso dura demais ou se repete demais | não |
+
+### O que este controle não faz
+
+- **A placa não manda a corrente medida para o celular.** O número em mA no aplicativo é um pedido, não uma medida.
+- **O aviso SATUROU deixa passar faltas, e em pedidos baixos até faltas grandes.** Na simulação, 20 mA em 900 ohm entregou 17,4 mA sem avisar, e 10 mA em 3000 ohm entregou só 6,4 mA sem avisar. Com 20 mA em 1000 ohm, entregou 16 mA e avisou. Abaixo de 7 mA o programa ignora o aviso.
+- **Os limitadores não provam o teto de 100 mA.** Há um defeito simulado, com um fio da saída em curto, que passa dele por um instante. Veja [o que falta provar](#o-que-falta-provar).
+
+Os detalhes, com o nome de cada peça, estão nas [notas do circuito](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/circuito.md#ilha) e no [esquema](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/README.md).
 
 ## Caixa
 
