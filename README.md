@@ -151,7 +151,7 @@ Os detalhes, com o nome de cada peça, estão nas [notas do circuito](https://gi
 
 O botão de parada fica à esquerda e é acionado com a palma. A caixa mede 179,1 x 144,8 mm, com 52,8 mm de altura na torre do botão e 28,4 mm na parte da placa, sem contar o botão, e sai da impressora 3D em três peças: base, tampa e torre. Foi desenhada, mas não impressa. Uma bateria de testes no modelo 3D conferiu a montagem: veja [o resumo](mecanica/caixa-t2/README.md#testes-de-montagem-no-modelo-3d).
 
-Os arquivos para imprimir (STL e 3MF) e para editar (STEP e SolidCraft) estão em [mecanica/caixa-t2](mecanica/caixa-t2). O [botão de parada](mecanica/caixa-t2/README.md#botão-de-parada) é um Metaltex P20AKR-R-1B com o bloco de contato M20-1B/D. Cabos e insertos ainda têm medidas provisórias: leia antes [o que falta definir](mecanica/caixa-t2/README.md#a-definir-antes-de-imprimir-a-versão-final).
+Os arquivos para imprimir (STL e 3MF) e para editar (STEP e SolidCraft) estão em [mecanica/caixa-t2](mecanica/caixa-t2). O [botão de parada](mecanica/caixa-t2/README.md#botão-de-parada) é um Metaltex P20AKR-R-1B com o bloco de contato M20-1B/D. Cabos e insertos ainda têm medidas provisórias: leia antes [o que falta definir](mecanica/caixa-t2/README.md#a-definir-antes-de-imprimir-a-versão-final). Antes da caixa toda, imprima a [peça de teste](mecanica/caixa-t2/impressao/teste/LEIA-ME.md): quatro pedaços pequenos, cerca de 29 g, que mostram se as folgas passam na sua impressora.
 
 ![Corte da caixa](imagens/caixa-corte.png)
 

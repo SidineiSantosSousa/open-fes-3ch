@@ -7,6 +7,7 @@ Caixa em três peças para impressora 3D: base, tampa da placa e torre do botão
 ## Arquivos
 
 - [impressao/](impressao): `base.stl`, `tampa.stl`, `torre.stl` e `caixa.3mf`, já deitados na face de impressão.
+- [impressao/teste/](impressao/teste/LEIA-ME.md): peça de teste em quatro pedaços pequenos, cerca de 29 g, com o que medir. Imprima antes da caixa.
 - [desenho/caixa-cotas.pdf](desenho/caixa-cotas.pdf): desenho com as cotas, em sete folhas A3, feito no CADCraft. [caixa-cotas.dxf](desenho/caixa-cotas.dxf) é o mesmo desenho para editar. Imprima em 100%, sem ajustar à página: as vistas 1:1 saem no tamanho real.
 - [caixa.sc](caixa.sc): projeto do SolidCraft, para mudar as medidas. [caixa.step](caixa.step) abre em outros programas.
 
@@ -36,7 +37,7 @@ Uma bateria de 97 testes monta e desmonta a caixa no modelo 3D, com a placa T2 d
 
 Resultado em 21/12/2026: 66 passaram, 24 pedem atenção, 6 falharam e 1 não dá para medir no modelo (o tempo de impressão).
 
-- **Os 6 que falharam** supõem que a impressora faz cada face 0,2 mm maior. Nesse caso o encaixe das tampas, os pinos, as travas e o furo do botão ficam justos ou não entram. Por isso, imprima antes a peça de teste.
+- **Os 6 que falharam** supõem que a impressora faz cada face 0,2 mm maior. Nesse caso o encaixe das tampas, os pinos, as travas e o furo do botão ficam justos ou não entram. Por isso, imprima antes a [peça de teste](impressao/teste/LEIA-ME.md).
 - **A maior parte das atenções** depende de peças ainda A DEFINIR: cabo, inserto, abraçadeira, pés de borracha e o próprio botão.
 - **Tombamento (calculado):** apertar no centro do botão não tomba a caixa. Apertar bem na borda da cabeça tomba com cerca de 21 N. Um empurrão de lado no alto do botão, de cerca de 1,2 N, já tomba a caixa se os pés não escorregarem antes. O atrito dos pés ainda está A DEFINIR.
 
@@ -77,4 +78,4 @@ PETG para o protótipo, com parede de 2,4 mm e tampa em cor clara, para a luz pa
 | Conector das saídas | cabo direto, sem conector no painel | a versão final pode pedir conector protegido contra toque |
 | Quanto a impressora engorda a peça | peça no tamanho do modelo | com 0,2 mm a mais por face, o encaixe, as travas, os pinos e o furo do botão ficam justos ou não entram |
 
-São medidas provisórias, não de peças escolhidas. Imprima primeiro um pedaço com o furo do botão, um inserto e um pino. A caixa não foi avaliada contra queda, líquido, fogo nem aquecimento com a placa ligada.
+São medidas provisórias, não de peças escolhidas. Imprima primeiro a [peça de teste](impressao/teste/LEIA-ME.md): ela tem o furo do botão, um inserto, os pinos e um canto do encaixe. A caixa não foi avaliada contra queda, líquido, fogo nem aquecimento com a placa ligada.
