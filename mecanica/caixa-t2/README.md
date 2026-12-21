@@ -1,6 +1,6 @@
 # Caixa da placa T2
 
-Caixa em três peças para impressora 3D: base, tampa da placa e torre do botão de parada. Mede 178,8 × 144,8 mm e 52,8 mm de altura, sem contar o botão. Cada peça cabe numa mesa de 220 × 220 mm. **Nada foi impresso ainda.**
+Caixa em três peças para impressora 3D: base, tampa da placa e torre do botão de parada. Mede 179,1 × 144,8 mm. A torre do botão tem 52,8 mm de altura, sem contar o botão, e a parte da placa tem 28,4 mm. Cada peça cabe numa mesa de 220 × 220 mm. **Nada foi impresso ainda.**
 
 ![Caixa fechada](imagens/fechada.png)
 
@@ -21,17 +21,29 @@ Caixa em três peças para impressora 3D: base, tampa da placa e torre do botão
 
 ## Conferido no modelo do computador
 
-- A placa, com todas as peças, só toca nos apoios. Sobram 2 mm acima do conversor, que é a peça mais alta.
-- Entre a aba das tampas e a base sobram 0,24 mm ou mais em toda a volta. Se a tampa entrar apertada na sua impressora, a folga do encaixe, de 0,25 mm no modelo, precisa aumentar.
+- A placa, com todas as peças, só toca nos apoios. Sobram 5 mm acima do conversor, que é a peça mais alta, para a tampa poder ceder um pouco e o conversor ficar um pouco alto na solda.
+- Os pinos da tampa que prendem a placa têm 5,8 mm de diâmetro. Na ponta, um furo de 3,3 mm encaixa no pino de 2,8 mm da base. Nenhuma peça da placa fica a menos de 1,3 mm da tampa.
+- O encaixe das tampas na base é um anel contínuo, com 0,35 mm de folga em toda a volta. Entre a torre e a tampa da placa sobram 0,5 mm.
+- O anel sai da impressora sem suporte: três degraus, mais em pé que 45 graus, o ligam à parede.
 - Base, tampa, torre e a maquete do botão Metaltex, com as medidas do catálogo, não se sobrepõem. As malhas dos três STL estão fechadas.
 - Quatro pinos de plástico, nas faixas sem cobre, seguram a placa. Quatro apoios ficam sob os cantos marcados PE. **Não troque pino por parafuso de metal.**
 - Os parafusos de metal ficam a 13 mm ou mais da borda da placa, medidos no centro do parafuso.
 - Os fios não estão no modelo. O de 12 V sobe pela esquerda, por fora da guia, para não passar junto da ilha 3.
 
+## Testes de montagem no modelo 3D
+
+Uma bateria de 97 testes monta e desmonta a caixa no modelo 3D, com a placa T2 dentro. Ela confere a ordem de montagem, as folgas, o acesso aos parafusos e bornes, a impressão e a estabilidade. **Nada foi medido em peça impressa.** Os critérios de folga são escolhas dos testes, não normas.
+
+Resultado em 21/12/2026: 66 passaram, 24 pedem atenção, 6 falharam e 1 não dá para medir no modelo (o tempo de impressão).
+
+- **Os 6 que falharam** supõem que a impressora faz cada face 0,2 mm maior. Nesse caso o encaixe das tampas, os pinos, as travas e o furo do botão ficam justos ou não entram. Por isso, imprima antes a peça de teste.
+- **A maior parte das atenções** depende de peças ainda A DEFINIR: cabo, inserto, abraçadeira, pés de borracha e o próprio botão.
+- **Tombamento (calculado):** apertar no centro do botão não tomba a caixa. Apertar bem na borda da cabeça tomba com cerca de 21 N. Um empurrão de lado no alto do botão, de cerca de 1,2 N, já tomba a caixa se os pés não escorregarem antes. O atrito dos pés ainda está A DEFINIR.
+
 ## Uso com uma mão
 
 - O botão de parada fica mais alto que o resto e é acionado com a palma. Há dois pés de borracha embaixo dele, para a caixa não tombar ao apertar.
-- São seis rebaixos de 10,4 mm no fundo para pés de borracha.
+- São seis rebaixos de 9,6 mm no fundo para pés de borracha.
 - As saídas têm número e marca gravada: ponto, duas barras e triângulo.
 - As luzes aparecem por uma camada fina da tampa, dentro dos anéis. PAREAR é um furo: aperte com um palito de plástico.
 
@@ -50,11 +62,11 @@ Antes de montar, confira com o multímetro: solto, conduz; apertado, abre e cont
 
 ## Impressão e montagem
 
-PETG para o protótipo, com parede de 2,4 mm e tampa em cor clara, para a luz passar. Use as posições do arquivo. O rebaixo dos parafusos e a passagem das abraçadeiras formam pontes curtas.
+PETG para o protótipo, com parede de 2,4 mm e tampa em cor clara, para a luz passar. Use as posições do arquivo. O rebaixo dos parafusos, os rebaixos dos pés e a passagem das abraçadeiras formam pontes de até 9,6 mm. No `caixa.3mf` as três peças vêm lado a lado; base e tampa não cabem juntas numa mesa de 220 mm.
 
 - Tampas: 8 parafusos M3 × 16 por baixo, em insertos de latão a quente.
 - Placa: encaixa nos pinos; a tampa da placa impede que ela suba.
-- Cabos: abraçadeira de até 2,5 mm de largura em cada ancoragem, para o puxão não chegar aos bornes.
+- Cabos: abraçadeira de até 2,5 mm de largura e 2 mm de espessura em cada ancoragem, para o puxão não chegar aos bornes. O furo da parede tem 5,5 mm para cabo de 5 mm.
 
 ## A DEFINIR antes de imprimir a versão final
 
@@ -63,5 +75,6 @@ PETG para o protótipo, com parede de 2,4 mm e tampa em cor clara, para a luz pa
 | Cabos | 5 mm de diâmetro | muda os furos e as ancoragens |
 | Insertos M3 | furo de 4,0 mm, 8 mm de profundidade | o encaixe muda de um fabricante para outro |
 | Conector das saídas | cabo direto, sem conector no painel | a versão final pode pedir conector protegido contra toque |
+| Quanto a impressora engorda a peça | peça no tamanho do modelo | com 0,2 mm a mais por face, o encaixe, as travas, os pinos e o furo do botão ficam justos ou não entram |
 
 São medidas provisórias, não de peças escolhidas. Imprima primeiro um pedaço com o furo do botão, um inserto e um pino. A caixa não foi avaliada contra queda, líquido, fogo nem aquecimento com a placa ligada.
