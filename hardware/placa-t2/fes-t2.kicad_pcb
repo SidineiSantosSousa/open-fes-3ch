@@ -127177,6 +127177,43 @@
 			(justify mirror)
 		)
 	)
+	(gr_text "Sidinei Santos Sousa"
+		(at 128.3 143.55 0)
+		(layer "B.SilkS")
+		(uuid "bfb3c401-01b1-4858-b328-f52f176a41e7")
+		(effects
+			(font
+				(size 1.4 1.4)
+				(thickness 0.17)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "open-fes-3ch"
+		(at 128.3 140.8 0)
+		(layer "B.SilkS")
+		(uuid "034a9311-9638-43db-abb8-7043c51d69ff")
+		(effects
+			(font
+				(size 1.6 1.6)
+				(thickness 0.24)
+			)
+			(justify mirror)
+		)
+	)
+	(barcode
+		(at 128.3 127.4 0)
+		(layer "B.SilkS")
+		(size 18.15 18.15)
+		(text "https://github.com/SidineiSantosSousa/open-fes-3ch")
+		(text_height 1.27)
+		(type qr)
+		(ecc_level M)
+		(hide yes)
+		(knockout yes)
+		(margins 2.2 2.2)
+		(uuid "1e7e96f9-05c1-4954-ae48-466bcc563789")
+	)
 	(segment
 		(start 107.9 63.15)
 		(end 107.8 63.15)

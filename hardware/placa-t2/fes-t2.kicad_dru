@@ -34,3 +34,7 @@
 (rule "pinos_do_conversor"
   (condition "((A.NetClass == 'CONTROLE' && B.NetClass == 'ILHA1') || (A.NetClass == 'CONTROLE' && B.NetClass == 'ILHA2') || (A.NetClass == 'CONTROLE' && B.NetClass == 'ILHA3') || (A.NetClass == 'ILHA1' && B.NetClass == 'ILHA2') || (A.NetClass == 'ILHA1' && B.NetClass == 'ILHA3') || (A.NetClass == 'ILHA2' && B.NetClass == 'ILHA3')) && (A.memberOfFootprint('U101') || A.memberOfFootprint('U201') || A.memberOfFootprint('U301')) && (B.memberOfFootprint('U101') || B.memberOfFootprint('U201') || B.memberOfFootprint('U301'))")
   (constraint clearance (min 6mm)))
+# QR do verso: o KiCad pede 1 mm livre em volta do codigo. Vale para pinos e textos; as vias, cobertas pela mascara, podem ficar embaixo
+(rule "qr_sobre_vias"
+  (condition "A.Type == 'Barcode' && B.Type == 'Via'")
+  (constraint physical_clearance (min 0mm)))

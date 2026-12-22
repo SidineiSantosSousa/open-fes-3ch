@@ -194,7 +194,7 @@ Nada nas saídas e nada em J2. Fonte em J1: **12,0 V, limite de 200 mA [P]**.
 Botão de parada em J2 e **nada nas saídas**. Fonte em J1: **12,0 V, limite de 1,0 A [P]**. Com menos, a partida dos três conversores pode derrubar os 12 V.
 
 1. Ligue e confira outra vez: TP3 com menos de 0,3 V, botão solto e botão apertado.
-2. No [aplicativo](../../app-android), leia o código QR do arquivo `chave-ID.svg`, criado na etapa 5, ou digite o de `chave-ID.txt`, e conecte. Esse código é a chave do aparelho: não mande a ninguém. Quando ele pedir, segure PAREAR por 3 s com a haste de plástico.
+2. No [aplicativo](../../app-android), leia o código QR do arquivo `chave-ID.svg`, criado na etapa 5, ou digite o de `chave-ID.txt`, e conecte. Esse código é a chave do aparelho: não mande a ninguém. O QR impresso no verso da placa é outro, só com o endereço do projeto. Quando o aplicativo pedir, segure PAREAR por 3 s com a haste de plástico.
 3. Em "Aparelho", "Manutenção", toque em "Mostrar os números" e compare com o multímetro:
 
 | Número no aplicativo | Onde medir |

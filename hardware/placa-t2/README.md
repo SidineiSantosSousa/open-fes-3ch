@@ -25,7 +25,7 @@ O primeiro algarismo do número da peça é o canal: R120, R220 e R320 são a me
 
 Na folha do controle, cada pino usado do STM32 traz a função entre parênteses, como `PB6(USART1_TX)`. Os nomes são os do CubeMX. Para escolher outra no KiCad: botão direito no pino e **Função do pino**. Isso só muda o texto do esquema: quem configura o pino é o [programa](../../firmware/t2/placa/placa_t2.c).
 
-As regras elétricas e as da placa, no KiCad, não dão nenhum aviso. Está desligado de propósito o aviso de diferença entre as peças da placa e a biblioteca `fes.pretty`: riscos brancos que se encostavam foram tirados só na placa. **Não atualize as peças pela biblioteca.**
+As regras elétricas e as da placa, no KiCad, não dão nenhum aviso. Está desligado de propósito o aviso de diferença entre as peças da placa e a biblioteca `fes.pretty`: riscos brancos que se encostavam foram tirados só na placa. **Não atualize as peças pela biblioteca.** Também de propósito, as vias podem ficar embaixo do QR do verso (regra `qr_sobre_vias`, em `fes-t2.kicad_dru`): o KiCad pede 1 mm livre em volta dele, e isso continua valendo para pinos e textos.
 
 Essas regras conferem as ligações e as distâncias do desenho. **Não provam que o circuito é seguro nem que funciona**. O que ainda está em aberto está no [README principal](../../README.md#o-que-falta-provar).
 

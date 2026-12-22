@@ -206,7 +206,7 @@ As 432 combinações e as falhas simples são de antes da última mudança do ci
 
 | Frente | Verso |
 |---|---|
-| ![Frente da placa](imagens/frente.png) | ![Verso da placa](imagens/verso.png) |
+| ![Frente da placa](imagens/frente.png) | ![Verso da placa, com o QR que leva a este projeto, o nome do projeto e o do autor](imagens/verso.png) |
 
 ## Arquivos de fabricação
 
@@ -219,10 +219,10 @@ As 432 combinações e as falhas simples são de antes da última mudança do ci
 
 ### Placa, na JLCPCB
 
-1. Envie `gerber.zip`: 4 camadas, 1,6 mm, 100 x 100 mm, cobre de 1 oz fora e 0,5 oz dentro. Há três rasgos e um recorte na borda, com corte fresado.
+1. Envie `gerber.zip`: 4 camadas, 1,6 mm, 100 x 100 mm, cobre de 1 oz fora e 0,5 oz dentro. Há três rasgos e um recorte na borda, com corte fresado. Escolha vias cobertas (Plugged ou Tented), máscara verde ou outra cor escura e tinta branca. A cor é para o QR do verso poder ser lido: ele só leva a este projeto, e a placa não depende dele. Peça também a conferência do arquivo de produção (Confirm Production file) e, antes de aprovar, veja se as vias ficaram cobertas e as ilhas de solda, limpas.
 2. Escolha a montagem só na frente (Top Side) e envie `BOM.xlsx` e `CPL.xlsx`.
 3. O serviço Economic não monta o módulo Bluetooth U6. Nesse caso, siga sem ele e solde à mão. O serviço Standard monta, custa mais e acrescenta trilhos de 5 mm em dois lados.
-4. Peça a confirmação de posicionamento (Confirm Parts Placement) e confira o pino 1 de U5: o visualizador do site não tem o desenho dele. Os outros giros foram vistos ali em 22/12/2026, com os arquivos desta pasta, e bateram com o projeto. Se você mudar algum arquivo, confira tudo de novo.
+4. Peça a confirmação de posicionamento (Confirm Parts Placement) e confira o pino 1 de U5: o visualizador do site não tem o desenho dele. Os outros giros foram vistos ali em 22/12/2026, com o `BOM.xlsx` e o `CPL.xlsx` da pasta `jlcpcb`, e bateram com o projeto. Depois disso só mudou a tinta do verso, em `gerber.zip`. Se você mudar algum arquivo, confira tudo de novo.
 
 Não troque estas peças por parecidas, porque os pinos 1 e 2 podem vir invertidos:
 
