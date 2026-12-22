@@ -229,7 +229,7 @@ Não troque estas peças por parecidas, porque os pinos 1 e 2 podem vir invertid
 
 ### Peças soldadas à mão, na LCSC
 
-As quantidades de `lcsc/BOM.xlsx` são para **2 placas montadas**. A coluna "Por placa" serve para outras quantidades. O módulo Bluetooth tem 1 de reserva, e o pedido mínimo da barra de 5 pinos é de 20 unidades. Os pinos soltos e a barra de 4 pinos entraram em 22/12/2026: o pedido mínimo e o estoque deles ainda não foram conferidos.
+As quantidades de `lcsc/BOM.xlsx` são para **2 placas montadas**, já nas quantidades que a LCSC vende. A coluna "Por placa" serve para outras quantidades. O módulo Bluetooth tem 1 de reserva. Em 22/12/2026 a LCSC tinha todas as peças em estoque, mas só 26 conversores. O pedido mínimo é de 50 pinos soltos, 20 barras de 4 pinos, 20 barras de 5 pinos e 5 bornes.
 
 - Bornes: entrada do fio para fora da placa.
 - Conversores: pino 1 na ilha quadrada. **Solde por último**, um de cada vez, na etapa 4 da [primeira energização](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/primeira-energizacao.md).
