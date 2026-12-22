@@ -177,7 +177,7 @@ São defesas, não garantia. A montagem só fica provada com a conferência e os
 |---|---|---|
 | Ligar no borne errado | Função de cada borne escrita na placa; canal com número e símbolo na tampa | Os cinco bornes são iguais: **nada impede a troca** |
 | Inverter os 12 V | Diodo na entrada | Conferir + e − antes de ligar |
-| Peça girada na montagem da JLCPCB | Giros conferidos no visualizador deles em 19/12/2026, menos o de U5 e os das peças que entraram ou mudaram em 21 e 22/12/2026 | Conferir o pino 1 de U5 e o giro de Y1 na confirmação do pedido |
+| Peça girada na montagem da JLCPCB | Giros conferidos no visualizador deles em 22/12/2026, menos o de U5 | Conferir o pino 1 de U5 na confirmação do pedido |
 | Conversor de outra marca | Código exato na lista: C7468875 | Não aceitar troca: há um de mesmo nome com pinos invertidos |
 | Parafuso de metal na barreira | Aviso na placa; a caixa usa pinos de plástico | Nunca trocar os pinos por parafusos |
 | Canal ou botão com defeito | Teste de partida, que o programa exige antes de armar e que inclui apertar a parada | Fazer o teste com as saídas vazias. Ele não percebe tudo: veja [Dentro de cada ilha](#dentro-de-cada-ilha) |
@@ -191,7 +191,7 @@ São defesas, não garantia. A montagem só fica provada com a conferência e os
 5. **Esquema e placa, no KiCad 10.** Quatro camadas, peças só na frente. Regras elétricas sem avisos e regras da placa sem problemas. As 300 redes conferem com uma lista de ligações escrita à parte.
 6. **Programa do STM32.** Testado no computador com placa e celular simulados: 36 de 36 grupos passam (19 do programa e 17 do programa de bancada). Também rodou num STM32 emulado.
 7. **Aplicativo Android.** Escrito e testado no emulador do Android e num Redmi Note 14 5G, contra o programa da placa rodando no computador. Nunca conversou por Bluetooth com a placa.
-8. **Fabricação.** Arquivos lidos pelo site da JLCPCB, com 52 tipos de peça encontrados e os giros conferidos no visualizador, menos o de U5. Em 21/12/2026 entrou o cristal de 16 MHz do STM32, e a lista passou a 53 tipos. Em 22/12/2026 entraram pinos para medir, uma barra para a serial do PC e quatro resistores de valores que já estavam na lista. Os arquivos novos ainda não foram lidos pelo site.
+8. **Fabricação.** A primeira versão foi lida pelo site da JLCPCB em 19/12/2026, com 52 tipos de peça. Em 21/12/2026 entrou o cristal de 16 MHz do STM32, e a lista passou a 53 tipos. Em 22/12/2026 entraram pinos para medir, uma barra para a serial do PC e quatro resistores de valores que já estavam na lista. No mesmo dia, o site leu os arquivos novos: achou os 53 tipos, e no visualizador as peças estão no lugar e com o giro certo, menos U5, que ele não desenha.
 9. **Próximo passo.** Montar, medir um canal com carga artificial e só depois os outros.
 
 | Simulação da ilha | Resultado |
@@ -220,7 +220,7 @@ As 432 combinações e as falhas simples são de antes da última mudança do ci
 1. Envie `gerber.zip`: 4 camadas, 1,6 mm, 100 x 100 mm, cobre de 1 oz fora e 0,5 oz dentro. Há três rasgos e um recorte na borda, com corte fresado.
 2. Escolha a montagem só na frente (Top Side) e envie `BOM.xlsx` e `CPL.xlsx`.
 3. O serviço Economic não monta o módulo Bluetooth U6. Nesse caso, siga sem ele e solde à mão. O serviço Standard monta, custa mais e acrescenta trilhos de 5 mm em dois lados.
-4. Peça a confirmação de posicionamento (Confirm Parts Placement) e confira o pino 1 de U5: o visualizador do site não tem o desenho dele. Os outros giros foram vistos ali em 19/12/2026 e bateram com o projeto, menos os das peças que entraram ou mudaram de lugar em 21 e 22/12/2026, ainda não vistas: Y1, C37, C38, C23, C26, C27, C30 e R42 a R46. Confira Y1 com atenção: girado de um quarto de volta, o cristal não funciona.
+4. Peça a confirmação de posicionamento (Confirm Parts Placement) e confira o pino 1 de U5: o visualizador do site não tem o desenho dele. Os outros giros foram vistos ali em 22/12/2026, com os arquivos desta pasta, e bateram com o projeto. Se você mudar algum arquivo, confira tudo de novo.
 
 Não troque estas peças por parecidas, porque os pinos 1 e 2 podem vir invertidos:
 
