@@ -64,7 +64,9 @@ static void saude_geral(Mundo &w)
 
 static bool pareia(Mundo &w)
 {
+    w.no_cabo = opc("cabo", 0) > 0;                                  // cabo=1: quem comanda é o PC; o celular fica conectado sem sessão
     CONFERE(espera(w, [&] { return w.mod_pronto; }, 3000), "módulo não ligou"); w.anda(50); w.conecta(); w.anda(50);
+    if (w.no_cabo) { w.manda(w.cel.ola()); w.anda(50); CONFERE(w.cel.recusa == 2, "PC sem PAREAR: recusa %d", w.cel.recusa); }     // o pedido do PC reserva a janela para ele
     w.botao = true; w.anda(3200); w.botao = false; w.manda(w.cel.ola());
     bool ok = espera(w, [&] { return w.cel.aberta; }, 1000); CONFERE(ok, "pareamento, recusa %d", w.cel.recusa); w.cel.vivo = true; w.cel.prox_vivo = w.t + 100 * MS; w.sujo = true; return ok;
 }
@@ -164,9 +166,12 @@ static void c_partida(const char *elf)
     w.anda(1500); printf("  primeiro ato em LIGA, POL, CORR, ARMAR ou BATE em 1,5 s: %s\n", w.primeiro_ato ? "houve" : "nenhum");
     CONFERE(!w.primeiro_ato, "em %.3f ms", (double)w.primeiro_ato / MS);
     for (int s = 0; s < 9; s++) CONFERE(w.nivel[s] == SOLTO && (w.g[FIO[s].porta].moder >> 2 * FIO[s].pino & 3), "%s não foi configurado", NOME[s]);
-    const Porta &pa = w.g[0]; bool tx = (pa.moder >> 4 & 3) == 1 && pa.odr >> 2 & 1 && !(pa.otyper >> 2 & 1), rx = !(pa.moder >> 30 & 3) && (pa.pupdr >> 30 & 3) == 1;
-    CONFERE(tx && rx && !(w.apb1enr >> 17 & 1), "porta do PC fora do repouso: TX %d, RX %d, relógio da USART2 %u", tx, rx, w.apb1enr >> 17 & 1);
-    printf("  porta do PC em repouso: TX parado em nível alto, RX com resistor interno, USART2 desligada\n");
+    const Porta &pa = w.g[0]; bool tx = (pa.moder >> 4 & 3) == 2 && !(pa.otyper >> 2 & 1), rx = (pa.moder >> 30 & 3) == 2 && (pa.pupdr >> 30 & 3) == 1; int baixos = 0; for (auto &o : w.ondas) if (o.s == PC_TX && o.n == BAIXO) baixos++;
+    CONFERE(w.prio(16 + 28) == w.prio(16 + 27) && w.prio(16 + 28) > w.prio(16 + 13) && w.prio(16 + 28) > w.prio(16 + 14), "prioridade da USART2: %d", w.prio(16 + 28));
+    CONFERE(tx && rx && !baixos && !w.do_pc, "porta do PC: TX %d, RX %d, %d vezes em zero na partida, %u bytes sem ninguém pedir", tx, rx, baixos, w.do_pc);
+    w.diz_pc(Celular::solto(12), w.t); w.anda(30); CONFERE(w.olho.avisos == 1 && w.olho.aviso.size() == 48 && w.olho.aviso[39] == 0, "OLHAR sem sessão: %u avisos", w.olho.avisos);
+    uint32_t b = w.do_pc; w.anda(500); CONFERE(w.do_pc == b, "a placa falou sozinha pelo cabo");
+    printf("  porta do PC: TX em nível alto desde o começo, calada até o OLHAR, que teve um AVISO\n");
     static const Fio ECO[3] = { { 0, 0, -1, 0, 0 }, { 0, 1, -1, 0, 0 }, { 1, 15, -1, 0, 0 } }; for (int c = 0; c < 3; c++) CONFERE(!(w.g[ECO[c].porta].moder >> 2 * ECO[c].pino & 3), "ECO_%d não está como entrada", c + 1);
     CONFERE((w.g[2].pupdr >> 26 & 3) == 1 && (w.g[2].otyper >> 13 & 1), "luz do Bluetooth sem resistor interno ou sem dreno aberto");
     printf("  ADEN recusado pelo calibrador: %u vezes\n", w.adens_cedo); saude_geral(w);
@@ -198,16 +203,17 @@ static void c_varre(const char *elf)
     Medidas tudo; std::map<std::string, int> q; int perde = 0, piores = 0; uint32_t sp = ~0u, rx = 0; uint64_t voltas = 0; Faixa erro; int p0 = perdidos(b);
     cada(b, n, [&](Mundo &w, int k) {
         w.anda(1 + k * 10.0 / n); while (w.t - std::max({ w.ult_off[0], w.ult_off[1], w.ult_off[2] }) < 300 * US || w.aceso(LIGA1) || w.aceso(LIGA2) || w.aceso(LIGA3)) w.roda(w.t + 10 * US);
+        if (opc("outro", 0)) w.comeca_a_encher((int)opc("outro", 0));
         w.comeca_medida(); T fim = w.t + (T)(ms * MS);
         // tipo 1: quadro mais longo, assinado, um atrás do outro; 2: assinatura errada; 3: um só; 4: rádio quieto
         while (w.t < fim) {
-            if (tipo != 4 && w.uart_livre < w.t + MS) {
+            if (tipo != 4 && w.fio_livre() < w.t + MS) {
                 std::vector<uint8_t> d((size_t)opc("dados", 56), 0x5A); Celular copia = w.cel; std::string s = w.cel.ordem((uint8_t)opc("tipo", 0x20), d);
                 if (tipo == 2) { w.cel.conta = copia.conta; cifra::B16 z{}; s = Celular::texto(w.cel.monta(z, 'A', 5, 1, d)); }
                 w.manda(s, w.t); w.anda(0.05); if (tipo == 3) { w.roda(fim); break; }
             } else w.anda(0.25);
         }
-        w.medindo = false; w.anda(600); std::lock_guard<std::mutex> l(trinco); tudo.junta(w.med); junta_queixas(q, w); sp = std::min(sp, w.sp_min); rx += w.rx_perdidos; voltas += w.us_volta; erro.junta(w.us_erro);
+        w.medindo = false; w.enche = 0; w.anda(600); std::lock_guard<std::mutex> l(trinco); tudo.junta(w.med); junta_queixas(q, w); sp = std::min(sp, w.sp_min); rx += w.rx_perdidos; voltas += w.us_volta; erro.junta(w.us_erro);
         int d = perdidos(w) - p0; if (d > 0) { perde++; piores = std::max(piores, d); } if (est(w) != 5) q["saiu do estado ativo: " + std::to_string(w.cel.estado[1])]++;
     });
     printf("  %d começos diferentes, %g ms cada, %d Hz x 3 canais, fase %d us, intervalo %d us, quadro tipo %d\n", n, ms, p.hz, p.fase[0], p.intervalo, tipo); mostra(tudo, 0);
@@ -217,18 +223,21 @@ static void c_varre(const char *elf)
 static void c_paradas(const char *elf)
 {
     Prog p; p.hz = 100; for (int c = 0; c < 3; c++) { p.fase[c] = 500; p.ma[c] = 4; } Mundo &b = base(elf, p); int n = (int)opc("n", 400);
-    struct { const char *nome; int tipo; double ms; } Q[] = { { "parada física apertada", 0, 60 }, { "ordem PARAR do celular (do fim do quadro no fio)", 1, 60 }, { "rádio caiu (do fim do aviso no fio)", 2, 60 }, { "celular mudo (do último quadro no fio)", 3, 2600 }, { "ilha 1 travou", 4, 60 } };
+    struct { const char *nome; int tipo; double ms; } Q[] = { { "parada física apertada", 0, 60 }, { "ordem PARAR do celular (do fim do quadro no fio)", 1, 60 }, { "rádio caiu (do fim do aviso no fio)", 2, 60 }, { "celular mudo (do último quadro no fio)", 3, 2600 }, { "ilha 1 travou", 4, 60 }, { "PARAR pelo cabo, sem assinatura, com o celular no comando (do fim do quadro no fio)", 5, 60 } };
     for (auto &x : Q) {
+        if ((x.tipo == 2 || x.tipo == 5) && opc("cabo", 0)) continue;    // com o PC no comando a queda do rádio não para nada: testes.c confere
         Faixa liga, armar; std::map<std::string, int> q; int vivos = 0, depois = 0;
         cada(b, x.tipo == 3 ? n / 4 : n, [&](Mundo &w, int k) {
-            if (opc("trafego", 0)) for (int i = 0; i < 80; i++) { if (w.uart_livre < w.t + MS) w.manda(w.cel.ordem(0x20, std::vector<uint8_t>(56, 0x5A)), w.t); w.anda(0.25); }
+            if (opc("outro", 0)) { w.comeca_a_encher((int)opc("outro", 0)); w.anda(20); }
+            if (opc("trafego", 0)) for (int i = 0; i < 80; i++) { if (w.fio_livre() < w.t + MS) w.manda(w.cel.ordem(0x20, std::vector<uint8_t>(56, 0x5A)), w.t); w.anda(0.25); }
             w.anda(1 + k * 10.0 / n * (x.tipo == 3 ? 4 : 1)); T z = w.t;
             if (x.tipo == 0) { w.parada = w.ignora_ilha = true; } if (x.tipo == 4) w.ilha[0].trava = true;
-            if (x.tipo == 1) { w.cel.vivo = false; w.do_ar.clear(); w.roda(std::max(w.t, w.uart_livre)); w.manda(w.cel.ordem(9), w.t); w.anda(0.01); z = w.uart_livre; }
-            if (x.tipo == 2) { w.solta_ar(); z = w.uart_livre; }
-            if (x.tipo == 3) { w.cel.vivo = false; w.sujo = true; w.anda(30); z = w.uart_livre; }
+            if (x.tipo == 1) { w.cel.vivo = false; w.do_ar.clear(); w.roda(std::max(w.t, w.fio_livre())); w.manda(w.cel.ordem(9), w.t); w.anda(0.01); z = w.fio_livre(); }
+            if (x.tipo == 5) { w.diz_pc(Celular::solto(9), w.t); w.enche = 0; z = w.pc_livre; }
+            if (x.tipo == 2) { w.solta_ar(); z = w.fio_livre(); }
+            if (x.tipo == 3) { w.cel.vivo = false; w.sujo = true; w.anda(30); z = w.fio_livre(); }
             T antes = w.armar_caiu;
-            if (opc("trafego", 0) && x.tipo != 1 && x.tipo != 2 && x.tipo != 3) { T f = w.t + (T)(x.ms * MS); while (w.t < f) { if (w.uart_livre < w.t + MS) w.manda(w.cel.ordem(0x20, std::vector<uint8_t>(56, 0x5A)), w.t); w.anda(0.25); } } else w.anda(x.ms); uint64_t on = std::max({ w.ult_on[0], w.ult_on[1], w.ult_on[2] }), cai = w.armar_caiu; w.anda(1200);
+            if (opc("trafego", 0) && x.tipo != 1 && x.tipo != 2 && x.tipo != 3) { T f = w.t + (T)(x.ms * MS); while (w.t < f) { if (w.fio_livre() < w.t + MS) w.manda(w.cel.ordem(0x20, std::vector<uint8_t>(56, 0x5A)), w.t); w.anda(0.25); } } else w.anda(x.ms); uint64_t on = std::max({ w.ult_on[0], w.ult_on[1], w.ult_on[2] }), cai = w.armar_caiu; w.anda(1200);
             std::lock_guard<std::mutex> l(trinco); if (w.armar_caiu == antes || w.nivel[ARMAR] != BAIXO) vivos++; else { armar.poe(((double)cai - (double)z) / MS); liga.poe(w.ultimo_liga_apagou > z ? (double)(w.ultimo_liga_apagou - z) / MS : 0); }
             if (std::max({ w.ult_on[0], w.ult_on[1], w.ult_on[2] }) > on || w.armar_caiu != cai) depois++; junta_queixas(q, w);
         });
@@ -322,7 +331,7 @@ static void c_pisca(const char *elf)
     for (double us : { 60.0, 150.0, 300.0, 1000.0, 1900.0 }) for (int traf = 0; traf < 3; traf++) {
         std::atomic<int> caiu{ 0 };
         cada(b, n, [&](Mundo &w, int k) {
-            w.anda(1 + k * 0.0113); if (traf) { w.manda(w.cel.ordem(traf == 1 ? 8 : 0x20, std::vector<uint8_t>(traf == 1 ? 3 : 56, 0)), w.t); w.anda(0.01); w.roda(w.uart_livre + (T)(k % 100 * 50 * US)); }
+            w.anda(1 + k * 0.0113); if (traf) { w.manda(w.cel.ordem(traf == 1 ? 8 : 0x20, std::vector<uint8_t>(traf == 1 ? 3 : 56, 0)), w.t); w.anda(0.01); w.roda(w.fio_livre() + (T)(k % 100 * 50 * US)); }
             w.apaga_saude = w.t + (T)(us * US); w.sujo = true; w.anda(60); if (w.nivel[ARMAR] != ALTO) caiu++;
         });
         printf("  SAUDE_1 apagado por %.0f us, %s: desarmou em %d de %d\n", us, traf == 0 ? "sem ordens" : traf == 1 ? "junto com uma ordem de corrente" : "junto com um quadro de 56 dados", caiu.load(), n);
@@ -462,6 +471,7 @@ static void c_corte(const char *elf)
         { "corte morto com POL aceso", 0, true, false, 220, 0, 7 }, { "corte morto com POL apagado", 1, false, true, 220, 0, 8 }, { "os dois mortos", 2, true, true, 220, 0, 9 },
         { "sem resistor", 0, false, false, 0, 0, 5 }, { "parada apertada nos pulsos normais", 1, false, false, 220, 500, 1 }, { "parada apertada nos pulsos de uma polaridade", 2, false, false, 220, 640, 1 } };
     const int n = sizeof Q / sizeof *Q; std::string saida[n]; Mundo b; carrega(b, elf); energia(b, true); CONFERE(b.sim.count("cmac") == 0, "este não é o programa de bancada"); b.anda(500);
+    CONFERE(!(b.apb1enr >> 17 & 1) && (b.g[0].moder >> 4 & 3) == 1 && b.g[0].odr >> 2 & 1 && !(b.g[0].moder >> 30 & 3) && (b.g[0].pupdr >> 30 & 3) == 1, "o programa de bancada mexeu na porta do PC");
     CONFERE(!b.primeiro_ato, "mexeu sozinho");
     cada(b, n, [&](Mundo &w, int k) {
         auto &q = Q[k]; auto aperta = [&](double ms) { w.botao = true; w.anda(ms); w.botao = false; w.anda(60); };

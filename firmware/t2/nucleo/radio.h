@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 void radio_inicia(void);
-void radio_le(void);                              /* a cada passo do laço: trata no máximo uma linha */
+bool radio_le(void);                              /* trata no máximo uma linha; verdadeiro: tratou */
 void radio_1ms(bool pode_reiniciar);              /* só reinicia o módulo com as ilhas desligadas */
 bool radio_envia(const uint8_t *d, size_t n);     /* quadro binário; sai como linha de texto */
 bool radio_conectado(void);

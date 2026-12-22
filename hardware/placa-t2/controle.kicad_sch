@@ -4348,7 +4348,7 @@
 		)
 		(uuid "f297d221-a3f9-53e2-a3a0-6a2e2990c311")
 	)
-	(text "Entre parênteses, a função usada\nem cada pino do STM32.\nPA2 e PA15: porta do PC, que o\nprograma de hoje deixa parada."
+	(text "Entre parênteses, a função usada\nem cada pino do STM32.\nPA2 e PA15: porta do PC (J5),\nsó para a bancada."
 		(exclude_from_sim no)
 		(at 200.66 185.42 0)
 		(effects

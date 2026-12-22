@@ -312,4 +312,24 @@ class PlacaVivaTest {
     @Test fun `ordem velha não arma`() = bancada {
         testado(); ida = 1600; check(armar()); anda(6000); assertFalse(agora.ilhas); assertEquals(Fase.ESPERA, agora.fase); ida = 15; desligada(8000)
     }
+
+    /* ---- o PC no cabo da placa ---- */
+
+    @Test fun `com o PC no comando o app é recusado e diz por quê`() = bancada {
+        val k = placa.chave(); val pc = ByteArray(8) { 3 }; val s = ByteArray(8) { 4 }; val chegou = mutableListOf<Quadro>()
+        fun manda(chave: ByteArray, tipo: Int, conta: Long, d: ByteArray = ByteArray(0)) { chegou.clear(); placa.cabo = ByteArray(0); placa.peloCabo(Linha.escreve(Quadro.monta(chave, SENTIDO_APP, tipo, conta, d))); anda(60); Linha.Leitor { chegou += it }.recebe(placa.cabo) }
+        manda(k.segredo, Tipo.OLA, 0, pc + s); assertEquals(Tipo.RECUSA, chegou.single().tipo)
+        placa.manda("parear 1"); anda(3300); placa.manda("parear 0"); manda(k.segredo, Tipo.OLA, 0, pc + s)
+        val d = chegou.single(); assertEquals(Tipo.DESAFIO, d.tipo)
+        val nova = cmac(k.segredo, byteArrayOf('S'.code.toByte()) + pc + s + d.dados.copyOfRange(8, 16)); manda(nova, Tipo.CONFIRMA, 1); assertEquals(Tipo.RESPOSTA, chegou.first().tipo)
+        liga(); var n = 1L
+        repeat(12) { val ultimo = chegou.last { it.tipo != Tipo.DESAFIO }.conta; anda(200); manda(nova, Tipo.VIVO, ++n, le32(ultimo)) ; if (chegou.isEmpty()) { anda(250); Linha.Leitor { chegou += it }.recebe(placa.cabo) } }
+        assertEquals(Recusa.OUTRO, vista.recusa); assertTrue(vista.recusa!!.texto.contains("computador")); assertNotEquals(Ligacao.CONECTADA, vista.ligacao)
+        anda(1600); assertFalse("o PC se calou, mas o celular nunca foi pareado", vista.ligacao == Ligacao.CONECTADA); pareia()
+    }
+
+    @Test fun `parada mandada pelo PC aparece no app e nada volta sozinho`() = bancada {
+        testado(); ativo(6); placa.peloCabo(Linha.escreve(Quadro.monta(null, SENTIDO_APP, Tipo.PARAR, 9))); ate(100, "cortar") { !agora.ilhas }
+        ate(600, "o app ver") { vista.fase == Fase.ESPERA }; assertEquals(Motivo.PEDIDO_PC, ultimo<Evento.Parou>()!!.estado.motivo); assertEquals(Ligacao.CONECTADA, vista.ligacao); assertNull(vista.emVigor); desligada()
+    }
 }

@@ -9,7 +9,7 @@
    porta B: 0 PAR, 2 PAREAR, 3 ARMAR, 4-5 CORR_1 e 2 (TIM3), 6-7 rádio, 8 CORR_3 (TIM16), 9 BATE, 10 11 14 SAUDE, 12-13 POL_1 e 2, 15 ECO_3
    porta C: 13 LED do Bluetooth
    porta F: 0 e 1 cristal
-   A porta serial do PC (J5, USART2) está só em repouso: este programa não manda nada por ela nem obedece a nada que chegue. */
+   A porta do PC (J5, USART2) fica parada até placa_pc_liga(). O programa de bancada nunca a liga. */
 #define LIGA_PINOS (BIT(8) | BIT(9) | BIT(10))
 #define ECO_LINHAS (BIT(0) | BIT(1) | BIT(15))      /* linhas do EXTI: PA0, PA1 e PB15 */
 #define NUNCA      0xFFFFu
@@ -203,23 +203,46 @@ void placa_le(leitura_t *l)
     }
 }
 
-/* ---- rádio ---- */
-static volatile uint8_t tx[256], rx[256];
-static volatile uint8_t tx_p, tx_t, rx_p, rx_t;
+/* ---- as duas seriais: rádio (USART1) e cabo do PC (USART2), 115200, com a mesma prioridade, abaixo do TIM1 ---- */
+typedef struct { volatile uint8_t tx[256], rx[256], tx_p, tx_t, rx_p, rx_t; } fila_t;
+static fila_t radio, pc;
 
-void USART1_Handler(void)
+static void serial(usart_t *u, fila_t *f)
 {
-    uint32_t e = USART1->ISR;
+    uint32_t e = u->ISR;
     if (e & BIT(5)) {
-        uint8_t d = (uint8_t)USART1->RDR;
-        if (!(e & (BIT(1) | BIT(2))) && (uint8_t)(rx_p + 1u) != rx_t) { rx[rx_p] = d; rx_p++; }
+        uint8_t d = (uint8_t)u->RDR;
+        if (!(e & (BIT(1) | BIT(2))) && (uint8_t)(f->rx_p + 1u) != f->rx_t) { f->rx[f->rx_p] = d; f->rx_p++; }
     }
-    USART1->ICR = BIT(0) | BIT(1) | BIT(2) | BIT(3);
-    if ((USART1->CR1 & BIT(7)) && (e & BIT(7))) {
-        if (tx_t != tx_p) USART1->TDR = tx[tx_t++];
-        else USART1->CR1 &= ~BIT(7);
+    u->ICR = BIT(0) | BIT(1) | BIT(2) | BIT(3);
+    if ((u->CR1 & BIT(7)) && (e & BIT(7))) {
+        if (f->tx_t != f->tx_p) u->TDR = f->tx[f->tx_t++];
+        else u->CR1 &= ~BIT(7);
     }
 }
+void USART1_Handler(void) { serial(USART1, &radio); }
+void USART2_Handler(void) { serial(USART2, &pc); }
+
+static bool envia(usart_t *u, fila_t *f, const uint8_t *d, size_t n)
+{
+    if (n > (uint8_t)(f->tx_t - f->tx_p - 1u)) return false;
+    while (n--) { f->tx[f->tx_p] = *d++; f->tx_p++; }  /* primeiro o dado, depois o aviso */
+    trava(); u->CR1 |= BIT(7); solta();
+    return true;
+}
+
+static int recebe(fila_t *f)
+{
+    if (f->rx_t == f->rx_p) return -1;
+    uint8_t d = f->rx[f->rx_t];
+    f->rx_t++;
+    return d;
+}
+
+bool placa_radio_envia(const uint8_t *d, size_t n) { return envia(USART1, &radio, d, n); }
+int placa_radio_recebe(void) { return recebe(&radio); }
+bool placa_pc_envia(const uint8_t *d, size_t n) { return envia(USART2, &pc, d, n); }
+int placa_pc_recebe(void) { return recebe(&pc); }
 
 void placa_radio_energia(bool ligada)
 {
@@ -227,27 +250,11 @@ void placa_radio_energia(bool ligada)
         GPIOB->BRR = BIT(6);
         GPIOB->MODER = (GPIOB->MODER & ~(3u << 12)) | 1u << 12;       /* linha de dados em zero antes de cortar a energia */
         GPIOA->BSRR = BIT(12);
-        trava(); USART1->CR1 &= ~BIT(7); tx_t = tx_p; rx_t = rx_p; solta();
+        trava(); USART1->CR1 &= ~BIT(7); radio.tx_t = radio.tx_p; radio.rx_t = radio.rx_p; solta();
     } else {
         GPIOA->BRR = BIT(12);
         GPIOB->MODER = (GPIOB->MODER & ~(3u << 12)) | 2u << 12;       /* USART em repouso: nível alto */
     }
-}
-
-bool placa_radio_envia(const uint8_t *d, size_t n)
-{
-    if (n > (uint8_t)(tx_t - tx_p - 1u)) return false;
-    while (n--) { tx[tx_p] = *d++; tx_p++; }           /* primeiro o dado, depois o aviso */
-    trava(); USART1->CR1 |= BIT(7); solta();
-    return true;
-}
-
-int placa_radio_recebe(void)
-{
-    if (rx_t == rx_p) return -1;
-    uint8_t d = rx[rx_t];
-    rx_t++;
-    return d;
 }
 
 /* ---- memória: as últimas cinco páginas de 1 KB; a da chave fica em 0x0800F000 ---- */
@@ -294,6 +301,18 @@ static void pino(gpio_t *g_, uint32_t n, uint32_t modo, uint32_t dreno, uint32_t
     g_->PUPDR = (g_->PUPDR & ~(3u << (2 * n))) | resistor << (2 * n);
     *afr = (*afr & ~(15u << (4 * (n & 7)))) | af << (4 * (n & 7));
     g_->MODER = (g_->MODER & ~(3u << (2 * n))) | modo << (2 * n);
+}
+
+void placa_pc_liga(void)
+{
+    RCC->APB1ENR |= BIT(17);
+    (void)RCC->APB1ENR;
+    pino(GPIOA, 15, 2, 0, 1, 1);           /* RX: resistor interno para 3,3 V, para não flutuar sem cabo */
+    USART2->BRR = 416;                     /* como a do rádio */
+    USART2->CR1 = BIT(0) | BIT(2) | BIT(3) | BIT(5);
+    pino(GPIOA, 2, 2, 0, 0, 1);            /* TX só depois de a USART segurar o nível alto */
+    NVIC_IPR[IRQ_USART2 / 4] = 0x80u << (8 * (IRQ_USART2 % 4));
+    NVIC_ISER = BIT(IRQ_USART2);
 }
 
 static cristal_t cristal;
@@ -387,7 +406,7 @@ static void perifericos(void)
     pino(GPIOA, 12, 1, 0, 0, 0);
     pino(GPIOB, 7, 2, 0, 0, 0);
     pino(GPIOC, 13, 1, 1, 1, 0);       /* resistor interno: o pino J11 vai de 0 a 3,3 V no osciloscópio */
-    pino(GPIOA, 2, 1, 0, 0, 0);        /* TX do PC: nível alto, que é a serial parada */
+    pino(GPIOA, 2, 1, 0, 0, 0);        /* TX do PC: nível alto, que é a serial parada, até placa_pc_liga() */
     pino(GPIOA, 15, 0, 0, 1, 0);       /* RX do PC: resistor interno para 3,3 V, para não flutuar sem nada ligado */
     pino(GPIOA, 6, 3, 0, 0, 0);
     pino(GPIOA, 7, 3, 0, 0, 0);

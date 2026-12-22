@@ -9,7 +9,7 @@
 #include <string.h>
 
 mundo_t M;
-void (*sim_celular_recebe)(char c);
+void (*sim_celular_recebe)(char c), (*sim_pc_recebe)(char c);
 
 static struct {
     bool bate, armar, armar_antes, q1;
@@ -26,6 +26,8 @@ static struct {
     uint32_t fim_anterior;
     /* rádio */
     bool r_lig, r_pronto, r_con; uint32_t r_us; char para_mcu[8192]; unsigned pm, pt; char linha[256]; unsigned ln; bool eco;
+    /* cabo do PC */
+    bool c_lig; char c_para_mcu[8192]; unsigned cm, ct;
     bool em_teste; uint32_t meios, leituras; cristal_t cristal;      /* o desta partida; não muda até a próxima */
 } S;
 
@@ -269,6 +271,12 @@ void sim_celular_solta(void) { if (S.r_con) { S.r_con = false; diz("\r\n+EVENT:B
 void sim_queda_grudada(void) { if (S.r_con) { ao_mcu("~AQMF", 5); S.r_con = false; diz("+EVENT:BLE_DISCONNECT\r\n"); } }
 bool sim_celular_conectado(void) { return S.r_con; }
 void sim_celular_escreve(const char *t, size_t n) { if (S.r_con) ao_mcu(t, n); }
+
+/* ---- cabo do PC ---- */
+void placa_pc_liga(void) { S.c_lig = true; }
+bool placa_pc_envia(const uint8_t *d, size_t n) { if (!S.c_lig) sim_infracao("porta do PC usada sem ligar"); while (n--) { if (sim_pc_recebe) sim_pc_recebe((char)*d); d++; } return true; }
+int placa_pc_recebe(void) { return S.ct == S.cm ? -1 : (uint8_t)S.c_para_mcu[S.ct++ % sizeof S.c_para_mcu]; }
+void sim_pc_escreve(const char *t, size_t n) { while (S.c_lig && n--) S.c_para_mcu[S.cm++ % sizeof S.c_para_mcu] = *t++; }
 
 /* ---- andamento ---- */
 void sim_reinicia(void)

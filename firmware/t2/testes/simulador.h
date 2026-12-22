@@ -55,4 +55,8 @@ void sim_queda_grudada(void);                  /* cai no meio de um quadro, sem 
 bool sim_celular_conectado(void);
 void sim_celular_escreve(const char *t, size_t n);
 extern void (*sim_celular_recebe)(char c);
+
+/* outro lado do cabo do PC */
+void sim_pc_escreve(const char *t, size_t n);
+extern void (*sim_pc_recebe)(char c);
 #endif

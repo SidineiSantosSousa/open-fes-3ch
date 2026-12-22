@@ -35,7 +35,8 @@ resposta_t ordem_programa(const programa_t *p, uint8_t *campo, uint8_t *canal);
 resposta_t ordem_armar(void);
 resposta_t ordem_iniciar(void);
 resposta_t ordem_corrente(uint8_t canal, uint32_t ua);
-resposta_t ordem_parar(void);
+resposta_t ordem_parar(motivo_t quem);                      /* M_PEDIDO_APP ou M_PEDIDO_PC */
+void estado_segura(uint32_t ms);                             /* sem armar nem testar por este tempo; nunca encurta uma espera maior */
 resposta_t ordem_reconhecer(void);
 resposta_t ordem_calibrar(int16_t desvio_dif_mv);
 const programa_t *estado_programa(void);

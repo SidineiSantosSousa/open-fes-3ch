@@ -53,6 +53,7 @@ struct Tempo {
 };
 
 struct Porta { uint32_t moder, otyper, ospeedr, pupdr, odr, afr[2]; };
+struct Serial { uint32_t cr1, cr2, cr3, brr, isr, rdr, tdr, desl; bool enviando; T tx_fim; };       // [0] USART1, rádio; [1] USART2, cabo do PC
 
 template <class M> struct Perifericos {
     uint8_t flash[65536], ram[8192];
@@ -65,7 +66,7 @@ template <class M> struct Perifericos {
     uint32_t ex_imr, ex_emr, ex_rtsr, ex_ftsr, ex_pr, ex_porta[4];                 // ex_porta: SYSCFG_EXTICR1 a 4
     bool iw_ligado, iw_aberto; uint32_t iw_pr, iw_rlr; double lsi_hz; T iw_grade, iw_fim, iw_pvu, iw_rvu; int iw_div; uint32_t iw_rl;
     uint32_t a_isr, a_cr, a_cfgr1, a_cfgr2, a_smpr, a_chselr, a_ccr, a_dr; T a_cal_fim, a_livre, a_pronto, a_conv;
-    uint32_t u_cr1, u_cr2, u_cr3, u_brr, u_isr, u_rdr, u_tdr, u_desl; bool u_enviando; T u_tx_fim;
+    Serial u[2];
     uint32_t st_ctrl, st_load; T st_ref; bool st_pend;
     uint32_t nv_hab, nv_pend, nv_ativo, nv_linha, shpr2, shpr3; uint8_t nv_pri[32];
     Tempo tim1, tim3, tim16;
@@ -82,7 +83,7 @@ template <class M> struct Perifericos {
         ex_imr = 0x0F940000; ex_emr = ex_rtsr = ex_ftsr = ex_pr = 0; memset(ex_porta, 0, sizeof ex_porta);
         iw_ligado = iw_aberto = false; iw_pr = 0; iw_div = 4; iw_rlr = iw_rl = 0xFFF; iw_fim = NUNCA_T; iw_pvu = iw_rvu = 0;
         a_isr = a_cr = a_cfgr1 = a_cfgr2 = a_smpr = a_chselr = a_ccr = a_dr = 0; a_cal_fim = a_livre = 0; a_pronto = a_conv = NUNCA_T;
-        u_cr1 = u_cr2 = u_cr3 = u_brr = u_rdr = 0; u_isr = 0xC0; u_enviando = false; u_tx_fim = NUNCA_T;
+        for (auto &x : u) { x = Serial{}; x.isr = 0xC0; x.tx_fim = NUNCA_T; }
         st_ctrl = 0; st_pend = false;
         nv_hab = nv_pend = nv_ativo = nv_linha = shpr2 = shpr3 = 0; memset(nv_pri, 0, sizeof nv_pri);
         tim1.zera(true); tim3.zera(false); tim16.zera(true);
@@ -98,7 +99,7 @@ template <class M> struct Perifericos {
         if (!d) { parou_em = t; div_antes = div_cpu; div_cpu = 0; return; }
         T de = div_cpu ? t : parou_em; uint32_t era = div_cpu ? div_cpu : div_antes;
         auto estica = [&](T &x) { if (x != NUNCA_T && x > de) x = t + (x - de) * d / era; };
-        estica(u_tx_fim); estica(a_pronto); estica(a_conv); estica(a_livre); estica(a_cal_fim);
+        estica(u[0].tx_fim); estica(u[1].tx_fim); estica(a_pronto); estica(a_conv); estica(a_livre); estica(a_cal_fim);
         if (st_ctrl & 1) { div_cpu = era; uint32_t v = st_val(de); st_feito = t + (T)(v ? v : st_load + 1) * d; st_ref = st_feito - (T)st_load * d; }
         div_cpu = d;
     }
@@ -122,7 +123,7 @@ template <class M> struct Perifericos {
     {
         if (tim1.bdtr & 1u << 12 && (cssf || !(tim1.bdtr & 1u << 13))) { tim1.bdtr &= ~(1u << 15); tim1.sr |= 0x80; }
     }
-    bool serial_boa() const { double e = (double)u_brr * div_cpu / (48e6 / 115200) - 1; return (e < 0 ? -e : e) < (u_brr & 15 ? 0.0333 : 0.0375); }     // RM0360, tabelas 89 e 90
+    bool serial_boa(int k) const { double e = (double)u[k].brr * div_cpu / (48e6 / 115200) - 1; return (e < 0 ? -e : e) < (u[k].brr & 15 ? 0.0333 : 0.0375); }     // RM0360, tabelas 89 e 90
 
     // ---- exceções ----
     int prio(uint32_t e) const
@@ -138,15 +139,17 @@ template <class M> struct Perifericos {
         if (tim1.sr & tim1.dier & 0x1E) l |= 1u << 14;
         if (tim3.sr & tim3.dier & 0x1F) l |= 1u << 16;
         if (tim16.sr & tim16.dier & 0x3) l |= 1u << 21;
-        uint32_t c = u_cr1, i = u_isr;
-        if ((c & 1u << 5 && i & (1u << 5 | 1u << 3)) || (c & 1u << 7 && i & 1u << 7) || (c & 1u << 6 && i & 1u << 6) || (c & 1u << 4 && i & 1u << 4)) l |= 1u << 27;
+        for (int k = 0; k < 2; k++) {
+            uint32_t c = u[k].cr1, i = u[k].isr;
+            if ((c & 1u << 5 && i & (1u << 5 | 1u << 3)) || (c & 1u << 7 && i & 1u << 7) || (c & 1u << 6 && i & 1u << 6) || (c & 1u << 4 && i & 1u << 4)) l |= 1u << (27 + k);
+        }
         if (ex_pr & ex_imr & 3) l |= 1u << 5;
         if (ex_pr & ex_imr & 12) l |= 1u << 6;
         if (ex_pr & ex_imr & 0xFFF0) l |= 1u << 7;
         if (f_sr & 0x20 && f_cr & 1u << 12) l |= 1u << 3;
         nv_pend |= l & ~nv_linha; nv_linha = l;
         prox = std::min({ iw_fim, hse_fim, css_em, m().prox_fora() });
-        if (div_cpu) prox = std::min({ prox, tim1.prox(), tim3.prox(), tim16.prox(), u_tx_fim, a_pronto, a_conv, a_cal_fim ? a_cal_fim : NUNCA_T, st_prox() });
+        if (div_cpu) prox = std::min({ prox, tim1.prox(), tim3.prox(), tim16.prox(), u[0].tx_fim, u[1].tx_fim, a_pronto, a_conv, a_cal_fim ? a_cal_fim : NUNCA_T, st_prox() });
         // exceção mais urgente
         exc_espera = 0; int melhor = 1000;
         if (st_pend) { exc_espera = 15; melhor = prio(15); }
@@ -184,9 +187,10 @@ template <class M> struct Perifericos {
             else if (tim3.prox() == e) { tim3.evento(); m().pinos(e); }
             else if (tim16.prox() == e) { tim16.evento(); m().pinos(e); }
             else if (st_prox() == e) { st_feito += (T)(st_load + 1) * div_cpu; st_ctrl |= 1u << 16; if (st_ctrl & 2) st_pend = true; }
-            else if (u_tx_fim == e) {
-                if (serial_boa()) m().byte_saiu((uint8_t)u_desl, e);
-                if (!(u_isr & 1u << 7)) { u_desl = u_tdr; u_isr |= 1u << 7; u_tx_fim = e + 10 * u_brr * div_cpu; } else { u_enviando = false; u_tx_fim = NUNCA_T; u_isr |= 1u << 6; }
+            else if (u[0].tx_fim == e || u[1].tx_fim == e) {
+                int k = u[0].tx_fim == e ? 0 : 1; Serial &s = u[k];
+                if (serial_boa(k)) { if (k) m().byte_pc((uint8_t)s.desl, e); else m().byte_saiu((uint8_t)s.desl, e); }
+                if (!(s.isr & 1u << 7)) { s.desl = s.tdr; s.isr |= 1u << 7; s.tx_fim = e + 10 * s.brr * div_cpu; } else { s.enviando = false; s.tx_fim = NUNCA_T; s.isr |= 1u << 6; }
             }
             else if (a_cal_fim && a_cal_fim == e) { a_cr &= ~(1u << 31); a_livre = e + 16 * div_cpu; a_cal_fim = 0; a_dr = 0x40; }
             else if (a_pronto == e) { a_isr |= 1; a_pronto = NUNCA_T; }
@@ -200,10 +204,11 @@ template <class M> struct Perifericos {
             linhas();
         }
     }
-    void byte_chegou(uint8_t b, bool erro)             // um quadro inteiro chegou no pino RX
+    void byte_chegou(int k, uint8_t b, bool erro)      // um quadro inteiro chegou no pino RX: PB7 com AF0 no rádio, PA15 com AF1 no cabo
     {
-        if (!div_cpu || (u_cr1 & 5) != 5 || (g[1].moder >> 14 & 3) != 2 || (g[1].afr[0] >> 28) != 0) return;
-        if (u_isr & 1u << 5) { u_isr |= 1u << 3; m().rx_perdidos++; } else { u_rdr = b; u_isr |= 1u << 5; if (erro || !serial_boa()) u_isr |= 2; }
+        Serial &s = u[k]; bool pino = k ? (g[0].moder >> 30 & 3) == 2 && g[0].afr[1] >> 28 == 1 : (g[1].moder >> 14 & 3) == 2 && g[1].afr[0] >> 28 == 0;
+        if (!div_cpu || (s.cr1 & 5) != 5 || !pino) return;
+        if (s.isr & 1u << 5) { s.isr |= 1u << 3; m().rx_perdidos++; } else { s.rdr = b; s.isr |= 1u << 5; if (erro || !serial_boa(k)) s.isr |= 2; }
         sujo = true;
     }
     void borda(int porta, int linha, bool sobe) { if ((int)(ex_porta[linha >> 2] >> (4 * (linha & 3)) & 7) == porta && (sobe ? ex_rtsr : ex_ftsr) >> linha & ex_imr >> linha & 1) { ex_pr |= 1u << linha; sujo = true; } }
@@ -271,11 +276,13 @@ template <class M> struct Perifericos {
         if (a >= 0x48000000u) return ahbenr >> (17 + (a >> 10 & 7)) & 1;
         switch (a & ~1023u) {
         case 0x40010000: return apb2enr & 1;
-        case 0x40000400: return apb1enr & 2;        case 0x40012400: return apb2enr & 1u << 9;
+        case 0x40000400: return apb1enr & 2;        case 0x40004400: return apb1enr & 1u << 17;
+            case 0x40012400: return apb2enr & 1u << 9;
         case 0x40012C00: return apb2enr & 1u << 11; case 0x40013800: return apb2enr & 1u << 14; case 0x40014400: return apb2enr & 1u << 17;
         default: return true;
         }
     }
+    static int qual_serial(uint32_t a) { uint32_t b = a & ~1023u; return b == 0x40013800 ? 0 : b == 0x40004400 ? 1 : -1; }
     static uint32_t troca(uint32_t velho, uint32_t x, uint32_t podem) { return (velho & ~podem) | (x & podem); }
     void confere(const char *q, uint32_t x, uint32_t podem) { if (x & ~podem) m().reclama("bits reservados em %s: %08x", q, x & ~podem); }
 
@@ -290,6 +297,9 @@ template <class M> struct Perifericos {
             switch (d) { case 0: return p.moder; case 4: return p.otyper; case 8: return p.ospeedr; case 12: return p.pupdr; case 16: return m().idr((int)(a >> 10 & 3)); case 20: return p.odr; case 24: case 40: return 0; case 32: return p.afr[0]; case 36: return p.afr[1]; }
         } else if (Tempo *q = qual_tim(a)) {
             switch (d) { case 0: return q->cr1; case 4: return q->cr2; case 12: return q->dier; case 16: return q->sr; case 20: return 0; case 24: return q->ccmr1; case 28: return q->ccmr2; case 32: return q->ccer; case 36: return q->conta(t); case 40: return q->psc_p; case 44: return q->arr_p; case 48: return 0; case 52: case 56: case 60: case 64: return q->ccr_p[(d - 52) / 4]; case 68: return q->bdtr; }
+        } else if (int k = qual_serial(a); k >= 0) {
+            Serial &s = u[k];
+            switch (d) { case 0: return s.cr1; case 4: return s.cr2; case 8: return s.cr3; case 12: return s.brr; case 28: return s.isr; case 36: s.isr &= ~(1u << 5); sujo = true; return s.rdr; case 40: return s.tdr; }
         } else switch (a) {
         case 0x40021000: return rcc_cr | (t >= pll_pronto || t < pll_cai ? 1u << 25 : 0) | (t >= hse_pronto ? 1u << 17 : 0);
         case 0x40021008: return (uint32_t)cssf << 7;  case 0x4002102C: return rcc_cfgr2;
@@ -301,8 +311,6 @@ template <class M> struct Perifericos {
         case 0x4000300C: return (t < iw_pvu ? 1 : 0) | (t < iw_rvu ? 2 : 0);  case 0x40003004: return iw_pr;  case 0x40003008: return iw_rlr;
         case 0x40012400: return a_isr;  case 0x40012408: return a_cr;  case 0x4001240C: return a_cfgr1;  case 0x40012410: return a_cfgr2;  case 0x40012414: return a_smpr;  case 0x40012428: return a_chselr;
         case 0x40012440: a_isr &= ~4u; sujo = true; return a_dr;  case 0x40012708: return a_ccr;
-        case 0x40013800: return u_cr1;  case 0x40013804: return u_cr2;  case 0x40013808: return u_cr3;  case 0x4001380C: return u_brr;
-        case 0x4001381C: return u_isr;  case 0x40013824: u_isr &= ~(1u << 5); sujo = true; return u_rdr;  case 0x40013828: return u_tdr;
         case 0xE000E010: { uint32_t x = st_ctrl; st_ctrl &= ~(1u << 16); return x; }  case 0xE000E014: return st_load;  case 0xE000E018: return st_val(t);
         case 0xE000E100: return nv_hab;  case 0xE000E200: return nv_pend;
         case 0xE000ED04: if (sujo) linhas(); return (uint32_t)st_pend << 26 | (uint32_t)(nv_pend != 0) << 22 | exc_espera << 12 | m().ipsr;
@@ -354,6 +362,20 @@ template <class M> struct Perifericos {
             default: goto nada;
             }
             m().pinos(t); return;
+        }
+        if (int k = qual_serial(a); k >= 0) {
+            Serial &s = u[k];
+            switch (d) {
+            case 0: confere("USART CR1", x, 0x0FFFFFFD); if (x & 0x1000D702 & ~0x1u) m().reclama("modo da USART não modelado"); s.cr1 = x; return;
+            case 12: if (s.cr1 & 1) m().reclama("BRR com a USART ligada"); s.brr = x; return;
+            case 32: confere("USART ICR", x, 0x20A5F); s.isr &= ~(x & 0x5F); return;
+            case 40:
+                if ((s.cr1 & 9) != 9) m().reclama("TDR sem transmissor"); if (!(s.isr & 1u << 7)) m().reclama("TDR escrito cheio");
+                s.isr &= ~(1u << 6);
+                if (!s.enviando) { s.enviando = true; s.desl = x & 255; s.tx_fim = t + 10 * s.brr * div_cpu; } else { s.tdr = x & 255; s.isr &= ~(1u << 7); }
+                return;
+            default: goto nada;
+            }
         }
         switch (a) {
         case 0x40021000: {
@@ -441,16 +463,6 @@ template <class M> struct Perifericos {
         case 0x40012414: confere("SMPR", x, 7); if (a_cr & 4) m().reclama("SMPR com conversão"); a_smpr = x; return;
         case 0x40012428: confere("CHSELR", x, 0x7FFFF); if (a_cr & 4) m().reclama("CHSELR com conversão"); a_chselr = x; return;
         case 0x40012708: confere("ADC CCR", x, 0xC00000); if (a_cr & 4) m().reclama("ADC CCR com conversão"); a_ccr = x; return;
-        case 0x40013800:
-            confere("USART CR1", x, 0x0FFFFFFD); if (x & 0x1000D702 & ~0x1u) m().reclama("modo da USART não modelado");
-            u_cr1 = x; return;
-        case 0x4001380C: if (u_cr1 & 1) m().reclama("BRR com a USART ligada"); u_brr = x; return;
-        case 0x40013820: confere("USART ICR", x, 0x20A5F); u_isr &= ~(x & 0x5F); return;
-        case 0x40013828:
-            if ((u_cr1 & 9) != 9) m().reclama("TDR sem transmissor"); if (!(u_isr & 1u << 7)) m().reclama("TDR escrito cheio");
-            u_isr &= ~(1u << 6);
-            if (!u_enviando) { u_enviando = true; u_desl = x & 255; u_tx_fim = t + 10 * u_brr * div_cpu; } else { u_tdr = x & 255; u_isr &= ~(1u << 7); }
-            return;
         case 0xE000E010: confere("SysTick CTRL", x, 7); if ((x & 5) == 1) m().reclama("SysTick com relógio externo"); if (x & 1 && !(st_ctrl & 1)) { st_ref = t + div_cpu; st_feito = st_ref + (T)st_load * div_cpu; } st_ctrl = x; return;
         case 0xE000E014: confere("SysTick LOAD", x, 0xFFFFFF); st_load = x; return;
         case 0xE000E018: if (st_ctrl & 1) { st_ref = t + div_cpu; st_feito = st_ref + (T)st_load * div_cpu; } st_ctrl &= ~(1u << 16); return;

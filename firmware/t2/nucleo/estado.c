@@ -176,12 +176,14 @@ resposta_t ordem_corrente(uint8_t canal, uint32_t ua)
     }
 }
 
-resposta_t ordem_parar(void)
+resposta_t ordem_parar(motivo_t quem)
 {
-    if (a.p.estado != ST_FALHA && a.p.estado != ST_INICIO && a.p.estado != ST_ESPERA) estado_para(M_PEDIDO_APP, 0xFF);
+    if (a.p.estado != ST_FALHA && a.p.estado != ST_INICIO && a.p.estado != ST_ESPERA) estado_para(quem, 0xFF);
     else { energia_desliga(); saida_para(); }
     return R_FEITO;                          /* parar nunca é recusado */
 }
+
+void estado_segura(uint32_t ms) { if (a.trava_ms < ms) a.trava_ms = ms; }
 
 resposta_t ordem_reconhecer(void)
 {

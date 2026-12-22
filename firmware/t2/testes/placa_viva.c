@@ -1,10 +1,11 @@
-/* Placa simulada que outro programa comanda por texto: é assim que os testes do aplicativo falam com o programa real da placa.
+/* Placa simulada que outro programa comanda por texto: é assim que os testes do aplicativo e do programa do PC falam com o programa real da placa.
    O tempo só passa com "anda", por isso a mesma sequência dá sempre o mesmo resultado.
 
    Uma ordem por linha, canal de 1 a 3:
      conecta | solta              o celular entra ou sai do alcance; "conecta" só vale com o rádio pronto
      bytes HEX                    o que o celular escreveu
-     anda MS                      responde "radio MS HEX" para cada milissegundo em que a placa mandou bytes e termina com "estado ..."
+     pc HEX                       o que o PC escreveu no cabo
+     anda MS                      responde "radio MS HEX" ou "pc MS HEX" para cada milissegundo em que a placa mandou bytes e termina com "estado ..."
      parada 0|1, parear 0|1       botões da caixa
      ohms CANAL N                 carga na saída; 0 é eletrodo solto
      religa                       tira e põe a energia; a memória fica
@@ -20,9 +21,10 @@
 #include <string.h>
 
 static uint32_t ms, entregue[3];        /* entregue: maior corrente do último "anda", em décimos de mA */
-static uint8_t saiu[4096]; static size_t ns;
+static uint8_t saiu[4096], saiu_pc[4096]; static size_t ns, np;
 
 static void recebe(char c) { if (ns < sizeof saiu) saiu[ns++] = (uint8_t)c; else sim_infracao("placa mandou bytes demais em 1 ms"); }
+static void recebe_pc(char c) { if (np < sizeof saiu_pc) saiu_pc[np++] = (uint8_t)c; else sim_infracao("placa mandou bytes demais pelo cabo em 1 ms"); }
 static void erro(const char *q) { printf("erro %s\n", q); fflush(stdout); }
 
 static void mostra_estado(void)
@@ -44,10 +46,9 @@ static void anda(uint32_t n)
         memset(M.ma_x10, 0, sizeof M.ma_x10);
         sim_anda(1); ms++;
         for (int c = 0; c < 3; c++) if (M.ma_x10[c] > entregue[c]) entregue[c] = M.ma_x10[c];
-        if (!ns) continue;
-        printf("radio %u ", ms);
-        for (size_t i = 0; i < ns; i++) printf("%02x", saiu[i]);
-        putchar('\n'); ns = 0;
+        if (ns) { printf("radio %u ", ms); for (size_t i = 0; i < ns; i++) printf("%02x", saiu[i]); putchar('\n'); }
+        if (np) { printf("pc %u ", ms); for (size_t i = 0; i < np; i++) printf("%02x", saiu_pc[i]); putchar('\n'); }
+        ns = np = 0;
     }
     mostra_estado();
 }
@@ -86,13 +87,13 @@ static bool defeito(const char *n, int v, int canal)
 }
 
 static int hexa(char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1; }
-static bool bytes(const char *h)
+static bool bytes(const char *h, void (*escreve)(const char *, size_t))
 {
     for (; h[0]; h += 2) {
         int a = hexa(h[0]), b = a < 0 ? -1 : hexa(h[1]);
         if (b < 0) return false;
         char c = (char)(a << 4 | b);
-        sim_celular_escreve(&c, 1);
+        escreve(&c, 1);
     }
     return true;
 }
@@ -100,7 +101,7 @@ static bool bytes(const char *h)
 int main(void)
 {
     static char l[8192], a[8192];
-    sim_celular_recebe = recebe;
+    sim_celular_recebe = recebe; sim_pc_recebe = recebe_pc;
     sim_zera();
     while (fgets(l, sizeof l, stdin)) {
         char o[32] = ""; int v = 0, w = 1; bool ok = true;
@@ -109,7 +110,8 @@ int main(void)
         int x = atoi(a);
         if (n < 1) continue;
         if (!strcmp(o, "anda") && x > 0) anda((uint32_t)x);
-        else if (!strcmp(o, "bytes") && n == 2) ok = bytes(a);
+        else if (!strcmp(o, "bytes") && n == 2) ok = bytes(a, sim_celular_escreve);
+        else if (!strcmp(o, "pc") && n == 2) ok = bytes(a, sim_pc_escreve);
         else if (!strcmp(o, "conecta")) sim_celular_conecta();
         else if (!strcmp(o, "solta")) sim_celular_solta();
         else if (!strcmp(o, "parada") && n == 2) M.parada_apertada = x != 0;

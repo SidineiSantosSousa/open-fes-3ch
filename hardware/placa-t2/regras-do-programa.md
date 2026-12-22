@@ -12,8 +12,8 @@ Origem dos números: simulação e cálculo de 19/12/2026. **Nada foi medido.** 
 - BATE sai do laço principal do programa, nunca de um timer sozinho: um timer continuaria oscilando com o programa travado. Usar de 500 Hz a 1 kHz.
 - PAREAR é lido por varredura.
 - ECO_1, ECO_2 e ECO_3 usam as linhas de interrupção 0, 1 e 15. A linha 15 é de PB15: escolher a porta B em SYSCFG_EXTICR4 antes de ligar a linha. Sem isso as bordas de ECO_3 não aparecem e o teste de partida falha no canal 3.
-- Porta do PC (PA2 e PA15, USART2): o programa de hoje a deixa parada, com PA2 em nível alto e PA15 com o resistor interno para 3,3 V. **Nenhuma ordem pode entrar por ela** sem uma decisão de projeto e uma revisão próprias.
-- Luz do Bluetooth (PC13): dreno aberto com o resistor interno ligado, para o pino J11 ir de 0 a 3,3 V.
+- Porta do PC (PA2 e PA15, USART2, 115200): mostra dados e recebe ordens, só na bancada (decisão de 22/12/2026). PA2 parte em nível alto e PA15 tem o resistor interno para 3,3 V. As ordens passam pelas mesmas travas do celular: chave, PAREAR seguro por 3 s, teste de partida, faixas, sinal de vida e 1,5 s de silêncio para parar. **Uma sessão por vez**, do celular ou do PC. A exceção é PARAR, que pelo cabo vale sempre, sem chave e com o celular no comando. O contrato está em [protocolo](../../protocolo/README.md#pelo-cabo-do-pc). O programa de bancada não liga esta porta.
+- Luz do Bluetooth (PC13): dreno aberto com o resistor interno ligado, para o pino J11 ir de 0 a 3,3 V. Acesa: o celular está no comando. Acesa com um apagão curto a cada segundo: o PC está no comando.
 
 ## Cristal
 

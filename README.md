@@ -2,7 +2,7 @@
 
 > **Somente bancada, com carga artificial. Não ligar em pessoas.**
 > A T2 ainda não foi fabricada nem medida: todos os números abaixo são de desenho, cálculo ou simulação. Não é um produto médico e não tem certificação.
-> O STM32 vem sem programa. O [firmware](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t2) e o [aplicativo](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-android) estão aqui, mas nunca rodaram numa placa de verdade. Antes de energizar, leia as [notas do circuito](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/circuito.md) e os [testes de bancada](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/regras-do-programa.md). **Só energize seguindo a [primeira energização](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/primeira-energizacao.md), etapa por etapa.** Esse roteiro nunca foi executado, e os testes ainda têm valores em aberto.
+> O STM32 vem sem programa. O [firmware](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t2), o [aplicativo](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-android) e o [programa do PC](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-pc) estão aqui, mas nunca foram usados com uma placa de verdade. Antes de energizar, leia as [notas do circuito](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/circuito.md) e os [testes de bancada](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/regras-do-programa.md). **Só energize seguindo a [primeira energização](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/primeira-energizacao.md), etapa por etapa.** Esse roteiro nunca foi executado, e os testes ainda têm valores em aberto.
 
 ![Placa T2 em 3D](imagens/3d.png)
 
@@ -15,7 +15,8 @@ Imagem gerada no computador. O modelo 3D dos bornes azuis é do [SnapMagic](http
 - [O que ajuda a montar certo](#o-que-ajuda-a-montar-certo)
 - [Processo de desenvolvimento](#processo-de-desenvolvimento)
 - [Arquivos de fabricação](#arquivos-de-fabricação)
-- [Firmware, aplicativo, protocolo e placa](#firmware-aplicativo-protocolo-e-placa)
+- [Fonte de 12 V](#fonte-de-12-v)
+- [Programas, protocolo e placa](#programas-protocolo-e-placa)
 - [O que falta provar](#o-que-falta-provar)
 - [Cuidados na bancada](#cuidados-na-bancada)
 - [Licença](#licença)
@@ -72,7 +73,7 @@ Manter os canais isolados foi uma decisão do projeto, mesmo com uma opção mai
 
 ## Controle de corrente
 
-Quem escolhe a corrente é o celular. Quem a mantém é um circuito dentro de cada ilha, sem ajuda do programa durante o pulso. Se a resistência da carga muda, o circuito ajusta a tensão na carga para a corrente ficar perto da pedida, até onde os 24 V da ilha alcançam.
+Quem escolhe a corrente é o celular, ou o PC na bancada. Quem a mantém é um circuito dentro de cada ilha, sem ajuda do programa durante o pulso. Se a resistência da carga muda, o circuito ajusta a tensão na carga para a corrente ficar perto da pedida, até onde os 24 V da ilha alcançam.
 
 Os números desta parte são de cálculo e simulação. **Nada foi medido.**
 
@@ -82,7 +83,7 @@ Os números desta parte são de cálculo e simulação. **Nada foi medido.**
 
 O x é o número do canal: Qx14 é Q114, Q214 ou Q314.
 
-1. O celular manda o pedido em mA. O STM32 aceita até 50 mA. Um pedido maior sobe no máximo 5 mA por segundo; um pedido menor vale na hora, e a corrente acompanha em cerca de um décimo de segundo. Depois, a cada ciclo de estímulo, a corrente volta ao valor pedido no tempo da rampa do programa, que pode ser zero.
+1. O celular, ou o PC, manda o pedido em mA. O STM32 aceita até 50 mA. Um pedido maior sobe no máximo 5 mA por segundo; um pedido menor vale na hora, e a corrente acompanha em cerca de um décimo de segundo. Depois, a cada ciclo de estímulo, a corrente volta ao valor pedido no tempo da rampa do programa, que pode ser zero.
 2. O STM32 pisca o sinal CORR cerca de mil vezes por segundo. Quanto maior o pedido, mais tempo ele fica aceso em cada piscada.
 3. Um optoacoplador leva esse sinal por luz até a ilha. Dois filtros transformam o tempo aceso numa tensão, VSET.
 4. A corrente da carga volta por um resistor de 33,3 ohm (três de 100 ohm em paralelo). A tensão nele mostra a corrente que está passando.
@@ -137,7 +138,7 @@ No exemplo, o transistor Qx14 entra em curto no meio do pulso e deixa de dosar a
 
 ### O que este controle não faz
 
-- **A placa não manda a corrente medida para o celular.** O número em mA no aplicativo é um pedido, não uma medida.
+- **A placa não manda a corrente medida para o celular nem para o PC.** O número em mA na tela é um pedido, não uma medida.
 - **O aviso SATUROU deixa passar faltas, e em pedidos baixos até faltas grandes.** Na simulação, 20 mA em 900 ohm entregou 17,4 mA sem avisar, e 10 mA em 3000 ohm entregou só 6,4 mA sem avisar. Com 20 mA em 1000 ohm, entregou 16 mA e avisou. Abaixo de 7 mA o programa ignora o aviso.
 - **Os limitadores não provam o teto de 100 mA.** Há um defeito simulado, com um fio da saída em curto, que passa dele por um instante. Veja [o que falta provar](#o-que-falta-provar).
 
@@ -189,10 +190,11 @@ São defesas, não garantia. A montagem só fica provada com a conferência e os
 3. **Estudo de topologias.** Seis opções comparadas em custo, isolação e falhas. A T2 saiu desse estudo.
 4. **Simulação.** Ilha e controle simulados em uso normal e com peças em falha. Os defeitos achados mudaram o circuito: por exemplo, dois resistores de 100 ohm por canal entraram para conter a ponta de tensão ao abrir a carga no meio do pulso.
 5. **Esquema e placa, no KiCad 10.** Quatro camadas, peças só na frente. Regras elétricas sem avisos e regras da placa sem problemas. As 300 redes conferem com uma lista de ligações escrita à parte.
-6. **Programa do STM32.** Testado no computador com placa e celular simulados: 36 de 36 grupos passam (19 do programa e 17 do programa de bancada). Também rodou num STM32 emulado.
+6. **Programa do STM32.** Testado no computador com placa, celular e PC simulados: 53 de 53 grupos passam (23 do programa, 13 deles repetidos com o PC no comando e 17 do programa de bancada). Também rodou num STM32 emulado.
 7. **Aplicativo Android.** Escrito e testado no emulador do Android e num Redmi Note 14 5G, contra o programa da placa rodando no computador. Nunca conversou por Bluetooth com a placa.
-8. **Fabricação.** A primeira versão foi lida pelo site da JLCPCB em 19/12/2026, com 52 tipos de peça. Em 21/12/2026 entrou o cristal de 16 MHz do STM32, e a lista passou a 53 tipos. Em 22/12/2026 entraram pinos para medir, uma barra para a serial do PC e quatro resistores de valores que já estavam na lista. No mesmo dia, o site leu os arquivos novos: achou os 53 tipos, e no visualizador as peças estão no lugar e com o giro certo, menos U5, que ele não desenha.
-9. **Próximo passo.** Montar, medir um canal com carga artificial e só depois os outros.
+8. **Programa do PC.** Janela em Python, para Windows, que mostra os dados e comanda a placa pelo cabo em J5, só na bancada. Testado contra o programa da placa rodando no computador. Nunca abriu uma porta serial nem falou com uma placa.
+9. **Fabricação.** A primeira versão foi lida pelo site da JLCPCB em 19/12/2026, com 52 tipos de peça. Em 21/12/2026 entrou o cristal de 16 MHz do STM32, e a lista passou a 53 tipos. Em 22/12/2026 entraram pinos para medir, uma barra para a serial do PC e quatro resistores de valores que já estavam na lista. No mesmo dia, o site leu os arquivos novos: achou os 53 tipos, e no visualizador as peças estão no lugar e com o giro certo, menos U5, que ele não desenha.
+10. **Próximo passo.** Montar, medir um canal com carga artificial e só depois os outros.
 
 | Simulação da ilha | Resultado |
 |---|---|
@@ -258,16 +260,17 @@ Mean Well **GSM25B12-P1J**, escolhida pelo [catálogo](https://www.meanwell.com/
 
 A primeira energização não usa esta fonte: usa uma fonte de bancada com limite de corrente.
 
-## Firmware, aplicativo, protocolo e placa
+## Programas, protocolo e placa
 
 | Pasta | O que é |
 |---|---|
 | [firmware/t2](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t2) | programa do STM32F030C8T6, em C, com placa simulada, defeitos provocados e emulador do processador |
 | [app-android](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-android) | aplicativo em Kotlin para Android 12 ou mais novo |
-| [protocolo](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/protocolo) | mensagens Bluetooth entre o aplicativo e a placa, versão 1 |
+| [app-pc](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-pc) | programa do PC, em Python, para Windows: mostra os dados e comanda a placa pelo cabo, só na bancada |
+| [protocolo](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/protocolo) | mensagens entre a placa e quem comanda, o aplicativo ou o PC, versão 1 |
 | [hardware/placa-t2](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/hardware/placa-t2) | esquema e layout em KiCad 10, notas do circuito, primeira energização e testes de bancada |
 
-O celular e a placa conversam por Bluetooth com mensagens assinadas por uma chave própria de cada aparelho. Sem ouvir o celular por 1,5 s, a placa para. Nada volta sozinho depois de parada, falha ou queda.
+O celular e a placa conversam por Bluetooth com mensagens assinadas por uma chave própria de cada aparelho. O PC usa o cabo em J5, com a mesma chave e as mesmas travas. Só um comanda por vez, mas a ordem de parar vale sempre pelo cabo, mesmo sem chave. Sem ouvir por 1,5 s quem está no comando, a placa para. Nada volta sozinho depois de parada, falha ou queda.
 
 Os programas do aplicativo são registros de estudos publicados, **não recomendações de tratamento**. Alguns comentários do código citam a pasta `docs`, que não está publicada.
 
@@ -285,15 +288,15 @@ Os programas do aplicativo são registros de estudos publicados, **não recomend
 
 - **Carga de teste:** todo capacitor precisa de 220 ohm ou mais em série.
 - **Não ligue nem desligue a carga com pulso ativo.** Ao ligar, a simulação chega a 72 mA mesmo com pedido baixo.
-- **Osciloscópio:** meça uma ilha por vez, com ponta diferencial ou osciloscópio a bateria. Nunca ligue as garras de terra em duas ilhas, nem numa ilha e no controle: num osciloscópio comum elas são ligadas entre si e à tomada. Na ilha, a garra vai só no GND da ilha, nunca num fio da saída. Antes disso, tire os cabos de J3 e J5: eles ligam o controle ao computador, e um osciloscópio USB no mesmo computador juntaria os dois terras.
-- **Computador:** o gravador (J3) e o adaptador serial (J5) ligam o terra do controle ao computador. Use só na bancada, com adaptador de 3,3 V, e tire o cabo depois. O programa de hoje ainda não usa a porta J5.
+- **Osciloscópio:** meça uma ilha por vez, com ponta diferencial ou osciloscópio a bateria. Nunca ligue as garras de terra em duas ilhas, nem numa ilha e no controle: num osciloscópio comum elas são ligadas entre si e à tomada. Na ilha, a garra vai só no GND da ilha, nunca num fio da saída. Antes disso, tire os cabos de J3 e J5: eles ligam o controle ao computador, e um osciloscópio USB no mesmo computador juntaria os dois terras. Para medir com o PC no comando, com o cabo em J5: só ponta diferencial, ou osciloscópio a bateria sem nenhum cabo USB.
+- **Computador:** o gravador (J3) e o adaptador serial (J5) ligam o terra do controle ao computador. Use só na bancada, com adaptador de 3,3 V, e tire o cabo depois. A porta J5 mostra dados e recebe ordens de um PC, com as mesmas travas do celular; o botão de parada continua obrigatório.
 - **Parada:** um toque curto, de menos de 100 ms, pode religar as ilhas sozinho. Quem evita isso é o programa.
 - **Sobrecarga parcial:** um defeito que puxe de 1,1 a 1,4 A dos 5 V das ilhas aquece R33 e R34 sem prazo. Só o programa desliga.
 - **Tensão dos conversores:** com os três canais em pulso, meça TP3. Abaixo de 4,5 V, não siga.
 
 ## Licença
 
-[MIT](LICENSE). Ela vale para os textos, as imagens, a placa, a caixa, os arquivos de fabricação, o firmware e o aplicativo. Você pode usar, mudar e vender, desde que mantenha o aviso de autoria e o texto da licença. Não há garantia de nenhum tipo.
+[MIT](LICENSE). Ela vale para os textos, as imagens, a placa, a caixa, os arquivos de fabricação, o firmware, o aplicativo e o programa do PC. Você pode usar, mudar e vender, desde que mantenha o aviso de autoria e o texto da licença. Não há garantia de nenhum tipo.
 
 A licença não muda o aviso do começo: a placa é só para bancada, não foi ensaiada e não tem certificação.
 

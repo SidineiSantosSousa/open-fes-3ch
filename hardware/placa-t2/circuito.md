@@ -29,7 +29,7 @@ Três ilhas isoladas, sem processador. Cada ilha: conversor H0524S-2WR2 (5 V par
 
 ## Medição
 
-Uma ilha por vez, com ponta diferencial ou osciloscópio a bateria. **Nunca ligar garras de terra em duas ilhas, nem numa ilha e no controle**: as garras de um osciloscópio comum são ligadas entre si e à tomada. Na mesma ilha, garras só no GND_ILHA (TPx09), nunca num fio da saída. Antes de prender uma garra numa ilha, tirar os cabos de J3 e J5: eles ligam o controle ao computador, e um osciloscópio USB no mesmo computador juntaria os dois terras. TPx09 é um furo: na montagem, com a placa desligada, soldar nele o pino, para a garra prender.
+Uma ilha por vez, com ponta diferencial ou osciloscópio a bateria. **Nunca ligar garras de terra em duas ilhas, nem numa ilha e no controle**: as garras de um osciloscópio comum são ligadas entre si e à tomada. Na mesma ilha, garras só no GND_ILHA (TPx09), nunca num fio da saída. Antes de prender uma garra numa ilha, tirar os cabos de J3 e J5: eles ligam o controle ao computador, e um osciloscópio USB no mesmo computador juntaria os dois terras. Para medir com o PC no comando, com o cabo em J5: só ponta diferencial, ou osciloscópio a bateria sem nenhum cabo USB. Se não for assim, tire o cabo de J5 e comande pelo celular. TPx09 é um furo: na montagem, com a placa desligada, soldar nele o pino, para a garra prender.
 
 Os pontos de medição das ilhas que não tinham espaço para o nome levam só os dois últimos algarismos:
 
@@ -75,7 +75,8 @@ J11 passa por 10k (R46), porque a saída do STM32 aguenta só 3 mA. Ele serve pa
 
 - **Só adaptador USB-serial de 3,3 V.** Com um de 5 V, o pino RX da placa (PA15) passa do limite, principalmente com a placa desligada, e pode queimar.
 - J5 fica no controle, como J3: não junta as ilhas. Mas liga o terra do controle ao computador. Usar só na bancada, com carga artificial, e tirar o cabo depois. A caixa não tem abertura para ele: usar com a tampa aberta.
-- O programa de hoje **não usa** esta porta: o TX fica parado e o que chega no RX é ignorado. O que ela vai fazer está A DEFINIR.
+- O programa da placa mostra dados por esta porta e recebe ordens, com as mesmas travas do celular. No computador se usa o [programa do PC](../../app-pc). Só rodou no computador: esta ligação nunca foi feita.
+- O cabo não substitui o botão de parada de J2.
 
 Botão PAREAR (SW1): fica entre o conversor e os pinos de J5. Apertar com haste de plástico, nunca com ferramenta de metal.
 

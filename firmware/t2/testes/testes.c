@@ -1,4 +1,4 @@
-/* Testes do núcleo no computador, com a placa simulada. Uso: testes [nome de um teste] */
+/* Testes do núcleo no computador, com a placa simulada. Uso: testes [nome de um teste [pc]]. Com "pc", quem comanda é o PC, pelo cabo. */
 #include "simulador.h"
 #include "cifra.h"
 #include "estado.h"
@@ -12,13 +12,20 @@ static int falhas, feitos; static const char *atual;
 #define OK(c, ...) do { feitos++; if (!(c)) { falhas++; printf("  FALHOU %s:%d [%s] %s  ", __FILE__, __LINE__, atual, #c); printf(__VA_ARGS__); printf("\n"); } } while (0)
 #define LIMPO() OK(M.armar_sem_bate <= 1, "ARMAR sem BATE fora do passo 3"); OK(M.infracoes == 0, "%u infrações, primeira: %s", M.infracoes, M.primeira)
 
-/* ---- celular ---- */
+/* ---- quem comanda: X[0] é o celular, pelo rádio, e X[1] é o PC, pelo cabo. C é o que está falando agora ---- */
 static const char B64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 static struct {
     uint8_t app[8], na[8], chave_ap[16], chave[16], id[8]; uint32_t conta, do_ap; bool aberta, vivo; char linha[300]; unsigned n;
     uint8_t ult_tipo, resp_tipo, resp, recusa; uint32_t resp_conta, extra; uint8_t estado[64]; uint32_t estado_n, estados, respostas, erros; uint16_t crc_prog;
     uint8_t ultimo_q[80]; size_t ultimo_n; uint32_t ms;
-} C;
+    uint8_t aviso[64], n_aviso; uint32_t avisos, soltas; bool segura;      /* segura: não manda o CONFIRMA sozinho */
+} X[2];
+static int cx;
+#define C X[cx]
+#define DO_CABO(...) do { int volta = cx; cx = 1; __VA_ARGS__; cx = volta; } while (0)
+#define M_PARAR (cx ? M_PEDIDO_PC : M_PEDIDO_APP)
+#define M_MUDO (cx ? M_SEM_PC : M_SEM_COMUNICACAO)
+static void escreve(const char *t, size_t n) { if (cx) sim_pc_escreve(t, n); else sim_celular_escreve(t, n); }
 
 static void manda_quadro(const uint8_t *q, size_t n)
 {
@@ -27,7 +34,7 @@ static void manda_quadro(const uint8_t *q, size_t n)
     for (size_t i = 0; i < n; i++) { a = a << 8 | q[i]; b += 8; while (b >= 6) { b -= 6; t[k++] = B64[a >> b & 63]; } }
     if (b) t[k++] = B64[a << (6 - b) & 63];
     t[k++] = '\n';
-    sim_celular_escreve(t, k);
+    escreve(t, k);
 }
 static size_t monta(uint8_t *q, const uint8_t *chave, uint8_t sentido, uint8_t tipo, uint32_t conta, const void *d, uint8_t n)
 {
@@ -51,10 +58,15 @@ static void chegou(const uint8_t *q, size_t n)
         if (memcmp(v, q, n) || memcmp(d + 16, C.na, 8)) { C.erros++; return; }
         uint8_t t[25] = { 'S' }; memcpy(t + 1, C.app, 8); memcpy(t + 9, C.na, 8); memcpy(t + 17, d + 8, 8);
         cmac(C.chave_ap, t, 25, C.chave); memcpy(C.id, d, 8); C.conta = 0; C.do_ap = 0;
-        manda(T_CONFIRMA, 0, 0);
+        if (!C.segura) manda(T_CONFIRMA, 0, 0);
         return;
     }
     if (q[1] == T_RECUSA) { C.recusa = d[0]; return; }
+    if (cx && !conta) {                                    /* só pelo cabo, sem assinatura: AVISO e a resposta de PARAR */
+        for (int i = 0; i < 8; i++) if (d[q[6] + i]) C.erros++;
+        if (q[1] == T_AVISO) { memcpy(C.aviso, d, q[6]); C.n_aviso = q[6]; C.avisos++; } else if (q[1] == T_RESPOSTA) { C.soltas++; C.resp_tipo = d[0]; C.resp = d[1]; C.resp_conta = d[2] | d[3] << 8 | (uint32_t)d[4] << 16 | (uint32_t)d[5] << 24; } else C.erros++;
+        return;
+    }
     monta(v, C.chave, 'D', q[1], conta, d, q[6]);
     if (memcmp(v, q, n) || conta <= C.do_ap) { C.erros++; return; }
     C.do_ap = conta;
@@ -65,6 +77,9 @@ static void chegou(const uint8_t *q, size_t n)
         if (d[0] == T_CONFIRMA) { C.aberta = C.vivo = true; }
     }
 }
+static void recebe(char c);
+static void recebe_radio(char c) { int volta = cx; cx = 0; recebe(c); cx = volta; }
+static void recebe_cabo(char c) { DO_CABO(recebe(c)); }
 static void recebe(char c)
 {
     if (c != '\n') { if (C.n < 299) C.linha[C.n++] = c; return; }
@@ -74,14 +89,14 @@ static void recebe(char c)
     for (t++; *t; t++) { a = a << 6 | (uint32_t)(strchr(B64, *t) - B64); b += 6; if (b >= 8) { b -= 8; q[k++] = (uint8_t)(a >> b); } }
     chegou(q, k);
 }
-static void anda(uint32_t ms) { while (ms--) { sim_anda(1); if (C.vivo && ++C.ms % 400 == 0) manda(T_VIVO, 0, 0); } }
+static void anda(uint32_t ms) { while (ms--) { sim_anda(1); int volta = cx; for (cx = 0; cx < 2; cx++) if (C.vivo && ++C.ms % 400 == 0) manda(T_VIVO, 0, 0); cx = volta; } }
 static void ola(void) { uint8_t d[16], q[80]; for (int i = 0; i < 8; i++) C.na[i] = (uint8_t)rand(); memcpy(d, C.app, 8); memcpy(d + 8, C.na, 8); size_t n = monta(q, C.chave_ap, 'A', T_OLA, 0, d, 16); manda_quadro(q, n); }
 static void celular_novo(uint8_t quem)
 {
-    memset(&C, 0, sizeof C); memset(C.app, quem, 8); memcpy(C.chave_ap, M.pagina[PAG_CHAVE] + 12, 16); sim_celular_recebe = recebe;
+    memset(&C, 0, sizeof C); memset(C.app, quem, 8); memcpy(C.chave_ap, M.pagina[PAG_CHAVE] + 12, 16); sim_celular_recebe = recebe_radio; sim_pc_recebe = recebe_cabo;
 }
-static void conecta(void) { for (int i = 0; i < 4000 && !sim_celular_conectado(); i++) { sim_celular_conecta(); sim_anda(1); } anda(5); }
-static void parea(void) { conecta(); M.botao_parear = true; anda(3100); M.botao_parear = false; ola(); anda(20); OK(C.aberta, "pareamento"); }
+static void conecta(void) { if (cx) { anda(5); return; } for (int i = 0; i < 4000 && !sim_celular_conectado(); i++) { sim_celular_conecta(); sim_anda(1); } anda(5); }
+static void parea(void) { conecta(); if (cx) { ola(); anda(20); } M.botao_parear = true; anda(3100); M.botao_parear = false; ola(); anda(20); OK(C.aberta, "pareamento"); }
 static uint8_t pede(uint8_t tipo, const void *d, uint8_t n) { uint32_t r = C.respostas; manda(tipo, d, n); anda(3); return C.respostas > r && C.resp_tipo == tipo ? C.resp : 0xEE; }
 #define PED(t) pede(t, 0, 0)
 static const painel_t *P(void) { return estado_painel(); }
@@ -236,8 +251,8 @@ static void t_paradas(void)
 {
     para_com("parada física", M_PARADA_FISICA, p_parada, 0, 3); para_com("5 V alto", M_PAR_ALTA, p_alta, 0, 13); para_com("diferença alta", M_SOBRECARGA_DIF, p_dif, 0, 40); para_com("sobrecarga", M_SOBRECARGA, p_sobre, 0, 25);
     for (int c = 0; c < 3; c++) para_com("trava da ilha", M_TRAVA_CANAL, p_trava, c, 6);
-    para_com("sem mensagens", M_SEM_COMUNICACAO, p_mudo, 0, 1600); para_com("celular caiu", M_SEM_COMUNICACAO, p_cai, 0, 5); para_com("laço atrasado", M_LACO_ATRASADO, p_atraso, 0, 1);
-    para_com("ECO morto", M_ECO, d_eco, 0, 4000); para_com("ECO preso", M_ECO, d_ecop, 2, 400); para_com("ordem do aplicativo", M_PEDIDO_APP, p_app, 0, 3);
+    para_com("sem mensagens", M_MUDO, p_mudo, 0, 1600); if (!cx) para_com("celular caiu", M_SEM_COMUNICACAO, p_cai, 0, 5); para_com("laço atrasado", M_LACO_ATRASADO, p_atraso, 0, 1);
+    para_com("ECO morto", M_ECO, d_eco, 0, 4000); para_com("ECO preso", M_ECO, d_ecop, 2, 400); para_com("ordem de parar", M_PARAR, p_app, 0, 3);
 }
 static void t_trava_espera(void)
 {
@@ -279,7 +294,7 @@ static void t_eletrodo(void)
 {
     ativo(20, 10); anda(3000); while (saida_canal(0).agora_ua < 19000) anda(1); anda(500); M.ohms[0] = 0; anda(400);
     canal_estado_t e = saida_canal(0); OK(e.sem_contato && e.alvo_ua == 0, "soltou: alvo %u", e.alvo_ua); OK(P()->estado == ST_ATIVO && saida_canal(1).alvo_ua == 10000, "o outro canal segue");
-    uint32_t n = M.pulsos[0]; M.ohms[0] = 500; anda(12000); OK(M.pulsos[0] == n, "voltou sozinho ao encostar"); OK(corrente(0, 200) == R_FEITO && !saida_canal(0).sem_contato, "%d", C.resp);
+    uint32_t n = M.pulsos[0]; M.ohms[0] = 500; anda(12000); OK(M.pulsos[0] == n, "voltou sozinho ao encostar"); OK(corrente(0, 200) == R_FEITO && !saida_canal(0).sem_contato && C.extra == 2, "%d, estava solto: %u", C.resp, C.extra);
     ativo(0, 0); while (!saida_canal(0).no_tempo) anda(1);
     anda(1200); for (unsigned k = 200; k <= 3000; k += 200) (void)corrente(0, k);
     while (saida_canal(0).agora_ua < 11000) anda(1);
@@ -290,7 +305,7 @@ static void t_eletrodo(void)
     for (unsigned k = 200; k <= 2000; k += 200) (void)corrente(0, k);
     anda(7000); OK(saida_canal(0).sem_contato && saida_canal(0).alvo_ua == 0, "sem rampa, solto desde o começo: alvo %u", saida_canal(0).alvo_ua);
     ativo(20, 0); M.ohms[0] = 2400; anda(25000); e = saida_canal(0);             /* 36 V / 2400 = 15 mA: falta tensão */
-    OK(e.saturado && !e.sem_contato && e.alvo_ua > 13000 && e.alvo_ua < 15000, "saturado %d solto %d alvo %u", e.saturado, e.sem_contato, e.alvo_ua); OK(corrente(0, 1550) == R_SATURADO, "subir com saturação: %d", C.resp); OK(corrente(0, 400) == R_FEITO, "%d", C.resp);
+    OK(e.saturado && !e.sem_contato && e.alvo_ua > 13000 && e.alvo_ua < 15000, "saturado %d solto %d alvo %u", e.saturado, e.sem_contato, e.alvo_ua); OK(corrente(0, 1550) == R_SATURADO, "subir com saturação: %d", C.resp); OK(corrente(1, 0) == R_FEITO && C.extra == 0, "o outro canal: %u", C.extra); OK(corrente(0, 400) == R_FEITO && C.extra == 1, "%d, saturava e a ordem apagou: %u", C.resp, C.extra); OK(corrente(0, 300) == R_FEITO && C.extra == 0, "%u", C.extra);
     OK(!saida_canal(0).saturado, "saturação some ao baixar"); OK(corrente(0, 500) == R_FEITO, "subir de novo: %d", C.resp);
     for (unsigned bons = 1; bons <= 5; bons += 2) {                       /* contato intermitente: 1 pulso bom a cada 2, 4 ou 6 (cada pulso conta 2 fases) */
         ativo(20, 0); while (!(saida_canal(0).no_tempo && saida_canal(0).agora_ua > 19900)) anda(1);
@@ -323,10 +338,10 @@ static void t_protocolo(void)
     C.chave_ap[3] ^= 1; M.botao_parear = true; anda(11000); M.botao_parear = false; C.recusa = 0; ola(); anda(20); OK(!C.aberta && !C.recusa && !protocolo_sessao(), "chave errada"); C.chave_ap[3] ^= 1; ola(); anda(20); OK(C.aberta, "chave certa");
     OK(testa_pede() == R_COMECOU, "%d", C.resp); uint8_t velho[80]; size_t vn = C.ultimo_n; memcpy(velho, C.ultimo_q, vn); OK(PED(T_PARAR) == R_FEITO && P()->estado == ST_ESPERA, "%d", P()->estado);
     manda_quadro(velho, vn); anda(3); OK(C.resp == R_CONTADOR && P()->estado == ST_ESPERA, "repetição aceita: %d", C.resp);
-    sim_reinicia(); celular_novo(7); conecta(); ola(); anda(20); OK(C.aberta, "mesmo celular volta sem PAREAR"); manda_quadro(velho, vn); anda(3); OK(P()->estado == ST_ESPERA, "ordem de outra sessão");
+    sim_reinicia(); celular_novo(7); conecta(); ola(); anda(20); OK(C.aberta == !cx, "mesmo celular volta sem PAREAR, e o PC não"); if (cx) parea(); manda_quadro(velho, vn); anda(3); OK(P()->estado == ST_ESPERA, "ordem de outra sessão");
     anda(300); uint8_t q[80], a = 0xA5, e[8]; uint8_t k = cita(e, C.do_ap, &a, 1); size_t n = monta(q, C.chave, 'D', T_TESTAR, C.conta + 50, e, k); manda_quadro(q, n); anda(3); OK(P()->estado == ST_ESPERA, "sentido trocado");
     for (size_t b = 0; b < 8u * 22; b++) { k = cita(e, C.do_ap, &a, 1); n = monta(q, C.chave, 'A', T_TESTAR, C.conta + 100, e, k); q[b / 8] ^= (uint8_t)(1 << b % 8); if (b < 20 * 8) { uint16_t c = crc16(q, n - 2); q[n - 2] = (uint8_t)c; q[n - 1] = (uint8_t)(c >> 8); } manda_quadro(q, n); anda(1); OK(P()->estado == ST_ESPERA, "bit %u trocado foi aceito", (unsigned)b); }
-    ativo(10, 0); anda(2000); n = monta(q, C.chave, 'A', T_PARAR, 1, 0, 0); manda_quadro(q, n); anda(3); OK(P()->motivo == M_PEDIDO_APP && P()->estado == ST_ESPERA, "parar fora de ordem tem de valer");
+    ativo(10, 0); anda(2000); n = monta(q, C.chave, 'A', T_PARAR, 1, 0, 0); manda_quadro(q, n); anda(3); OK(P()->motivo == M_PARAR && P()->estado == ST_ESPERA, "parar fora de ordem tem de valer");
     ativo(10, 0); uint8_t ch[16], ap[16]; memcpy(ch, C.chave, 16); memcpy(ap, C.app, 8); (void)ch; C.recusa = 0; ola(); anda(20); OK(C.recusa == RC_OCUPADO && P()->estado == ST_ATIVO, "tomar a sessão: %d", C.recusa); LIMPO();
     uint8_t dd[2] = { 1, 2 }; pronto(); OK(pede(T_ARMAR, dd, 2) == R_FALTA_PROGRAMA, "armar com outro resumo: %d", C.resp);
     sim_zera(); memset(M.pagina[PAG_CHAVE], 0xFF, PAGINA_BYTES); sim_reinicia(); celular_novo(7); conecta(); M.botao_parear = true; anda(3100); ola(); anda(20); OK(C.recusa == RC_SEM_CHAVE && !C.aberta, "sem chave: %d", C.recusa);
@@ -344,8 +359,8 @@ static void t_intermediario(void)                   /* alguém no meio segura o 
     ativo(10, 0); anda(2000); C.vivo = false; uint8_t v[40][80]; size_t n[40]; uint32_t ouvido = C.do_ap;
     for (int i = 0; i < 40; i++) { n[i] = monta(v[i], C.chave, 'A', T_VIVO, ++C.conta, &ouvido, 4); }
     uint32_t t = 0; for (int i = 0; i < 40 && P()->estado == ST_ATIVO; i++) { manda_quadro(v[i], n[i]); anda(400); t += 400; }
-    OK(P()->motivo == M_SEM_COMUNICACAO && t <= 1600, "ficou ativo %u ms com mensagens velhas", t); LIMPO();
-    ativo(10, 0); anda(3000); M.pisca_ms[0] = 1; (void)ordem_parar(); anda(2); OK(P()->motivo == M_PEDIDO_APP && P()->espera_s >= 9 && arma() == R_ESPERE, "trava escondida pela parada: motivo %d espera %u", P()->motivo, P()->espera_s);
+    OK(P()->motivo == M_MUDO && t <= 1600, "ficou ativo %u ms com mensagens velhas", t); LIMPO();
+    ativo(10, 0); anda(3000); M.pisca_ms[0] = 1; (void)ordem_parar(M_PEDIDO_APP); anda(2); OK(P()->motivo == M_PEDIDO_APP && P()->espera_s >= 9 && arma() == R_ESPERE, "trava escondida pela parada: motivo %d espera %u", P()->motivo, P()->espera_s);
     pronto(); anda(1000); uint32_t velho = C.do_ap; anda(1100); uint8_t e[8], q[80], r[2]; poe16(r, C.crc_prog); uint8_t k = cita(e, velho, r, 2); manda_quadro(q, monta(q, C.chave, 'A', T_ARMAR, ++C.conta, e, k)); anda(3); OK(C.resp == R_COMECOU, "ainda nova: %d", C.resp); (void)PED(T_PARAR);
     velho = C.do_ap; anda(1900); k = cita(e, velho, r, 2); manda_quadro(q, monta(q, C.chave, 'A', T_ARMAR, ++C.conta, e, k)); anda(3); OK(C.resp == R_VELHA && P()->estado == ST_ESPERA, "armou com ordem velha: %d", C.resp);
     k = cita(e, C.do_ap + 5, r, 2); manda_quadro(q, monta(q, C.chave, 'A', T_ARMAR, ++C.conta, e, k)); anda(3); OK(C.resp == R_VELHA, "citou o futuro: %d", C.resp);
@@ -356,7 +371,8 @@ static void sem_cristal(const char *q, bool volta)   /* em falha 29, com o celul
 {
     programa_t p = padrao();
     OK(P()->estado == ST_FALHA && P()->motivo == M_CRISTAL && P()->canal == 0xFF && !P()->teste_ok, "%s: estado %d motivo %d", q, P()->estado, P()->motivo);
-    conecta(); ola(); anda(300); OK(C.aberta && C.estado[0] == ST_FALHA && C.estado[1] == M_CRISTAL, "%s: o celular não soube", q);
+    if (cx) parea(); else { conecta(); ola(); }
+    anda(300); OK(C.aberta && C.estado[0] == ST_FALHA && C.estado[1] == M_CRISTAL, "%s: o celular não soube", q);
     for (int i = 0; i < 2; i++) {
         OK(testa_pede() == R_TRAVADO, "%s: testar deu %d", q, C.resp); OK(programa(&p) == R_TRAVADO, "%s: %d", q, C.resp); OK(arma() == R_TRAVADO, "%s: armar deu %d", q, C.resp); OK(PED(T_INICIAR) == R_TRAVADO, "%s: %d", q, C.resp);
         OK(corrente(0, 100) == R_TRAVADO, "%s: %d", q, C.resp); OK(PED(T_PARAR) == R_FEITO && P()->estado == ST_FALHA, "%s: %d", q, C.resp);
@@ -368,7 +384,7 @@ static void sem_cristal(const char *q, bool volta)   /* em falha 29, com o celul
 static void t_cristal(void)
 {
     sim_zera(); M.cristal = CRISTAL_FALTA; sim_reinicia(); celular_novo(7); parea(); sem_cristal("não partiu", false);
-    M.cristal = CRISTAL_BOM; sim_reinicia(); celular_novo(7); conecta(); ola(); anda(11000); OK(P()->estado == ST_ESPERA && testa_pede() == R_COMECOU, "desligou e ligou, com cristal bom: %d", C.resp);
+    M.cristal = CRISTAL_BOM; sim_reinicia(); celular_novo(7); if (cx) parea(); else { conecta(); ola(); } anda(11000); OK(P()->estado == ST_ESPERA && testa_pede() == R_COMECOU, "desligou e ligou, com cristal bom: %d", C.resp);
     for (int quando = 0; quando < 4; quando++) for (int volta = 0; volta < 2; volta++) {      /* em sessão, armado, no teste e parado */
         if (quando == 0) { ativo(16, 10); anda(3000); } else pronto();
         if (quando == 1) { (void)arma(); anda(700); OK(P()->estado == ST_ARMADO, "%d", P()->estado); } if (quando == 2) { (void)testa_pede(); anda(400); OK(P()->estado == ST_TESTE, "%d", P()->estado); }
@@ -403,7 +419,7 @@ static void t_lixo(void)
         for (size_t k = 0; k < n; k++) t[k] = rand() % 4 ? B64[rand() % 64] : (char)(rand() % 255 + 1);
         if (rand() % 2) t[0] = '~';
         for (size_t k = 0; k < n; k++) if (t[k] == '+') t[k] = '-';
-        t[n] = '\n'; sim_celular_escreve(t, n + 1); anda(1 + (uint32_t)(rand() % 2));
+        t[n] = '\n'; escreve(t, n + 1); if (i % 3 == 0) { int volta = cx; cx = !cx; escreve(t, n + 1); cx = volta; } anda(1 + (uint32_t)(rand() % 2));
         if (i % 50 == 0) { uint8_t q[80], d[56]; for (int k = 0; k < 56; k++) d[k] = (uint8_t)rand(); if (rand() % 4) (void)cita(d, C.do_ap, d + 4, 40); uint8_t tipo = (uint8_t)(rand() % 14), tam = (uint8_t)(rand() % 57); if (tipo == T_PARAR) tipo = T_ARMAR; size_t z = monta(q, C.chave, 'A', tipo, ++C.conta, d, tam); manda_quadro(q, z); anda(3); }
     }
     OK(P()->estado != ST_INICIO && M.armadas == arm, "armou com lixo"); LIMPO();
@@ -420,10 +436,106 @@ static void t_giro(void)                            /* o relógio de 32 bits vir
     sim_relogio = 0;
 }
 
+/* ---- as duas ligações ao mesmo tempo ---- */
+static void solto(uint8_t tipo, uint32_t conta)     /* pelo cabo, sem assinatura */
+{
+    uint8_t q[17] = { 1, tipo }; for (int i = 0; i < 4; i++) q[2 + i] = (uint8_t)(conta >> 8 * i);
+    uint16_t c = crc16(q, 15); q[15] = (uint8_t)c; q[16] = (uint8_t)(c >> 8); DO_CABO(manda_quadro(q, 17));
+}
+static void pc_novo(uint8_t quem) { DO_CABO(celular_novo(quem)); }
+static void t_olhar(void)
+{
+    sim_zera(); cx = 0; celular_novo(7); pc_novo(9); anda(3000); OK(X[1].avisos == 0 && X[1].n == 0, "a placa falou sozinha pelo cabo");
+    solto(T_OLHAR, 5); anda(3); OK(X[1].avisos == 1 && X[1].n_aviso == 48 && X[1].aviso[39] == 0 && !memcmp(X[1].aviso + 40, M.pagina[PAG_CHAVE] + 4, 8), "%u avisos de %u bytes", X[1].avisos, X[1].n_aviso);
+    ativo(10, 0); pc_novo(9); uint32_t er = X[0].erros; for (int i = 0; i < 5000; i++) { solto(T_OLHAR, (uint32_t)i); anda(1); }
+    OK(X[1].avisos >= 49 && X[1].avisos <= 51, "%u avisos em 5 s", X[1].avisos); OK(X[1].aviso[0] == ST_ATIVO && X[1].aviso[39] == 1 && !memcmp(X[1].aviso + 14, "\0\0\0", 4), "quem comanda: %u", X[1].aviso[39]);
+    OK(P()->estado == ST_ATIVO && X[0].erros == er && corrente(0, 1100) == R_FEITO, "olhar atrapalhou o celular: motivo %d resp %d", P()->motivo, C.resp); LIMPO();
+    sim_zera(); memset(M.pagina[PAG_CHAVE], 0xFF, PAGINA_BYTES); sim_reinicia(); pc_novo(9); anda(200); solto(T_OLHAR, 1); anda(3); OK(X[1].avisos == 1 && !X[1].aviso[40] && !X[1].aviso[47], "olhar sem chave"); solto(T_PARAR, 3); anda(3); OK(X[1].soltas == 1 && X[1].resp_conta == 3, "parar sem chave");
+}
+static void t_parar_cabo(void)
+{
+    for (int k = 0; k < 3; k++) {                       /* sem assinatura; com assinatura errada; com o contador lá no alto */
+        cx = 0; ativo(16, 10); pc_novo(9); anda(2000); uint32_t antes = C.do_ap;
+        if (k == 1) { uint8_t q[80]; memset(X[1].chave, 0x33, 16); DO_CABO(manda_quadro(q, monta(q, C.chave, 'A', T_PARAR, 77, 0, 0))); } else solto(T_PARAR, k ? 0xFFFFFFF0u : 77);
+        uint32_t t = 0; while (P()->estado == ST_ATIVO && t < 100) { anda(1); t++; }
+        OK(P()->motivo == M_PEDIDO_PC && t <= 2, "caso %d: motivo %d em %u ms", k, P()->motivo, t); OK(X[1].soltas == 1 && X[1].resp == R_FEITO && X[1].resp_conta == (k == 2 ? 0xFFFFFFF0u : 77), "caso %d: resposta", k);
+        OK(arma() == R_ESPERE, "caso %d: armou logo depois: %d", k, C.resp); OK(testa_pede() == R_ESPERE, "caso %d: %d", k, C.resp); morto("parar pelo cabo");
+        while (P()->espera_s) anda(1);
+        OK(protocolo_sessao_de(VIA_RADIO) && C.do_ap > antes, "a sessão do celular caiu");
+        OK(arma() == R_COMECOU, "caso %d: o celular não volta a armar por ordem nova: %d", k, C.resp); (void)PED(T_PARAR); LIMPO();
+    }
+    /* PROGRAMA e ARMAR que já estavam a caminho quando alguém apertou PARAR no PC */
+    for (uint32_t atraso = 0; atraso <= 2600; atraso += 200) { cx = 0; pronto(); pc_novo(9); uint32_t arm = M.armadas, ouvido = C.do_ap; solto(T_PARAR, 1); anda(atraso); uint8_t e[8], q[80], r[2]; poe16(r, C.crc_prog); uint8_t n = cita(e, atraso < 1000 ? ouvido : C.do_ap, r, 2); manda_quadro(q, monta(q, C.chave, 'A', T_ARMAR, ++C.conta, e, n)); anda(900); OK(M.armadas == arm && P()->estado == ST_ESPERA, "ordem a caminho armou %u ms depois da parada", atraso); }
+    /* não encurta a espera de 10 s, não troca nem apaga motivo de falha, não esconde a chave presa */
+    ativo(10, 0); anda(3000); M.apaga_saude = 1; anda(10); OK(P()->motivo == M_TRAVA_CANAL, "%d", P()->motivo); for (int i = 0; i < 20; i++) { solto(T_PARAR, 1); anda(100); } OK(P()->estado == ST_FALHA && P()->motivo == M_TRAVA_CANAL && P()->espera_s >= 7, "motivo %d espera %u", P()->motivo, P()->espera_s);
+    pronto(); M.q1_curto = true; for (int i = 0; i < 20 && P()->motivo != M_CHAVE_LIGADA; i++) { solto(T_PARAR, 1); anda(300); } OK(P()->motivo == M_CHAVE_LIGADA, "chave presa escondida: %d", P()->motivo);
+    ativo(10, 0); M.parada_apertada = true; anda(5); solto(T_PARAR, 1); anda(5); OK(P()->motivo == M_PARADA_FISICA, "trocou o motivo: %d", P()->motivo); M.parada_apertada = false;
+    sim_zera(); celular_novo(7); parea(); anda(11000); OK(testa_pede() == R_COMECOU, "%d", C.resp); anda(300); solto(T_PARAR, 1); anda(3); OK(P()->estado == ST_ESPERA && P()->motivo == M_PEDIDO_PC && !P()->teste_ok, "parar no teste: %d", P()->motivo); LIMPO();
+    /* o programa do PC foi reaberto: PARAR sem assinatura vale na sessão antiga dele, que ainda não caiu */
+    cx = 1; ativo(10, 0); anda(1000); X[1].vivo = false; solto(T_PARAR, 1); anda(3); OK(P()->estado == ST_ESPERA && P()->motivo == M_PEDIDO_PC, "%d", P()->motivo); cx = 0;
+    /* pelo rádio, PARAR sem assinatura não vale */
+    ativo(10, 0); uint8_t q[17] = { 1, T_PARAR, 9 }; uint16_t c = crc16(q, 15); q[15] = (uint8_t)c; q[16] = (uint8_t)(c >> 8); manda_quadro(q, 17); q[1] = T_OLHAR; c = crc16(q, 15); q[15] = (uint8_t)c; q[16] = (uint8_t)(c >> 8); uint32_t es = C.erros; manda_quadro(q, 17); anda(20); OK(P()->estado == ST_ATIVO && C.erros == es, "o rádio parou ou olhou sem assinatura"); LIMPO();
+}
+static void um_ola(int quem) { int volta = cx; cx = quem; C.recusa = 0; ola(); cx = volta; anda(20); }
+static void t_um_por_vez(void)
+{
+    /* celular no comando */
+    cx = 0; ativo(10, 0); pc_novo(9); um_ola(1); OK(X[1].recusa == RC_OUTRO && !X[1].aberta && P()->estado == ST_ATIVO, "PC entrou por cima: %d", X[1].recusa);
+    M.botao_parear = true; anda(3200); M.botao_parear = false; um_ola(1); OK(X[1].recusa == RC_OUTRO && !protocolo_janela(), "com PAREAR: %d", X[1].recusa);
+    /* PC no comando: o celular pareado insiste, cai, volta, e nada acontece com a sessão do cabo */
+    cx = 1; ativo(10, 0); cx = 0; celular_novo(7); conecta(); um_ola(0); OK(X[0].recusa == RC_OUTRO && !X[0].aberta, "celular entrou por cima: %d", X[0].recusa);
+    sim_celular_solta(); anda(500); OK(P()->estado == ST_ATIVO, "a queda do rádio parou o PC: %d", P()->motivo); conecta(); sim_celular_escreve("+EVENT:BLE_CONNECTED\n", 21); anda(50); sim_celular_escreve("\nready\n", 7); anda(3000); conecta(); sim_queda_grudada(); anda(50);
+    OK(P()->estado == ST_ATIVO && protocolo_sessao_de(VIA_PC) && X[1].aberta, "avisos do rádio mexeram na sessão do cabo: %d", P()->motivo); DO_CABO(OK(corrente(0, 1100) == R_FEITO, "%d", C.resp));
+    X[1].vivo = false; uint32_t t = 0; while (P()->estado == ST_ATIVO && t < 3000) { anda(1); t++; } OK(P()->motivo == M_SEM_PC && t <= 1600, "cabo puxado: motivo %d em %u ms", P()->motivo, t); morto("cabo puxado"); LIMPO();
+    /* sessão do celular não cai porque o cabo se calou, e ordem assinada para uma ligação não vale na outra */
+    cx = 0; pronto(); pc_novo(9); uint8_t q[80], e[8], r[2]; poe16(r, C.crc_prog); uint8_t k = cita(e, C.do_ap, r, 2); size_t n = monta(q, C.chave, 'A', T_ARMAR, C.conta + 1, e, k); DO_CABO(manda_quadro(q, n)); anda(50); OK(P()->estado == ST_ESPERA && !X[1].respostas, "ordem do celular entrou pelo cabo");
+    k = cita(e, C.do_ap, r, 2); manda_quadro(q, monta(q, C.chave, 'A', T_ARMAR, ++C.conta, e, k)); anda(3); OK(C.resp == R_COMECOU, "a mesma ordem pelo rádio: %d", C.resp); (void)PED(T_PARAR);
+    /* PC pega o desafio e trava; o celular entra e arma; o CONFIRMA atrasado não toma a sessão */
+    for (int liga = 0; liga < 2; liga++) {
+        cx = 1; pronto(); X[1].vivo = false; anda(1700); OK(!protocolo_sessao(), "PC calado"); X[1].aberta = false; X[1].segura = true; ola(); anda(20);
+        cx = 0; celular_novo(7); M.botao_parear = true; anda(1); M.botao_parear = false; conecta(); if (liga) { X[1].segura = true; }
+        /* o celular ainda não é pareado nesta placa: abre a janela dele, já sem pedido do PC */
+        anda(5100); M.botao_parear = true; anda(3100); M.botao_parear = false; um_ola(1); OK(X[1].recusa == RC_OUTRO, "janela do celular: %d", X[1].recusa); um_ola(0); OK(X[0].aberta, "celular entrou: %d", X[0].recusa);
+        DO_CABO(manda(T_CONFIRMA, 0, 0)); anda(20); OK(!X[1].aberta && protocolo_sessao_de(VIA_RADIO), "CONFIRMA atrasado tomou a sessão"); LIMPO();
+    }
+    /* o mesmo, com as duas ligações já conhecidas e sem janela: a proposta do cabo é anterior à sessão do celular */
+    cx = 0; pronto(); X[0].vivo = false; anda(1700); pc_novo(9); DO_CABO(parea()); X[1].vivo = X[1].aberta = false; anda(1700); OK(!protocolo_sessao(), "calados"); X[1].segura = true; um_ola(1); OK(!X[1].recusa, "%d", X[1].recusa);
+    uint8_t guardado[80]; size_t gn; DO_CABO(gn = monta(guardado, C.chave, 'A', T_CONFIRMA, 1, 0, 0)); manda_quadro(guardado, gn); anda(20); OK(!protocolo_sessao(), "CONFIRMA do cabo valeu pelo rádio"); um_ola(0); OK(X[0].aberta, "%d", X[0].recusa); anda(100); DO_CABO(manda_quadro(guardado, gn)); anda(20); OK(protocolo_sessao_de(VIA_RADIO), "tomou a sessão"); LIMPO();
+}
+static void t_parear_pc(void)
+{
+    /* o celular pareado e outro celular com a chave insistem sozinhos: a janela pedida pelo PC é só do PC */
+    for (int outro = 0; outro < 2; outro++) {
+        sim_zera(); cx = 0; celular_novo(7); parea(); X[0].vivo = false; anda(1700); if (outro) celular_novo(8); X[0].aberta = false; pc_novo(9);
+        um_ola(1); OK(X[1].recusa == RC_APERTE_PAREAR, "%d", X[1].recusa); M.botao_parear = true; anda(3100); M.botao_parear = false; OK(protocolo_janela(), "janela");
+        um_ola(0); OK(X[0].recusa == RC_OUTRO && !X[0].aberta, "celular gastou a janela do PC: %d", X[0].recusa); um_ola(1); OK(X[1].aberta && !protocolo_janela(), "PC: %d", X[1].recusa); 
+        ajuste_t j; memoria_ajuste(&j); OK(j.tem_app && j.app[0] == 7, "o PC tomou o lugar do celular pareado"); X[1].vivo = false; anda(1700); um_ola(0); OK(X[0].aberta == !outro && (!outro || X[0].recusa == RC_APERTE_PAREAR), "celular %d depois do PC: %d", outro, X[0].recusa);
+        X[0].vivo = false; X[1].aberta = false; anda(1700); um_ola(1); OK(X[1].aberta, "o mesmo PC volta sem PAREAR até desligar: %d", X[1].recusa); X[1].vivo = false; anda(1700);
+        pc_novo(10); um_ola(1); OK(X[1].recusa == RC_APERTE_PAREAR && !X[1].aberta, "programa reaberto, outro número: %d", X[1].recusa);
+        sim_reinicia(); pc_novo(9); anda(300); um_ola(1); OK(X[1].recusa == RC_APERTE_PAREAR && !X[1].aberta, "depois de desligar a placa: %d", X[1].recusa); LIMPO();
+    }
+    /* o PC pede com o celular ainda no comando, sem energia: é recusado, mas a janela que a pessoa abre em seguida é dele */
+    for (int certa = 0; certa < 2; certa++) {
+        sim_zera(); cx = 0; celular_novo(7); parea(); pc_novo(9); anda(5100); if (!certa) X[1].chave_ap[0] ^= 1;
+        um_ola(1); OK(X[1].recusa == RC_OUTRO && X[0].aberta && protocolo_sessao_de(VIA_RADIO), "%d", X[1].recusa); X[0].vivo = false; M.botao_parear = true; anda(3100); M.botao_parear = false; OK(!protocolo_sessao() && protocolo_janela(), "janela");
+        if (!certa) X[1].chave_ap[0] ^= 1;
+        celular_novo(8); um_ola(certa ? 0 : 1); OK(X[!certa].recusa == RC_OUTRO && !X[!certa].aberta, "chave certa %d, gastou a janela do outro: %d", certa, X[!certa].recusa); um_ola(certa); OK(X[certa].aberta, "chave certa %d: %d", certa, X[certa].recusa); LIMPO();
+    }
+    /* com energia o pedido do PC nem é conferido, e por isso não reserva a janela que vem depois */
+    ativo(10, 0); pc_novo(9); um_ola(1); OK(X[1].recusa == RC_OUTRO, "%d", X[1].recusa); (void)PED(T_PARAR); X[0].vivo = false; M.botao_parear = true; anda(3100); M.botao_parear = false; OK(protocolo_janela(), "janela");
+    celular_novo(8); um_ola(1); OK(X[1].recusa == RC_OUTRO, "%d", X[1].recusa); um_ola(0); OK(X[0].aberta, "pedido feito com energia reservou a janela: %d", X[0].recusa); LIMPO();
+    /* sem pedido do PC, a janela é do celular */
+    sim_zera(); cx = 0; celular_novo(7); pc_novo(9); conecta(); M.botao_parear = true; anda(3100); M.botao_parear = false; um_ola(1); OK(X[1].recusa == RC_OUTRO && protocolo_janela(), "%d", X[1].recusa); um_ola(0); OK(X[0].aberta, "%d", X[0].recusa);
+    /* chave errada pelo cabo: nem resposta, nem janela para o PC */
+    X[0].vivo = false; anda(5200); X[1].chave_ap[0] ^= 1; um_ola(1); OK(!X[1].recusa, "respondeu a uma chave errada"); M.botao_parear = true; anda(3100); M.botao_parear = false; X[0].aberta = false; um_ola(0); OK(X[0].aberta, "pedido com chave errada reservou a janela: %d", X[0].recusa); LIMPO();
+}
+
 int main(int argc, char **argv)
 {
+    cx = argc > 2 && !strcmp(argv[2], "pc");
     static const struct { const char *n; void (*f)(void); } T[] = { { "cifra", t_cifra }, { "programa", t_programa }, { "memoria", t_memoria }, { "autoteste", t_autoteste }, { "defeitos", t_defeitos }, { "sessao", t_sessao }, { "corrente", t_corrente }, { "paradas", t_paradas }, { "trava_espera", t_trava_espera }, { "regras", t_regras },
-        { "eletrodo", t_eletrodo }, { "sem_tensao", t_sem_tensao }, { "protocolo", t_protocolo }, { "ordem_errada", t_ordem_errada }, { "radio", t_radio }, { "intermediario", t_intermediario }, { "lixo", t_lixo }, { "giro", t_giro }, { "cristal", t_cristal } };
+        { "eletrodo", t_eletrodo }, { "sem_tensao", t_sem_tensao }, { "protocolo", t_protocolo }, { "ordem_errada", t_ordem_errada }, { "radio", t_radio }, { "intermediario", t_intermediario }, { "lixo", t_lixo }, { "giro", t_giro }, { "cristal", t_cristal },
+        { "olhar", t_olhar }, { "parar_cabo", t_parar_cabo }, { "um_por_vez", t_um_por_vez }, { "parear_pc", t_parear_pc } };
     for (size_t i = 0; i < sizeof T / sizeof *T; i++) {
         if (argc > 1 && strcmp(T[i].n, argv[1])) continue;
         atual = T[i].n; int a = falhas, b = feitos; T[i].f(); printf("%-14s %s (%d conferências)\n", atual, falhas == a ? "passou" : "FALHOU", feitos - b); fflush(stdout);

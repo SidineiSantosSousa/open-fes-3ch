@@ -15,6 +15,7 @@ A placa é ligada por partes. Os conversores são soldados à mão, por último,
 | 6 | tudo, no teste de partida | vazias |
 | 7 | tudo, armado e sem pulsos | vazias |
 | 8 | tudo, com pulsos | resistor em um canal |
+| 9 | tudo, com pulsos, comandado pelo PC. Só se for usar a porta J5 | resistor em um canal |
 
 **Não pule etapa. Só passe adiante se todas as leituras estiverem na faixa.**
 
@@ -31,10 +32,11 @@ A placa é ligada por partes. Os conversores são soldados à mão, por último,
 - Ferro de solda, solda, fio fino isolado, paquímetro e um conector de alavanca.
 - Computador com o OpenOCD e o programa já compilado.
 - Celular com Android 12 ou mais novo e o aplicativo instalado.
+- Para a etapa 9, se for usar o PC: adaptador USB-serial de **3,3 V** e computador com Windows e KiCad 10.
 
 ## Regras de todas as etapas
 
-1. **Desligue antes de mexer.** Prenda ou solde fios, troque a carga e mude ligações só com a fonte desligada e depois de 15 s. Com a placa ligada, só encoste a ponta do multímetro. A única exceção está na etapa 8.
+1. **Desligue antes de mexer.** Prenda ou solde fios, troque a carga e mude ligações só com a fonte desligada e depois de 15 s. Com a placa ligada, só encoste a ponta do multímetro. As únicas exceções estão nas etapas 8 e 9.
 2. **Meça uma região por vez.** O fio preto vai no terra da região medida: no controle, um dos pinos GND (J9 ou J10); na ilha, o pino GND ILHA dela. Nunca ligue uma ilha a outra nem ao controle.
 3. Comece com a saída da fonte desligada. Ajuste tensão e limite de corrente, **confira a polaridade com o multímetro** e só então ligue.
 4. **Desligue na hora** se a fonte ficar presa no limite de corrente por mais de 1 s, se houver cheiro ou fumaça, ou se uma leitura sair da faixa. Não aumente o limite para ver se passa, salvo a única tentativa descrita na etapa 4. Ache a causa antes de ligar de novo.
@@ -174,7 +176,7 @@ Nada nas saídas e nada em J2. Fonte em J1: **12,0 V, limite de 200 mA [P]**.
 
 1. Com a fonte desligada, ligue o gravador em J3: DIO, CLK, RST e GND. O pino 3V3 é só para o gravador medir a tensão. Se o seu gravador **fornece** 3,3 V nesse pino, não o ligue.
 2. Ligue a fonte e confira TP4: de 3,2 a 3,4 V. Grave primeiro a chave e depois o programa, como em [firmware/t2](../../firmware/t2/README.md#gravar-nunca-feito).
-3. Desligue a fonte e **tire o gravador**. Ele liga o terra do controle ao computador. O mesmo vale para um cabo em J5 (PC). Nas etapas deste roteiro, nada em J5.
+3. Desligue a fonte e **tire o gravador**. Ele liga o terra do controle ao computador. O mesmo vale para um cabo em J5 (PC). Nas etapas 1 a 8, nada em J5.
 4. Ligue a fonte e confira:
 
 | Medir | Esperado |
@@ -185,7 +187,7 @@ Nada nas saídas e nada em J2. Fonte em J1: **12,0 V, limite de 200 mA [P]**.
 | TP5 | 3,2 a 3,4 V, sem cair |
 
 - Luz com **dois toques por segundo**: a placa está em falha. Aqui há duas causas prováveis. Uma é o cristal Y1, que não partiu ou parou: o aplicativo mostra isso, se conseguir conectar. Confira a solda de Y1, C37 e C38. A outra é TP3, que está, ou esteve, acima de 0,3 V. Meça TP3 com a fonte ainda ligada. Depois desligue, espere 15 s e procure o fio da etapa 4 ou uma ponte de solda em TP3. Não continue.
-- TP5 que cai por 1 s e volta, sem parar: o módulo Bluetooth não respondeu. O programa que vem de fábrica no PB-03F ainda não foi confirmado. Sem ele não há como comandar a placa: pare aqui.
+- TP5 que cai por 1 s e volta, sem parar: o módulo Bluetooth não respondeu. O programa que vem de fábrica no PB-03F ainda não foi confirmado. Sem ele o celular não comanda a placa, e este roteiro usa o celular até a etapa 8: pare aqui.
 
 ## Etapa 6: teste de partida
 
@@ -275,6 +277,29 @@ Depois de cada uma, nada pode voltar sozinho. Depois de desligar os 12 V, recome
 **Saída vazia.** Aperte a parada e deixe apertada. Como no passo 4, confira as três luzes ARMADO apagadas e TP3 com menos de 0,3 V, espere 15 s e só então tire o resistor. Solte, arme, inicie e suba até 8 mA: o aplicativo deve mostrar "Eletrodo solto" e zerar o canal. Na tela, a tensão entre A e B não pode passar de 30 V [P]. **Nunca tire nem encaixe o resistor com pulso ativo.**
 
 Repita tudo no canal 2 e depois no canal 3. Antes de passar as garras para outra ilha, desligue os 12 V.
+
+## Etapa 9: comandar pelo PC, se for usar
+
+Só depois das etapas 1 a 8 completas, nos três canais, pelo celular. Até aqui, **nada em J5**.
+
+1. Com os 12 V desligados, prenda no canal 1 os dois fios com o conector vazio e as pontas, como nos passos 1 e 2 da etapa 8. Com a placa ligada só se encaixa o resistor, no passo 4. Ligue o adaptador de **3,3 V** em J5, como em [circuito.md](circuito.md#porta-serial-do-pc-j5). Com esse cabo, meça só com ponta diferencial, ou com osciloscópio a bateria sem cabo USB.
+2. Feche o aplicativo do celular. Ligue os 12 V, com o conector vazio, abra o [programa do PC](../../app-pc/README.md#usar) e escolha a porta do adaptador. Compare Entrada, PAR e SAI com o multímetro, como na etapa 6.
+3. Escolha a chave, clique em "Comandar por este PC", segure PAREAR por 3 s e faça o teste de partida pelo PC.
+4. Ponha o resistor de 470 ohm no canal 1, como nos passos 4 e 5 da etapa 8, e suba até 10 mA.
+
+**Prove as paradas com pulso na tela do osciloscópio, uma de cada vez, a 10 mA:**
+
+| Fazer | Os pulsos somem em |
+|---|---|
+| Apertar o botão de parada | alguns milésimos de segundo |
+| Clicar em PARAR TUDO | logo depois do clique |
+| Apertar Esc, com a janela na frente | logo depois da tecla |
+| Puxar o USB do adaptador | até 1,5 s |
+| Encerrar o programa pelo Gerenciador de Tarefas | até 1,5 s |
+| Suspender o computador | até 1,5 s |
+| Com o celular no comando, clicar em PARAR TUDO no PC | logo depois do clique |
+
+Depois de cada uma, nada pode voltar sozinho, nem com o cabo de volta, nem com o computador acordado. Se alguma falhar, não use o PC para comandar. Ao terminar, desligue os 12 V e tire o cabo de J5.
 
 ## O que este roteiro não prova
 

@@ -69,6 +69,9 @@
 /* comunicação */
 #define VIVO_MS            1500u     /* [P] sem mensagem válida por este tempo: para */
 #define ESTADO_MS          250u
+#define AVISO_MS           100u      /* [P] no máximo um AVISO pelo cabo neste tempo */
+#define PC_PEDE_MS         5000u     /* [P] PC pediu para entrar há menos que isto: PAREAR abre a janela para ele, não para o celular */
+#define SEGURA_MS          3000u     /* [P] depois de um PARAR do cabo, tempo sem armar nem testar: cobre 1 s de espera do aplicativo e 1,5 s de idade de uma ordem */
 #define PAREAR_SEGURA_MS   3000u     /* [P] apertar PAREAR por 3 s */
 #define PAREAR_JANELA_MS   60000u    /* [P] */
 

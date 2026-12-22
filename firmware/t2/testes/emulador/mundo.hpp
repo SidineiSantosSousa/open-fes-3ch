@@ -1,4 +1,4 @@
-// O mundo em volta do STM32: placa T2 (regras-do-programa.md e circuito.md), módulo PB-03F e celular, e o medidor das ondas nos pinos.
+// O mundo em volta do STM32: placa T2 (regras-do-programa.md e circuito.md), módulo PB-03F e celular, cabo do PC, e o medidor das ondas nos pinos.
 // Os números da placa são de cálculo ou simulação do projeto. Nada foi medido.
 #pragma once
 #include "perifericos.hpp"
@@ -7,12 +7,12 @@
 #include <cstdarg>
 #include <map>
 
-enum Sinal { LIGA1, LIGA2, LIGA3, POL1, POL2, POL3, CORR1, CORR2, CORR3, ARMAR, BATE, BT_LIGA, BT_TX, LED, SINAIS };
-static const char *const NOME[SINAIS] = { "LIGA_1", "LIGA_2", "LIGA_3", "POL_1", "POL_2", "POL_3", "CORR_1", "CORR_2", "CORR_3", "ARMAR", "BATE", "BT_LIGA", "BT_TX", "LED" };
+enum Sinal { LIGA1, LIGA2, LIGA3, POL1, POL2, POL3, CORR1, CORR2, CORR3, ARMAR, BATE, BT_LIGA, BT_TX, LED, PC_TX, SINAIS };
+static const char *const NOME[SINAIS] = { "LIGA_1", "LIGA_2", "LIGA_3", "POL_1", "POL_2", "POL_3", "CORR_1", "CORR_2", "CORR_3", "ARMAR", "BATE", "BT_LIGA", "BT_TX", "LED", "PC_TX" };
 // porta, pino, função alternativa aceita (DS9773, tabelas 12 e 13), temporizador, canal
 struct Fio { int porta, pino, af, tim, canal; };
 static const Fio FIO[SINAIS] = { { 0, 8, 2, 1, 0 }, { 0, 9, 2, 1, 1 }, { 0, 10, 2, 1, 2 }, { 1, 12, -1, 0, 0 }, { 1, 13, -1, 0, 0 }, { 0, 11, -1, 0, 0 },
-    { 1, 4, 1, 3, 0 }, { 1, 5, 1, 3, 1 }, { 1, 8, 2, 16, 0 }, { 1, 3, -1, 0, 0 }, { 1, 9, -1, 0, 0 }, { 0, 12, -1, 0, 0 }, { 1, 6, 0, 99, 0 }, { 2, 13, -1, 0, 0 } };
+    { 1, 4, 1, 3, 0 }, { 1, 5, 1, 3, 1 }, { 1, 8, 2, 16, 0 }, { 1, 3, -1, 0, 0 }, { 1, 9, -1, 0, 0 }, { 0, 12, -1, 0, 0 }, { 1, 6, 0, 99, 0 }, { 2, 13, -1, 0, 0 }, { 0, 2, 1, 99, 0 } };
 
 struct Faixa {
     double min = 1e18, max = -1e18, soma = 0; uint64_t n = 0;
@@ -245,11 +245,25 @@ struct Mundo : Processador<Mundo>, Perifericos<Mundo> {
     void diz(const std::string &s, T q) { for (char x : s) { uart_livre = std::max(uart_livre, q) + 4167; para_mcu.push_back({ uart_livre, (uint8_t)x }); } sujo = true; }
     void conecta() { if (mod_pronto && !mod_con) { mod_con = true; cel.linha.clear(); diz("+EVENT:BLE_CONNECTED\r\n>", t); } }
     void solta_ar() { if (mod_con) { mod_con = false; mod_caiu = t; do_ar.clear(); cel.vivo = cel.aberta = false; diz("\r\n+EVENT:BLE_DISCONNECT\r\n", t); } }
-    void manda(const std::string &s, T quando = 0) { if (!mod_con) return; T q = quando ? quando : t + atraso_ar; for (char x : s) do_ar.push_back({ q, (uint8_t)x }); sujo = true; }
+    // cabo do PC: quem comanda (cel) pode estar nele, com os mesmos quadros; olho é um PC que só olha
+    bool no_cabo = false; Celular olho; T pc_livre = 0; std::deque<std::pair<T, uint8_t>> para_pc; uint32_t do_pc = 0;
+    T &fio_livre() { return no_cabo ? pc_livre : uart_livre; }
+    void diz_pc(const std::string &s, T q) { for (char x : s) { pc_livre = std::max(pc_livre, q) + 4167; para_pc.push_back({ pc_livre, (uint8_t)x }); } sujo = true; }
+    void byte_pc(uint8_t b, T q) { do_pc++; std::string s = (no_cabo ? cel : olho).chega((char)b); if (!s.empty()) diz_pc(s, q + atraso_ar); }
+    // a outra ligação cheia, sem folga entre as linhas: 1 quadros compridos com assinatura errada, 2 OLHAR (só no cabo), 3 lixo sem quebra de linha, 4 PARAR comprido demais, 5 OLA com a chave certa
+    int enche = 0; T enche_t = 0; std::string enche_s;
+    void comeca_a_encher(int qual)
+    {
+        enche = qual; enche_t = t; sujo = true; cifra::B16 z{};
+        olho.chave_ap = cel.chave_ap;
+        enche_s = qual == 5 ? olho.ola() : qual == 2 ? Celular::solto(12) : qual == 3 ? std::string(200, 'A') : Celular::texto(olho.monta(z, 'A', qual == 4 ? 9 : 5, 1, std::vector<uint8_t>(56, 0x5A)));
+    }
+    void manda(const std::string &s, T quando = 0) { if (no_cabo) { diz_pc(s, quando ? quando : t + atraso_ar); return; } if (!mod_con) return; T q = quando ? quando : t + atraso_ar; for (char x : s) do_ar.push_back({ q, (uint8_t)x }); sujo = true; }
     void byte_saiu(uint8_t b, T q)
     {
         fisica(q);
         if (!mod_energia || !mod_pronto) return;
+        if (mod_con && no_cabo) return;
         if (mod_con) { std::string s = cel.chega((char)b); if (!s.empty()) { T z = q + atraso_ar; for (char x : s) do_ar.push_back({ z, (uint8_t)x }); sujo = true; } return; }
         if (mod_eco) diz(std::string(1, (char)b), q);
         if (b != '\n') { mod_linha += (char)b; return; }
@@ -263,15 +277,19 @@ struct Mundo : Processador<Mundo>, Perifericos<Mundo> {
         if (!para_mcu.empty()) p = std::min(p, para_mcu.front().first);
         if (!do_ar.empty()) p = std::min(p, do_ar.front().first);
         if (mod_energia && !mod_pronto && !mod_mudo) p = std::min(p, mod_liga + 300 * MS);
-        if (cel.vivo && mod_con) p = std::min(p, cel.prox_vivo);
+        if (cel.vivo && (mod_con || no_cabo)) p = std::min(p, cel.prox_vivo);
+        if (!para_pc.empty()) p = std::min(p, para_pc.front().first);
+        if (enche) p = std::min(p, enche_t);
         return p;
     }
     void fora(T e)
     {
         if (e == prox_fis) { fisica(e); prox_fis = e + 100 * US; }
-        if (!para_mcu.empty() && para_mcu.front().first <= e) { uint8_t b = para_mcu.front().second; para_mcu.pop_front(); byte_chegou(b, false); }
+        if (!para_mcu.empty() && para_mcu.front().first <= e) { uint8_t b = para_mcu.front().second; para_mcu.pop_front(); byte_chegou(0, b, false); }
         if (!do_ar.empty() && do_ar.front().first <= e) { std::string s; while (!do_ar.empty() && do_ar.front().first <= e) { s += (char)do_ar.front().second; do_ar.pop_front(); } if (mod_con) diz(s, e); }
         if (mod_energia && !mod_pronto && !mod_mudo && e >= mod_liga + 300 * MS) { mod_pronto = true; diz("\r\n################\r\narch:PHY6252,NULL\r\nfirmware_version:release/v1.0\r\nready\r\n################\r\n", e); }
-        if (cel.vivo && mod_con && e >= cel.prox_vivo) { cel.prox_vivo = e + 400 * MS; manda(cel.ordem(3), e + atraso_ar); }
+        if (!para_pc.empty() && para_pc.front().first <= e) { uint8_t b = para_pc.front().second; para_pc.pop_front(); byte_chegou(1, b, false); }
+        if (enche && enche_t <= e) { if (no_cabo) { if (mod_con) diz(enche_s, e); enche_t = std::max(uart_livre, e + US); } else { diz_pc(enche_s, e); enche_t = pc_livre; } }
+        if (cel.vivo && (mod_con || no_cabo) && e >= cel.prox_vivo) { cel.prox_vivo = e + 400 * MS; manda(cel.ordem(3), e + atraso_ar); }
     }
 };

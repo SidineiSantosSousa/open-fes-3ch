@@ -20,6 +20,7 @@ _Static_assert(sizeof(tim_t) == 0x48 && sizeof(adc_t) == 0x44 && sizeof(usart_t)
 
 #define TIM3    ((tim_t *)0x40000400u)
 #define IWDG    ((iwdg_t *)0x40003000u)
+#define USART2  ((usart_t *)0x40004400u)
 #define SYSCFG_EXTICR4 (*(reg_t *)0x40010014u)     /* de que porta vêm as linhas 12 a 15 do EXTI */
 #define EXTI    ((exti_t *)0x40010400u)
 #define ADC     ((adc_t *)0x40012400u)
@@ -39,7 +40,7 @@ _Static_assert(sizeof(tim_t) == 0x48 && sizeof(adc_t) == 0x44 && sizeof(usart_t)
 #define SCB_SHPR3 (*(reg_t *)0xE000ED20u)
 #define VREFINT_CAL (*(const volatile uint16_t *)0x1FFFF7BAu)
 
-enum { IRQ_TIM1_UP = 13, IRQ_TIM1_CC = 14, IRQ_USART1 = 27 };
+enum { IRQ_TIM1_UP = 13, IRQ_TIM1_CC = 14, IRQ_USART1 = 27, IRQ_USART2 = 28 };
 #define BIT(n) (1u << (n))
 static inline void trava(void)  { __asm volatile("cpsid i" ::: "memory"); }
 static inline void solta(void)  { __asm volatile("cpsie i" ::: "memory"); }

@@ -9,7 +9,7 @@ Nunca rodou numa placa. Foi testado só no computador.
 
 ## O que ele não faz
 
-- Não liga o Bluetooth: o aplicativo não encontra a placa.
+- Não liga o Bluetooth nem a porta do PC (J5): o aplicativo não encontra a placa, e **o PARAR TUDO do PC não funciona**.
 - Não começa sozinho, nem ao ligar, nem depois de um defeito, nem com o botão preso.
 - Não grava nada na memória: a chave do aparelho fica como está.
 

@@ -1,4 +1,4 @@
-// Celular: cifra, quadros e sessão, escritos de novo a partir de nucleo/protocolo.c. Nada é ligado com o código do aparelho.
+// Celular, ou PC no cabo: cifra, quadros e sessão, escritos de novo a partir de nucleo/protocolo.c. Nada é ligado com o código do aparelho.
 #pragma once
 #include "processador.hpp"
 #include <array>
@@ -63,6 +63,7 @@ struct Celular {
     std::string linha;
     uint8_t recusa = 0, resp_tipo = 0, resp = 0; uint32_t extra = 0, respostas = 0, erros = 0;
     std::vector<uint8_t> estado; uint32_t estados = 0;
+    std::vector<uint8_t> aviso; uint32_t avisos = 0, soltas = 0;           // o que o cabo recebe sem assinatura: AVISO e a resposta de PARAR
 
     std::vector<uint8_t> monta(const cifra::B16 &k, uint8_t sentido, uint8_t tipo, uint32_t n, const std::vector<uint8_t> &d) const
     {
@@ -95,6 +96,11 @@ struct Celular {
         return texto(monta(chave, 'A', tipo, ++conta, e));
     }
 
+    static std::string solto(uint8_t tipo)                 // quadro sem assinatura: OLHAR e PARAR pelo cabo
+    {
+        std::vector<uint8_t> q(15); q[0] = 1; q[1] = tipo; uint16_t c = cifra::crc(q.data(), 15); q.push_back((uint8_t)c); q.push_back((uint8_t)(c >> 8)); return texto(q);
+    }
+
     std::string chega(char c)                              // devolve o que o celular quer mandar de volta
     {
         if (c != '\n') { linha += c; return ""; }
@@ -109,6 +115,8 @@ struct Celular {
         if (q.size() < 17 || q.size() != 17u + q[6] || cifra::crc(q.data(), q.size() - 2) != (q[q.size() - 2] | q[q.size() - 1] << 8)) { erros++; return ""; }
         uint32_t n = q[2] | q[3] << 8 | q[4] << 16 | (uint32_t)q[5] << 24; std::vector<uint8_t> d(q.begin() + 7, q.begin() + 7 + q[6]);
         if (q[1] == 0x82) { recusa = d[0]; return ""; }
+        if (q[1] == 0x92) { aviso = d; avisos++; return ""; }
+        if (q[1] == 0x90 && !n) { soltas++; resp_tipo = d[0]; resp = d[1]; return ""; }
         bool des = q[1] == 0x81;
         if (monta(des ? chave_ap : chave, 'D', q[1], n, d) != q) { erros++; return ""; }
         if (des) {

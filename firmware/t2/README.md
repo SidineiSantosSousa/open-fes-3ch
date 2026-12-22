@@ -9,10 +9,10 @@ STM32F030C8T6, 48 MHz pelo cristal de 16 MHz, C11, sem bibliotecas de fora.
 
 | Pasta | O que tem |
 |---|---|
-| [nucleo](nucleo) | tudo o que decide: estados, pulsos, vigilância, teste de partida, protocolo. Não conhece o chip |
+| [nucleo](nucleo) | tudo o que decide: estados, pulsos, vigilância, teste de partida, protocolo pelo Bluetooth e pelo cabo do PC. Não conhece o chip |
 | [placa](placa) | pinos, temporizadores, conversor, serial e memória do STM32 |
 | [bancada](bancada) | **outro programa**, só para resistor: testa o corte do capacitor. Não faz parte do programa normal |
-| [testes](testes) | placa e celular simulados, com defeitos injetados |
+| [testes](testes) | placa, celular e PC simulados, com defeitos injetados |
 | [testes/emulador](testes/emulador) | emulador do processador, que executa o programa compilado |
 | [ferramentas](ferramentas) | gera a chave de cada aparelho |
 
@@ -26,9 +26,9 @@ Todos os limites e tempos estão em [nucleo/ajustes.h](nucleo/ajustes.h), com a 
 
 Precisa de CMake, Ninja, GCC e arm-none-eabi-gcc.
 
-Os testes do aplicativo também usam este programa: `testes/placa_viva.c` é a placa simulada que responde ao [app](../../app-android).
+Os testes do aplicativo também usam este programa: `testes/placa_viva.c` é a placa simulada que responde ao [app](../../app-android) e ao [programa do PC](../../app-pc).
 
-Depois, para rodar o programa compilado para o STM32 num processador emulado (cerca de 2 minutos):
+Depois, para rodar o programa compilado para o STM32 num processador emulado (de 1 a 2 minutos):
 
 ```bash
 testes/emulador/rodar.sh
@@ -41,15 +41,16 @@ Números do programa real num STM32 emulado, com a placa simplificada. **Não s�
 | O quê | Resultado |
 |---|---|
 | Diferença entre as duas fases | nenhuma; quem marca é o temporizador |
-| Intervalo entre as fases, pedindo 80 µs | 82,9 a 83,4 µs |
-| Pulsos perdidos a 100 Hz nos três canais, com ordens chegando | nenhum, com uma ordem por vez. Com mensagens do maior tamanho, uma atrás da outra sem parar, 39 de 200 rodadas pularam 1 pulso inteiro; depende do instante em que elas caem |
-| Parada física até desarmar | até 1,1 ms; até 2,4 ms com o rádio cheio de mensagens |
-| PARAR do celular até desarmar, depois que a mensagem chega ao STM32 | até 1 ms |
-| Celular mudo | para em até 1,5 s da última mensagem que ele provou ter ouvido |
+| Intervalo entre as fases, pedindo 80 µs | 82,6 a 83,4 µs |
+| Pulsos perdidos a 100 Hz nos três canais, com ordens chegando | nenhum, nem com as maiores mensagens uma atrás da outra sem parar, no celular ou no PC, e a outra ligação cheia de lixo (200 rodadas de cada caso) |
+| Parada física até desarmar | até 1,1 ms; até 1,4 ms com uma ou com as duas ligações cheias de mensagens |
+| PARAR do celular ou do PC até desarmar, depois que a mensagem chega ao STM32 | até 0,8 ms; até 1,3 ms com uma ou com as duas ligações cheias |
+| PARAR pelo cabo, sem chave, com o celular no comando | até 1,1 ms |
+| Celular ou PC mudo | para em até 1,5 s da última mensagem que ele provou ter ouvido |
 | Laço travado | reinício em 66 a 133 ms, conforme o relógio interno. Nada religa sozinho |
 | Cristal que não parte | espera 100 ms, segue no relógio interno, o celular vê o motivo 29 e toda ordem de testar ou armar é recusada |
 | Cristal que para em sessão, depois que o chip percebe | LIGA apaga na hora, pelo próprio chip; ARMAR cai 4 µs depois; reinício em 79 a 133 ms, com o motivo 29. Nada religa sozinho |
-| SAUDE aceso até o primeiro pulso | 55,5 ms ou mais (a regra pede 50) |
+| SAUDE aceso até o primeiro pulso | 55 ms ou mais (a regra pede 50) |
 | Sinal de volta (ECO) preso num canal | o teste de partida para com o motivo 46, no canal certo |
 | Processador ocupado em sessão | cerca de 15% |
 
@@ -59,7 +60,7 @@ Números do programa real num STM32 emulado, com a placa simplificada. **Não s�
 2. **Teste de partida**, por ordem da pessoa e sem nada ligado nas saídas. Faz os 9 passos de [regras-do-programa.md](../../hardware/placa-t2/regras-do-programa.md). No passo 4 a pessoa aperta e solta a parada.
 3. **Programa**: frequência, fases, rampas, ciclo e canais. Fora da faixa, é recusado inteiro.
 4. **Armar**, depois **iniciar**. As correntes começam em zero e a pessoa sobe uma a uma, até 2 mA por ordem e 5 mA por segundo.
-5. **Parar**: pelo aplicativo, pela parada física, por perda do celular ou por falha. Corta na hora, sem rampa. Só o fim normal da sessão desce com rampa.
+5. **Parar**: pelo aplicativo, pelo PC, pela parada física, por perda de quem comanda ou por falha. Corta na hora, sem rampa. Só o fim normal da sessão desce com rampa.
 6. Depois de falha: reconhecer e refazer o teste de partida.
 7. **Sem o cristal**, o aparelho só avisa: fica em falha (motivo 29) e não testa nem arma até ser desligado. Se o cristal para em uso, tudo apaga e o programa reinicia em falha. As regras estão em [regras-do-programa.md](../../hardware/placa-t2/regras-do-programa.md#cristal). No programa de bancada, a luz treme e pisca 12 vezes.
 
@@ -69,7 +70,7 @@ Os três canais nunca pulsam juntos. Um pulso que atrasa é pulado, nunca acumul
 
 Com pouquíssimos pulsos por ciclo (1 a 5 Hz ligado por até 2 s) isso pode demorar muito ou não acontecer. Abaixo de 7 mA o circuito não avisa com certeza que o eletrodo soltou.
 
-**Celular:** toda ordem, menos parar, prova que é recente. Sem prova nova por 1,5 s, para.
+**Celular ou PC:** toda ordem, menos parar, prova que é recente. Sem prova nova por 1,5 s, para. Só um comanda por vez. O PC entra pela porta J5, só na bancada, com a mesma chave e o botão PAREAR; a permissão dele some ao desligar. PARAR pelo cabo vale sempre. A luz do Bluetooth fica acesa com o celular no comando, e acesa com um apagão curto por segundo com o PC.
 
 ## Gravar (nunca feito)
 

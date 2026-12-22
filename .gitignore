@@ -3,3 +3,4 @@ build/
 local.properties
 .kotlin/
 *.jks
+__pycache__/

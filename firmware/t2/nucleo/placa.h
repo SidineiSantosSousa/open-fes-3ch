@@ -45,6 +45,10 @@ void placa_radio_energia(bool ligada);        /* desligar também baixa a linha 
 bool placa_radio_envia(const uint8_t *d, size_t n);   /* falso: não coube */
 int  placa_radio_recebe(void);                /* -1: nada */
 
+void placa_pc_liga(void);                     /* cabo do PC, J5; sem esta chamada a porta fica parada */
+bool placa_pc_envia(const uint8_t *d, size_t n);      /* falso: não coube */
+int  placa_pc_recebe(void);                   /* -1: nada */
+
 /* memória que sobrevive sem energia. Só usar com tudo desligado: apagar uma página para o programa por cerca de 30 ms. */
 #define PAGINA_BYTES 1024u
 enum { PAG_AJUSTES_B, PAG_CHAVE, PAG_AJUSTES_A, PAG_CONTA_A, PAG_CONTA_B, PAGINAS };

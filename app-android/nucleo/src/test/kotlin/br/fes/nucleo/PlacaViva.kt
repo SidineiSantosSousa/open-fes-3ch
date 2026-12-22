@@ -15,16 +15,20 @@ class PlacaViva : AutoCloseable {
     private val processo = ProcessBuilder(System.getProperty("placa.viva") ?: error("Rode pelo Gradle: ele compila a placa simulada.")).redirectErrorStream(true).start()
     private val entra = processo.outputWriter()
     private val sai = processo.inputReader()
+    /** O que a placa mandou ao PC pelo cabo. */ var cabo = ByteArray(0)
 
     fun manda(ordem: String) { entra.write(ordem); entra.write("\n") }
     fun escreve(b: ByteArray) = manda("bytes " + b.hex())
+    fun peloCabo(b: ByteArray) = manda("pc " + b.hex())
 
     fun anda(ms: Int): Retrato {
         manda("anda $ms")
         val radio = mutableListOf<Pair<Long, ByteArray>>()
         while (true) {
             val l = linha()
-            if (l.startsWith("radio ")) { val (_, t, h) = l.split(' '); radio += t.toLong() to h.deHex() } else return retrato(l, radio)
+            if (l.startsWith("radio ")) { val (_, t, h) = l.split(' '); radio += t.toLong() to h.deHex() }
+            else if (l.startsWith("pc ")) cabo += l.substringAfterLast(' ').deHex()
+            else return retrato(l, radio)
         }
     }
 

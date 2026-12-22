@@ -1,0 +1,18 @@
+# Canal 1 num resistor de 470 ohm. Valores só para medir com resistor. NÃO são valores de tratamento.
+# Tensão esperada em cada fase: 470 vezes a corrente. 5 mA dão 2,4 V e 10 mA dão 4,7 V.
+frequencia 20
+fase 200
+intervalo 80
+ligado 20
+repouso 0
+duracao 120
+canais 1
+
+corrente 1 2
+corrente 1 4
+corrente 1 5
+espera 20        # meça: 2,4 V
+corrente 1 7
+corrente 1 9
+corrente 1 10
+espera 30        # meça: 4,7 V

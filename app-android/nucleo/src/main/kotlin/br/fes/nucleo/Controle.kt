@@ -17,8 +17,9 @@ enum class Recusa(val texto: String) {
     APERTE_PAREAR("Segure o botão PAREAR da caixa por 3 segundos, com um palito de plástico."),
     OCUPADO("O aparelho está em uso. Aperte o botão de parada da caixa e espere."),
     MEMORIA("A memória do aparelho está com defeito. Não use."),
+    OUTRO("O computador está no comando, ou pediu para comandar. Feche o programa do computador e tente de novo. Se continuar assim, espere 1 minuto."),
     DESCONHECIDA("O aparelho recusou a conexão.");
-    companion object { fun de(n: Int) = when (n) { 1 -> SEM_CHAVE; 2 -> APERTE_PAREAR; 3 -> OCUPADO; 4 -> MEMORIA; else -> DESCONHECIDA } }
+    companion object { fun de(n: Int) = when (n) { 1 -> SEM_CHAVE; 2 -> APERTE_PAREAR; 3 -> OCUPADO; 4 -> MEMORIA; 5 -> OUTRO; else -> DESCONHECIDA } }
 }
 
 enum class Ordem {

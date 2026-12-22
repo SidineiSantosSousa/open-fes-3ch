@@ -39,7 +39,7 @@ class EstadoTest {
     }
 
     @Test fun `todo motivo tem texto e toda falha tem conduta`() {
-        val conhecidos = (0..7) + (20..29) + (41..54)
+        val conhecidos = (0..9) + (20..29) + (41..54)
         for (n in 0..255) {
             val t = Motivo.texto(n, 1)
             assertEquals("$n: $t", n !in conhecidos, t.contains("não conhece"))
