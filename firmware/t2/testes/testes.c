@@ -352,6 +352,39 @@ static void t_intermediario(void)                   /* alguém no meio segura o 
     /* ordens velhas também não podem manter a sessão viva */
     C.vivo = false; velho = C.do_ap; t = 0; while (protocolo_sessao() && t < 9000) { k = cita(e, velho, r, 2); manda_quadro(q, monta(q, C.chave, 'A', T_ARMAR, ++C.conta, e, k)); anda(100); t += 100; } OK(t <= 1600, "ordens velhas seguraram a sessão por %u ms", t);
 }
+static void sem_cristal(const char *q, bool volta)   /* em falha 29, com o celular conectado: nada arma nem testa */
+{
+    programa_t p = padrao();
+    OK(P()->estado == ST_FALHA && P()->motivo == M_CRISTAL && P()->canal == 0xFF && !P()->teste_ok, "%s: estado %d motivo %d", q, P()->estado, P()->motivo);
+    conecta(); ola(); anda(300); OK(C.aberta && C.estado[0] == ST_FALHA && C.estado[1] == M_CRISTAL, "%s: o celular não soube", q);
+    for (int i = 0; i < 2; i++) {
+        OK(testa_pede() == R_TRAVADO, "%s: testar deu %d", q, C.resp); OK(programa(&p) == R_TRAVADO, "%s: %d", q, C.resp); OK(arma() == R_TRAVADO, "%s: armar deu %d", q, C.resp); OK(PED(T_INICIAR) == R_TRAVADO, "%s: %d", q, C.resp);
+        OK(corrente(0, 100) == R_TRAVADO, "%s: %d", q, C.resp); OK(PED(T_PARAR) == R_FEITO && P()->estado == ST_FALHA, "%s: %d", q, C.resp);
+        if (volta) break;
+        OK(PED(T_RECONHECER) == R_TRAVADO && P()->estado == ST_FALHA, "%s: reconhecer sem cristal deu %d", q, C.resp); anda(11000);
+    }
+    OK(!M.armadas && !total() && !M.ilhas, "%s: armou %u vezes", q, M.armadas); LIMPO();
+}
+static void t_cristal(void)
+{
+    sim_zera(); M.cristal = CRISTAL_FALTA; sim_reinicia(); celular_novo(7); parea(); sem_cristal("não partiu", false);
+    M.cristal = CRISTAL_BOM; sim_reinicia(); celular_novo(7); conecta(); ola(); anda(11000); OK(P()->estado == ST_ESPERA && testa_pede() == R_COMECOU, "desligou e ligou, com cristal bom: %d", C.resp);
+    for (int quando = 0; quando < 4; quando++) for (int volta = 0; volta < 2; volta++) {      /* em sessão, armado, no teste e parado */
+        if (quando == 0) { ativo(16, 10); anda(3000); } else pronto();
+        if (quando == 1) { (void)arma(); anda(700); OK(P()->estado == ST_ARMADO, "%d", P()->estado); } if (quando == 2) { (void)testa_pede(); anda(400); OK(P()->estado == ST_TESTE, "%d", P()->estado); }
+        sim_cristal_para(volta ? CRISTAL_PAROU : CRISTAL_FALTA); M.armadas = 0; memset(M.pulsos, 0, sizeof M.pulsos);
+        celular_novo(7); sem_cristal(volta ? "parou e voltou" : "parou de vez", volta); morto("cristal parou");
+        if (!volta) continue;
+        conecta(); if (!protocolo_sessao()) { ola(); anda(20); }
+        OK(PED(T_RECONHECER) == R_FEITO && P()->estado == ST_ESPERA, "%d", C.resp); programa_t p = padrao(); OK(programa(&p) == R_FEITO, "%d", C.resp); OK(arma() == R_FALTA_TESTE, "%d", C.resp);
+        for (int i = 0; i < 3; i++) M.ohms[i] = 0;
+        M.armar_sem_bate = 0; OK(testa_pede() == R_COMECOU, "%d", C.resp); teste_anda(); OK(P()->teste_ok, "%d", P()->motivo); OK(arma() == R_COMECOU, "%d", C.resp); (void)PED(T_PARAR); LIMPO();
+    }
+    for (int viu = 0; viu < 2; viu++) {                /* outro reinício, com o cristal bom: o aviso só se repete se ninguém reconheceu */
+        pronto(); sim_cristal_para(CRISTAL_PAROU); if (viu) OK(ordem_reconhecer() == R_FEITO, "reconhecer"); sim_reinicia(); sim_anda(300);
+        OK(P()->estado == (viu ? ST_ESPERA : ST_FALHA) && P()->motivo == (viu ? M_NENHUM : M_CRISTAL), "outro reinício, reconhecido %d: estado %d motivo %d", viu, P()->estado, P()->motivo);
+    }
+}
 static void t_radio(void)
 {
     ativo(10, 0); anda(2000); sim_queda_grudada(); sim_anda(2); OK(P()->motivo == M_SEM_COMUNICACAO, "queda grudada num quadro cortado: estado %d", P()->estado); LIMPO();
@@ -390,7 +423,7 @@ static void t_giro(void)                            /* o relógio de 32 bits vir
 int main(int argc, char **argv)
 {
     static const struct { const char *n; void (*f)(void); } T[] = { { "cifra", t_cifra }, { "programa", t_programa }, { "memoria", t_memoria }, { "autoteste", t_autoteste }, { "defeitos", t_defeitos }, { "sessao", t_sessao }, { "corrente", t_corrente }, { "paradas", t_paradas }, { "trava_espera", t_trava_espera }, { "regras", t_regras },
-        { "eletrodo", t_eletrodo }, { "sem_tensao", t_sem_tensao }, { "protocolo", t_protocolo }, { "ordem_errada", t_ordem_errada }, { "radio", t_radio }, { "intermediario", t_intermediario }, { "lixo", t_lixo }, { "giro", t_giro } };
+        { "eletrodo", t_eletrodo }, { "sem_tensao", t_sem_tensao }, { "protocolo", t_protocolo }, { "ordem_errada", t_ordem_errada }, { "radio", t_radio }, { "intermediario", t_intermediario }, { "lixo", t_lixo }, { "giro", t_giro }, { "cristal", t_cristal } };
     for (size_t i = 0; i < sizeof T / sizeof *T; i++) {
         if (argc > 1 && strcmp(T[i].n, argv[1])) continue;
         atual = T[i].n; int a = falhas, b = feitos; T[i].f(); printf("%-14s %s (%d conferências)\n", atual, falhas == a ? "passou" : "FALHOU", feitos - b); fflush(stdout);

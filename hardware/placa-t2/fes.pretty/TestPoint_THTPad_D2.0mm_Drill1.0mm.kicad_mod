@@ -8,7 +8,7 @@
 	(property "Reference" "REF**"
 		(at 0 -1.998 0)
 		(layer "F.SilkS")
-		(uuid "93d75201-9917-41c2-895c-7f7b87c2a9cf")
+		(uuid "fe41102c-70fe-4c87-93cb-4d189c3e4b1e")
 		(effects
 			(font
 				(size 1 1)
@@ -19,7 +19,7 @@
 	(property "Value" "TestPoint_THTPad_D2.0mm_Drill1.0mm"
 		(at 0 2.05 0)
 		(layer "F.Fab")
-		(uuid "ae7f7d18-889f-42be-95bc-0e0ee955d314")
+		(uuid "f650c3e7-d5de-4667-97be-c2585f0dd8cc")
 		(effects
 			(font
 				(size 1 1)
@@ -32,7 +32,7 @@
 		(unlocked yes)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "311be46a-c5ae-4d9a-b795-670394d4f2d5")
+		(uuid "105cc167-bcb2-4240-b802-8821ce2daf3a")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -45,7 +45,7 @@
 		(unlocked yes)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "f124033a-2aa0-4cb5-987d-34b2cd0539cf")
+		(uuid "8f8224a0-bbff-4579-a89d-de1e72f95148")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -64,12 +64,12 @@
 		)
 		(fill no)
 		(layer "F.CrtYd")
-		(uuid "13e5d5ca-7723-44f6-9a89-adfa80ed5f7c")
+		(uuid "5c0dfc70-bd08-45e7-8f85-b435b7a547b8")
 	)
 	(fp_text user "${REFERENCE}"
 		(at 0 -2 0)
 		(layer "F.Fab")
-		(uuid "bb3abe6e-f097-435d-aaa6-47fbc9305b07")
+		(uuid "0e584e09-9bdb-456a-ab35-9afee50aa0f3")
 		(effects
 			(font
 				(size 1 1)
@@ -83,7 +83,7 @@
 		(drill 1)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
-		(uuid "d1e23c8e-3da4-4ee1-8a8b-5d12ca351036")
+		(uuid "1cf097d8-522e-4a29-9143-c0e01ab30aa4")
 	)
 	(embedded_fonts no)
 )

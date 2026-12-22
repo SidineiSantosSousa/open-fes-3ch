@@ -1,6 +1,6 @@
 # Programa da placa T2
 
-STM32F030C8T6, 48 MHz, C11, sem bibliotecas de fora.
+STM32F030C8T6, 48 MHz pelo cristal de 16 MHz, C11, sem bibliotecas de fora.
 
 > **Só rodou no computador.** Nenhuma placa existe ainda. Nada aqui foi medido, e a placa é só para carga artificial.
 > Os tetos de 100 mA e 40 V cabem ao circuito, não a este programa, e ainda não estão provados: a simulação tem casos que passam deles. Os casos estão no [README da placa](../../hardware/placa-t2/README.md).
@@ -28,7 +28,7 @@ Precisa de CMake, Ninja, GCC e arm-none-eabi-gcc.
 
 Os testes do aplicativo também usam este programa: `testes/placa_viva.c` é a placa simulada que responde ao [app](../../app-android).
 
-Depois, para rodar o programa compilado para o STM32 num processador emulado (cerca de 1 minuto):
+Depois, para rodar o programa compilado para o STM32 num processador emulado (cerca de 2 minutos):
 
 ```bash
 testes/emulador/rodar.sh
@@ -42,12 +42,15 @@ Números do programa real num STM32 emulado, com a placa simplificada. **Não s�
 |---|---|
 | Diferença entre as duas fases | nenhuma; quem marca é o temporizador |
 | Intervalo entre as fases, pedindo 80 µs | 82,9 a 83,4 µs |
-| Pulsos perdidos a 100 Hz nos três canais, com ordens chegando | nenhum |
-| Parada física até desarmar | até 1,1 ms; até 2,5 ms com o rádio cheio de mensagens |
+| Pulsos perdidos a 100 Hz nos três canais, com ordens chegando | nenhum, com uma ordem por vez. Com mensagens do maior tamanho, uma atrás da outra sem parar, 39 de 200 rodadas pularam 1 pulso inteiro; depende do instante em que elas caem |
+| Parada física até desarmar | até 1,1 ms; até 2,4 ms com o rádio cheio de mensagens |
 | PARAR do celular até desarmar, depois que a mensagem chega ao STM32 | até 1 ms |
 | Celular mudo | para em até 1,5 s da última mensagem que ele provou ter ouvido |
 | Laço travado | reinício em 66 a 133 ms, conforme o relógio interno. Nada religa sozinho |
+| Cristal que não parte | espera 100 ms, segue no relógio interno, o celular vê o motivo 29 e toda ordem de testar ou armar é recusada |
+| Cristal que para em sessão, depois que o chip percebe | LIGA apaga na hora, pelo próprio chip; ARMAR cai 4 µs depois; reinício em 79 a 133 ms, com o motivo 29. Nada religa sozinho |
 | SAUDE aceso até o primeiro pulso | 55,5 ms ou mais (a regra pede 50) |
+| Sinal de volta (ECO) preso num canal | o teste de partida para com o motivo 46, no canal certo |
 | Processador ocupado em sessão | cerca de 15% |
 
 ## Como funciona
@@ -58,6 +61,7 @@ Números do programa real num STM32 emulado, com a placa simplificada. **Não s�
 4. **Armar**, depois **iniciar**. As correntes começam em zero e a pessoa sobe uma a uma, até 2 mA por ordem e 5 mA por segundo.
 5. **Parar**: pelo aplicativo, pela parada física, por perda do celular ou por falha. Corta na hora, sem rampa. Só o fim normal da sessão desce com rampa.
 6. Depois de falha: reconhecer e refazer o teste de partida.
+7. **Sem o cristal**, o aparelho só avisa: fica em falha (motivo 29) e não testa nem arma até ser desligado. Se o cristal para em uso, tudo apaga e o programa reinicia em falha. As regras estão em [regras-do-programa.md](../../hardware/placa-t2/regras-do-programa.md#cristal). No programa de bancada, a luz treme e pisca 12 vezes.
 
 Os três canais nunca pulsam juntos. Um pulso que atrasa é pulado, nunca acumulado.
 
@@ -68,6 +72,8 @@ Com pouquíssimos pulsos por ciclo (1 a 5 Hz ligado por até 2 s) isso pode demo
 **Celular:** toda ordem, menos parar, prova que é recente. Sem prova nova por 1,5 s, para.
 
 ## Gravar (nunca feito)
+
+Este programa é só para a placa de 22/12/2026, com ECO_3 no pino PB15. **Não o use numa placa feita com arquivos anteriores:** ali PB15 não tem ligação. No emulador, com o pino parado em 0 ou em 1, o teste de partida para no canal 3 (motivo 46 ou 47), mas não conte com isso.
 
 Na primeira vez, siga a [primeira energização](../../hardware/placa-t2/primeira-energizacao.md). Grave com a placa **sem nada nas saídas**. Primeiro a chave, numa pasta fora do projeto. Cada arquivo serve uma única vez; se o chip for apagado, gere outro:
 
@@ -100,7 +106,9 @@ Quem abrir a caixa e ligar um gravador consegue ler a chave. Proteção de leitu
 | Corte do capacitor de bloqueio | este programa não consegue testá-lo. O [programa de bancada](bancada/README.md) está escrito, mas nunca rodou numa placa |
 | Descarga do módulo Bluetooth (1 s, proposto) | se for pouco, o módulo não reinicia |
 | Firmware que vem no PB-03F e como ele divide os blocos | com outro firmware não há comunicação |
-| Exatidão do relógio interno com a temperatura | ±5% típico. Muda a frequência dos pulsos e pode atrapalhar a serial |
+| Partida do cristal na placa | o limite de 100 ms é decisão de projeto: a folha do STM32 dá 2 ms típicos, medidos com 8 MHz, e nenhum máximo |
+| Tempo que o chip leva para perceber que o cristal parou | não confirmado: não aparece no DS9773 nem no RM0360. O emulador supõe 10 µs. Até perceber, LIGA fica como estava; se demorar, quem corta a fase longa é o circuito |
+| Exatidão do relógio interno com a temperatura | ±5% típico. Só importa sem o cristal: a serial pode falhar, e aí o celular não conecta e não vê o motivo 29 |
 | Limite de carga por área de eletrodo | falta fonte clínica |
 | SATUROU com a saída aberta, de 5 a 10 mA e em fases de 120 µs | é ele que mostra o eletrodo solto. Os limites de 7 mA e 120 µs vêm de simulação |
 | Tempo para os 5 V das ilhas sumirem ao desarmar | se passar de uns 0,3 s, armar logo depois de parar pode acusar chave em curto sem ela estar |

@@ -12,6 +12,7 @@ SECTIONS
   .data : { _sdata = .; *(.data*) . = ALIGN(4); _edata = .; } > RAM AT > FLASH
   _sidata = LOADADDR(.data);
   .bss (NOLOAD) : { _sbss = .; *(.bss*) *(COMMON) . = ALIGN(4); _ebss = .; } > RAM
+  .noinit (NOLOAD) : { *(.noinit*) . = ALIGN(4); } > RAM      /* a partida não zera: atravessa o reinício pelo cão */
   .pilha (NOLOAD) : { . = . + 2K; } > RAM            /* garante espaço de pilha: a ligação falha se não couber */
   /DISCARD/ : { *(.ARM.exidx*) }
 }

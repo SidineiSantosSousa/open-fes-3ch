@@ -7,6 +7,9 @@
 
 #define CANAIS 3u
 
+/* relógio */
+#define CRISTAL_ESPERA_MS  100u      /* [P] decisão de projeto: 50 vezes os 2 ms típicos da folha do STM32 (DS9773, tabela 33), que não dá máximo */
+
 /* pulso */
 #define FASE_MIN_US        120u      /* [P] simulado: abaixo disto o opto não mostra SATUROU a tempo */
 #define FASE_MAX_US        500u      /* [R] o circuito corta entre 0,68 e 0,97 ms */

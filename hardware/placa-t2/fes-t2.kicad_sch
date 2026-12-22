@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "FES de 3 canais, placa T2: visão geral")
-		(date "2026-12-19")
+		(date "2026-12-22")
 		(rev "T2")
 		(comment 1 "Placa T2: SOMENTE CARGA ARTIFICIAL. Não ligar em pessoas.")
 	)
@@ -15,173 +15,173 @@
 		(at 271.78 58.42)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "7c90caeb-d25a-585b-8f08-b0b257510d72")
+		(uuid "2ac9347f-b1a9-5762-82af-9c9091d6ff32")
 	)
 	(junction
 		(at 271.78 124.46)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "af9690b5-8976-5b82-96cf-b4b3250bfddd")
+		(uuid "cef3e696-6cda-5631-bfed-051bd8661b8d")
 	)
 	(wire
 		(pts (xy 96.52 93.98) (xy 116.84 93.98))
 		(stroke (width 0) (type default))
-		(uuid "caf03c45-e498-5788-ad52-7534c426dbc8")
+		(uuid "48c5ae3e-36b6-5d75-86a2-586f65e71d5b")
 	)
 	(wire
 		(pts (xy 116.84 93.98) (xy 116.84 40.64))
 		(stroke (width 0) (type default))
-		(uuid "a21a974b-dd6a-54ee-b1e6-b777a8084970")
+		(uuid "a56c002c-105c-59c2-a266-944c83be7643")
 	)
 	(wire
 		(pts (xy 116.84 40.64) (xy 271.78 40.64))
 		(stroke (width 0) (type default))
-		(uuid "2f532631-45d6-504d-920e-5904b16086ba")
+		(uuid "cf65c90a-bab0-564f-9f38-02541b96df50")
 	)
 	(wire
 		(pts (xy 271.78 40.64) (xy 271.78 58.42))
 		(stroke (width 0) (type default))
-		(uuid "0afdf0d1-ee21-5e75-8461-4eb9b1d774e8")
+		(uuid "444a4547-45ed-58bf-a9b7-3dde87ce2960")
 	)
 	(wire
 		(pts (xy 271.78 58.42) (xy 271.78 124.46))
 		(stroke (width 0) (type default))
-		(uuid "b680576a-ef0f-5144-8a71-5b8647b5e357")
+		(uuid "2c51061c-917f-50e7-9361-1ef19a68acb8")
 	)
 	(wire
 		(pts (xy 271.78 124.46) (xy 271.78 190.5))
 		(stroke (width 0) (type default))
-		(uuid "dd4fc527-42d5-51f4-b4c8-04b83493d8c9")
+		(uuid "324180e3-a91f-51e9-be5d-094e11c68abd")
 	)
 	(wire
 		(pts (xy 271.78 190.5) (xy 299.72 190.5))
 		(stroke (width 0) (type default))
-		(uuid "33f45497-00c1-5b56-b283-1e623e22afea")
+		(uuid "8dc6829a-76c1-5071-8854-71336dfaa258")
 	)
 	(wire
 		(pts (xy 271.78 58.42) (xy 299.72 58.42))
 		(stroke (width 0) (type default))
-		(uuid "7fe1aa38-25d5-5b23-94ba-47a3f0f60ff2")
+		(uuid "1203da35-9653-5b3f-b7cc-b75d48c7df03")
 	)
 	(wire
 		(pts (xy 271.78 124.46) (xy 299.72 124.46))
 		(stroke (width 0) (type default))
-		(uuid "8d3b1148-6410-5b3b-ae61-301966d49911")
+		(uuid "96c13a5c-d476-586f-a1ed-d0c7f97015b1")
 	)
 	(wire
 		(pts (xy 96.52 116.84) (xy 142.24 116.84))
 		(stroke (width 0) (type default))
-		(uuid "9adce097-d94b-5299-9ca3-abb8b2e36bf3")
+		(uuid "b7d7147e-24b3-5e2e-9846-e4dd1f51af11")
 	)
 	(wire
 		(pts (xy 96.52 124.46) (xy 142.24 124.46))
 		(stroke (width 0) (type default))
-		(uuid "0865cdf7-1f62-5602-8e36-42040637beed")
+		(uuid "b7c12407-5e56-54c0-8f6d-14ee1fd994d0")
 	)
 	(wire
 		(pts (xy 96.52 132.08) (xy 142.24 132.08))
 		(stroke (width 0) (type default))
-		(uuid "ebf8cea1-8626-5cfb-b27c-acb3721472e9")
+		(uuid "f5e859eb-e6b5-5dc9-b79a-6330162a8167")
 	)
 	(wire
 		(pts (xy 96.52 142.24) (xy 142.24 142.24))
 		(stroke (width 0) (type default))
-		(uuid "81c308a2-8339-50ec-9086-9e7fd05b2f7d")
+		(uuid "c829b041-2e9d-5ea8-889b-bf73bb8282f6")
 	)
 	(wire
 		(pts (xy 96.52 149.86) (xy 142.24 149.86))
 		(stroke (width 0) (type default))
-		(uuid "6802c64c-3384-5479-a989-77fca059dbaa")
+		(uuid "0d5c7993-e4f0-5019-9ab3-0e76a4f5bfa9")
 	)
 	(wire
 		(pts (xy 218.44 68.58) (xy 299.72 68.58))
 		(stroke (width 0) (type default))
-		(uuid "fe3a5dd6-01ca-52da-bf2a-4f9f125525ae")
+		(uuid "0949c2b8-2c3b-5809-9b71-d95a35c156a7")
 	)
 	(wire
 		(pts (xy 218.44 73.66) (xy 299.72 73.66))
 		(stroke (width 0) (type default))
-		(uuid "c632dee4-b0f8-5da2-ad7f-418243fa2aaf")
+		(uuid "be1cccef-aba2-5d2e-be07-062698816954")
 	)
 	(wire
 		(pts (xy 218.44 78.74) (xy 299.72 78.74))
 		(stroke (width 0) (type default))
-		(uuid "90e76e21-d78c-535c-b3bd-614812cdb8ed")
+		(uuid "74f21fc4-8e61-5f87-bb25-802909466373")
 	)
 	(wire
 		(pts (xy 218.44 83.82) (xy 299.72 83.82))
 		(stroke (width 0) (type default))
-		(uuid "e8787832-6fda-5671-8ba1-94d34f8b7204")
+		(uuid "34b98e45-c5bc-5812-8354-8f09e996035f")
 	)
 	(wire
 		(pts (xy 218.44 88.9) (xy 299.72 88.9))
 		(stroke (width 0) (type default))
-		(uuid "e01e165e-55b3-564d-80e6-532efa625f66")
+		(uuid "1ec2ab22-269c-5fb0-a7a1-8562b95d32ad")
 	)
 	(wire
 		(pts (xy 218.44 93.98) (xy 299.72 93.98))
 		(stroke (width 0) (type default))
-		(uuid "828891a5-70dc-54b0-9905-a17e32a1a600")
+		(uuid "584e9a87-4a85-5f13-82f0-a6b0db6ed3f1")
 	)
 	(wire
 		(pts (xy 218.44 134.62) (xy 299.72 134.62))
 		(stroke (width 0) (type default))
-		(uuid "0d8cf503-5e56-525a-880a-1a3d0b364efa")
+		(uuid "dccb0ae3-06ce-57e9-af6b-00d7ca94a3b4")
 	)
 	(wire
 		(pts (xy 218.44 139.7) (xy 299.72 139.7))
 		(stroke (width 0) (type default))
-		(uuid "64d1c186-6303-5355-8d36-533214613365")
+		(uuid "4e731661-104f-5c97-9106-f7138e865c6a")
 	)
 	(wire
 		(pts (xy 218.44 144.78) (xy 299.72 144.78))
 		(stroke (width 0) (type default))
-		(uuid "c0660d62-c4cd-5c89-8f4c-c9e830202c95")
+		(uuid "5030d799-4a98-5552-8cb3-6f251e72efd0")
 	)
 	(wire
 		(pts (xy 218.44 149.86) (xy 299.72 149.86))
 		(stroke (width 0) (type default))
-		(uuid "f02b2908-ef56-5979-a05b-c984491f90f2")
+		(uuid "133acb40-c9d7-53f2-9b64-2c4683007cc6")
 	)
 	(wire
 		(pts (xy 218.44 154.94) (xy 299.72 154.94))
 		(stroke (width 0) (type default))
-		(uuid "417f0fa7-961a-54c0-8ff4-337e0cd790e6")
+		(uuid "c8efd802-7631-54eb-abc4-7a1a40987c7b")
 	)
 	(wire
 		(pts (xy 218.44 160.02) (xy 299.72 160.02))
 		(stroke (width 0) (type default))
-		(uuid "55a6ab7e-f3c1-5118-9824-f8e591c8f333")
+		(uuid "c0b3a4b3-f2bc-562b-aaee-307db1a563e0")
 	)
 	(wire
 		(pts (xy 218.44 200.66) (xy 299.72 200.66))
 		(stroke (width 0) (type default))
-		(uuid "4bcebf7c-7f4d-5554-bd44-7e4426ff422a")
+		(uuid "3f49bf76-48fa-5530-91ef-0870b00f2262")
 	)
 	(wire
 		(pts (xy 218.44 205.74) (xy 299.72 205.74))
 		(stroke (width 0) (type default))
-		(uuid "1190cded-2ce7-5cf6-b09f-1a73759ec10e")
+		(uuid "cc184891-27cf-5cab-87cd-a0e1848b9f90")
 	)
 	(wire
 		(pts (xy 218.44 210.82) (xy 299.72 210.82))
 		(stroke (width 0) (type default))
-		(uuid "b56dd771-9980-5fe7-8d24-af663bed7f92")
+		(uuid "f8225f37-c2df-5554-a501-679e3e03bf18")
 	)
 	(wire
 		(pts (xy 218.44 215.9) (xy 299.72 215.9))
 		(stroke (width 0) (type default))
-		(uuid "93199a4d-d5af-5650-aff9-e5a600d7a67d")
+		(uuid "0304ff20-3a82-59a4-b48d-025b492fd224")
 	)
 	(wire
 		(pts (xy 218.44 220.98) (xy 299.72 220.98))
 		(stroke (width 0) (type default))
-		(uuid "6ac59163-8b31-5700-b84c-27802add945f")
+		(uuid "d5a85dbb-4ca9-5feb-bab1-7af68362a72a")
 	)
 	(wire
 		(pts (xy 218.44 226.06) (xy 299.72 226.06))
 		(stroke (width 0) (type default))
-		(uuid "0471dd0a-ffa0-58df-8b1d-148d47017ae6")
+		(uuid "888a81b2-eef1-5492-a83d-83c9e59ee1e3")
 	)
 	(text "FES DE 3 CANAIS, placa T2 (ilhas sem processador)"
 		(exclude_from_sim no)
@@ -190,7 +190,7 @@
 			(font (size 4 4))
 			(justify left top)
 		)
-		(uuid "fe35e670-4e67-5397-bccd-a2c63a4d6f89")
+		(uuid "0cd7d29b-a7b0-5a0d-b6ba-83a14d55b7fa")
 	)
 	(text "Somente bancada, com carga artificial. Não ligar em pessoas. Tetos de engenharia: 100 mA e 40 V entre eletrodos, por canal.\nCada canal tem conversor, terra, limitadores, cortes e trava próprios."
 		(exclude_from_sim no)
@@ -199,7 +199,7 @@
 			(font (size 1.8 1.8))
 			(justify left top)
 		)
-		(uuid "9cdc5e6d-6149-5bd7-a7b6-acc7ffc359da")
+		(uuid "7c4b9217-91c5-5f9a-8920-eddceaa07ac1")
 	)
 	(sheet
 		(at 30.48 76.2)
@@ -227,7 +227,7 @@
 		)
 		(pin "5V_SAIDA" output
 			(at 96.52 93.98 0)
-			(uuid "1b95d4ed-1d7c-5923-abfd-dfcc06727ff3")
+			(uuid "66c6a20c-e126-5cf3-b065-bc988c71dc8a")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -235,7 +235,7 @@
 		)
 		(pin "VIN_ADC" output
 			(at 96.52 116.84 0)
-			(uuid "10566dea-838e-526e-a919-c41c8369b4c2")
+			(uuid "620df6e8-49ee-56fc-8574-6f5d30ec0280")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -243,7 +243,7 @@
 		)
 		(pin "PAR_ADC" output
 			(at 96.52 124.46 0)
-			(uuid "c986f204-5d50-5451-b229-97aa7c4da7a0")
+			(uuid "3bbf1c21-4628-56cf-b976-67baaff6bc9e")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -251,7 +251,7 @@
 		)
 		(pin "SAI_ADC" output
 			(at 96.52 132.08 0)
-			(uuid "e336007d-4ce7-5176-8698-09c02a37d6ca")
+			(uuid "0fad748e-088d-5ccc-a01d-f2d1796df74e")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -259,7 +259,7 @@
 		)
 		(pin "ARMAR" input
 			(at 96.52 142.24 0)
-			(uuid "1790e1ce-3673-5361-a8ac-0230f58bc2e5")
+			(uuid "ca1a7a00-61d9-56f0-9815-15d60441a8cb")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -267,7 +267,7 @@
 		)
 		(pin "BATE" input
 			(at 96.52 149.86 0)
-			(uuid "31199efa-85ab-5771-9ac6-81d39270cfd4")
+			(uuid "b6e43273-570e-54cd-a907-ad66400dfb1c")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -305,7 +305,7 @@
 		)
 		(pin "VIN_ADC" input
 			(at 142.24 116.84 180)
-			(uuid "1dcc6a84-2879-53bf-b3dd-3e76343766eb")
+			(uuid "b815632d-a370-5730-857e-8e1da3b7a542")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -313,7 +313,7 @@
 		)
 		(pin "PAR_ADC" input
 			(at 142.24 124.46 180)
-			(uuid "7e5b8dd5-8151-55f7-9262-3b8579030a60")
+			(uuid "dfb9ea93-4ec1-5218-8db9-6eeda9f7a6ba")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -321,7 +321,7 @@
 		)
 		(pin "SAI_ADC" input
 			(at 142.24 132.08 180)
-			(uuid "0b2057c4-9aec-5e6c-add0-5aec95a4e084")
+			(uuid "eff3279b-8064-5dfd-a0de-f1de009204f4")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -329,7 +329,7 @@
 		)
 		(pin "ARMAR" output
 			(at 142.24 142.24 180)
-			(uuid "2ed949da-365f-5771-9693-7a9051eb7f75")
+			(uuid "443dc4a1-b240-5cde-b0c9-106ea7afe5ad")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -337,7 +337,7 @@
 		)
 		(pin "BATE" output
 			(at 142.24 149.86 180)
-			(uuid "c2b51c67-aa3c-5007-aba7-ae43daffcd65")
+			(uuid "95ee40ba-94b4-52f5-81f4-180b7d0b1f76")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -345,7 +345,7 @@
 		)
 		(pin "LIGA_1" output
 			(at 218.44 68.58 0)
-			(uuid "f5503f0c-14a9-5f7e-88dc-d14b30512cf1")
+			(uuid "c9700955-e6d4-5f29-9f59-5c30f00f79b2")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -353,7 +353,7 @@
 		)
 		(pin "POL_1" output
 			(at 218.44 73.66 0)
-			(uuid "d4cef747-3034-588c-bd4a-cb7a8312e7ef")
+			(uuid "49db88d8-c0b3-5a3f-9488-fe37eae4c816")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -361,7 +361,7 @@
 		)
 		(pin "CORR_1" output
 			(at 218.44 78.74 0)
-			(uuid "f8c560bd-6b92-5978-a931-f8ea721a827d")
+			(uuid "2c49d5d3-2424-52ca-b736-614b4bf55d29")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -369,7 +369,7 @@
 		)
 		(pin "ECO_1" input
 			(at 218.44 83.82 0)
-			(uuid "cc94e5b1-2781-5c57-b63f-eba5408240d8")
+			(uuid "3536fc0d-64af-5514-abc7-5d035db4732e")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -377,7 +377,7 @@
 		)
 		(pin "SATUROU_1" input
 			(at 218.44 88.9 0)
-			(uuid "0562ff7f-3662-50da-8f4a-03c39d84e2a1")
+			(uuid "671445d5-9409-563f-bf0a-a5938b31ea93")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -385,7 +385,7 @@
 		)
 		(pin "SAUDE_1" input
 			(at 218.44 93.98 0)
-			(uuid "f6bfd356-7253-50db-a089-739444deaee2")
+			(uuid "5910ab11-1722-5762-aef2-8cf00a36316a")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -393,7 +393,7 @@
 		)
 		(pin "LIGA_2" output
 			(at 218.44 134.62 0)
-			(uuid "bbac475a-b55c-56b3-b447-0fc89c28f0cd")
+			(uuid "9a45c313-b4e7-52f9-9718-34a17595f82b")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -401,7 +401,7 @@
 		)
 		(pin "POL_2" output
 			(at 218.44 139.7 0)
-			(uuid "b08aaac4-39ea-52bb-91f7-6bf5c9b5b3e6")
+			(uuid "42cc6a0a-35ef-5c76-af29-8361a2db81c6")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -409,7 +409,7 @@
 		)
 		(pin "CORR_2" output
 			(at 218.44 144.78 0)
-			(uuid "ebb3d419-2a84-5636-8379-be56e0f60cd1")
+			(uuid "b0c5ae55-f330-52e4-b01a-3ec49b7340ce")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -417,7 +417,7 @@
 		)
 		(pin "ECO_2" input
 			(at 218.44 149.86 0)
-			(uuid "3ebd4ff9-4b8a-5709-897f-b01c0970dfa5")
+			(uuid "59247ee8-0ca0-551a-9cd4-0d065970885b")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -425,7 +425,7 @@
 		)
 		(pin "SATUROU_2" input
 			(at 218.44 154.94 0)
-			(uuid "8a99ba25-28ea-5d4a-9fa7-bc6380857b3b")
+			(uuid "36bdfa49-26bc-51dc-8044-4eb83108a2b6")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -433,7 +433,7 @@
 		)
 		(pin "SAUDE_2" input
 			(at 218.44 160.02 0)
-			(uuid "20b90ad3-80e5-5ab2-b1e1-47f6f9892055")
+			(uuid "49e89f0b-b93f-5ffa-b4d1-6a716062144e")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -441,7 +441,7 @@
 		)
 		(pin "LIGA_3" output
 			(at 218.44 200.66 0)
-			(uuid "aa570164-e616-56ec-a552-0046820e10da")
+			(uuid "219a94a3-3dcf-507b-8730-539038e01892")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -449,7 +449,7 @@
 		)
 		(pin "POL_3" output
 			(at 218.44 205.74 0)
-			(uuid "7a94edb7-c9af-55da-9a60-6f907b645b98")
+			(uuid "3aa44e63-18d7-52ad-bae2-1d2613e32fa8")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -457,7 +457,7 @@
 		)
 		(pin "CORR_3" output
 			(at 218.44 210.82 0)
-			(uuid "a66e752e-c709-5c63-9dd1-bf126e66b554")
+			(uuid "6f9777da-f72b-5ead-91c3-d32e17a6a551")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -465,7 +465,7 @@
 		)
 		(pin "ECO_3" input
 			(at 218.44 215.9 0)
-			(uuid "255f69d5-2efa-5775-8e77-f8cb29d38e7c")
+			(uuid "00756ed0-f871-52a9-ba81-e23e80ed57fd")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -473,7 +473,7 @@
 		)
 		(pin "SATUROU_3" input
 			(at 218.44 220.98 0)
-			(uuid "80e9f203-0f47-5d3a-a7f1-fb7903dc8f8a")
+			(uuid "f5832bf2-6b97-5b8b-8925-9c0bd7ef48ca")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -481,7 +481,7 @@
 		)
 		(pin "SAUDE_3" input
 			(at 218.44 226.06 0)
-			(uuid "998cb30a-cd27-5730-b88f-1cc28cee355f")
+			(uuid "85bc5f5c-d633-5465-9dd6-cf43944c3efb")
 			(effects
 				(font (size 1.27 1.27))
 				(justify right)
@@ -519,7 +519,7 @@
 		)
 		(pin "5V_SAIDA" input
 			(at 299.72 58.42 180)
-			(uuid "9170c750-d11c-58b4-9348-f148f38f5997")
+			(uuid "4c1fa98a-d81d-5222-b7d9-9000227f8ad0")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -527,7 +527,7 @@
 		)
 		(pin "LIGA" input
 			(at 299.72 68.58 180)
-			(uuid "ead7829a-332f-5079-b9cd-176be46f23ad")
+			(uuid "62724feb-5a39-5d38-91c1-cf3474f04e4f")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -535,7 +535,7 @@
 		)
 		(pin "POL" input
 			(at 299.72 73.66 180)
-			(uuid "9a0362ec-fde7-547a-acac-862122562d30")
+			(uuid "ffcf2791-d5d7-5cfb-b553-dcaf4c0fd742")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -543,7 +543,7 @@
 		)
 		(pin "CORR" input
 			(at 299.72 78.74 180)
-			(uuid "4896b62f-8ca5-5891-881d-b63cdbdf2a94")
+			(uuid "53260259-e49a-5df9-8115-737532657869")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -551,7 +551,7 @@
 		)
 		(pin "ECO" output
 			(at 299.72 83.82 180)
-			(uuid "72791b50-7a82-5e9c-8a7b-cf27b2bf059e")
+			(uuid "63710fc4-b229-522d-b403-b9bd3f9fc67e")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -559,7 +559,7 @@
 		)
 		(pin "SATUROU" output
 			(at 299.72 88.9 180)
-			(uuid "82052c42-81ca-56d5-bb67-452c1597ee41")
+			(uuid "7e59e22d-44f7-58f3-a7a8-e0b12f56b9e5")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -567,7 +567,7 @@
 		)
 		(pin "SAUDE" output
 			(at 299.72 93.98 180)
-			(uuid "15d6045d-218c-5ed3-b337-175ab0cfce42")
+			(uuid "d54e56e3-f287-503d-887d-178e58b7c775")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -605,7 +605,7 @@
 		)
 		(pin "5V_SAIDA" input
 			(at 299.72 124.46 180)
-			(uuid "2ac9347f-b1a9-5762-82af-9c9091d6ff32")
+			(uuid "b60953e9-603c-5e45-932a-434ce8a8a4ec")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -613,7 +613,7 @@
 		)
 		(pin "LIGA" input
 			(at 299.72 134.62 180)
-			(uuid "cef3e696-6cda-5631-bfed-051bd8661b8d")
+			(uuid "1258a938-9985-5a5a-a144-a7208a17c806")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -621,7 +621,7 @@
 		)
 		(pin "POL" input
 			(at 299.72 139.7 180)
-			(uuid "48c5ae3e-36b6-5d75-86a2-586f65e71d5b")
+			(uuid "36ed2673-8185-504d-ab30-ea8348eafb01")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -629,7 +629,7 @@
 		)
 		(pin "CORR" input
 			(at 299.72 144.78 180)
-			(uuid "a56c002c-105c-59c2-a266-944c83be7643")
+			(uuid "857cd02b-771f-5a7b-860d-d625b0745585")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -637,7 +637,7 @@
 		)
 		(pin "ECO" output
 			(at 299.72 149.86 180)
-			(uuid "cf65c90a-bab0-564f-9f38-02541b96df50")
+			(uuid "d5cf5254-9da7-5ffe-a313-030c2b8863ba")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -645,7 +645,7 @@
 		)
 		(pin "SATUROU" output
 			(at 299.72 154.94 180)
-			(uuid "444a4547-45ed-58bf-a9b7-3dde87ce2960")
+			(uuid "4ca9074f-b70e-5b2e-9637-59c5af386fcf")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -653,7 +653,7 @@
 		)
 		(pin "SAUDE" output
 			(at 299.72 160.02 180)
-			(uuid "2c51061c-917f-50e7-9361-1ef19a68acb8")
+			(uuid "72f9ac33-5c2d-5043-94ce-9f1cdc59d365")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -691,7 +691,7 @@
 		)
 		(pin "5V_SAIDA" input
 			(at 299.72 190.5 180)
-			(uuid "8dc6829a-76c1-5071-8854-71336dfaa258")
+			(uuid "d45fba84-f9d3-5e3d-a8b9-1d8e498fd04a")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -699,7 +699,7 @@
 		)
 		(pin "LIGA" input
 			(at 299.72 200.66 180)
-			(uuid "1203da35-9653-5b3f-b7cc-b75d48c7df03")
+			(uuid "ef898eae-ae3c-5e7d-a9fb-0d5d753bca88")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -707,7 +707,7 @@
 		)
 		(pin "POL" input
 			(at 299.72 205.74 180)
-			(uuid "96c13a5c-d476-586f-a1ed-d0c7f97015b1")
+			(uuid "3347ae70-d1d3-5cf5-98e6-3f16e1f05be5")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -715,7 +715,7 @@
 		)
 		(pin "CORR" input
 			(at 299.72 210.82 180)
-			(uuid "b7d7147e-24b3-5e2e-9846-e4dd1f51af11")
+			(uuid "d532e741-c43e-5ed3-a4cf-c32b638a7b14")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -723,7 +723,7 @@
 		)
 		(pin "ECO" output
 			(at 299.72 215.9 180)
-			(uuid "b7c12407-5e56-54c0-8f6d-14ee1fd994d0")
+			(uuid "3e5810a5-473a-5999-a4f3-aaf938087ff9")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -731,7 +731,7 @@
 		)
 		(pin "SATUROU" output
 			(at 299.72 220.98 180)
-			(uuid "f5e859eb-e6b5-5dc9-b79a-6330162a8167")
+			(uuid "e947c10b-fe36-538d-accf-e2620d3d0b5b")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)
@@ -739,7 +739,7 @@
 		)
 		(pin "SAUDE" output
 			(at 299.72 226.06 180)
-			(uuid "c829b041-2e9d-5ea8-889b-bf73bb8282f6")
+			(uuid "164e8283-edf1-564e-829a-402937ed9b1c")
 			(effects
 				(font (size 1.27 1.27))
 				(justify left)

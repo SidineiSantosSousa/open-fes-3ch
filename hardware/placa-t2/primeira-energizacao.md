@@ -7,7 +7,7 @@ A placa é ligada por partes. Os conversores são soldados à mão, por último,
 
 | Etapa | O que recebe energia | Saídas |
 |---|---|---|
-| 1 | nada | vazias |
+| 1 | nada (o controle, só ao repetir por causa de um pino soldado depois) | vazias |
 | 2 | só o controle | vazias |
 | 3 | uma ilha por vez, por fonte externa | vazias |
 | 4 | conversores, um de cada vez | vazias |
@@ -35,7 +35,7 @@ A placa é ligada por partes. Os conversores são soldados à mão, por último,
 ## Regras de todas as etapas
 
 1. **Desligue antes de mexer.** Prenda ou solde fios, troque a carga e mude ligações só com a fonte desligada e depois de 15 s. Com a placa ligada, só encoste a ponta do multímetro. A única exceção está na etapa 8.
-2. **Meça uma região por vez.** O fio preto vai no terra da região medida: no controle, o pino GND de J3; na ilha, a argola GND ILHA dela. Nunca ligue uma ilha a outra nem ao controle.
+2. **Meça uma região por vez.** O fio preto vai no terra da região medida: no controle, um dos pinos GND (J9 ou J10); na ilha, o pino GND ILHA dela. Nunca ligue uma ilha a outra nem ao controle.
 3. Comece com a saída da fonte desligada. Ajuste tensão e limite de corrente, **confira a polaridade com o multímetro** e só então ligue.
 4. **Desligue na hora** se a fonte ficar presa no limite de corrente por mais de 1 s, se houver cheiro ou fumaça, ou se uma leitura sair da faixa. Não aumente o limite para ver se passa, salvo a única tentativa descrita na etapa 4. Ache a causa antes de ligar de novo.
 5. Anote cada leitura na tabela do fim.
@@ -44,13 +44,14 @@ Ponto de medição com dois algarismos: veja a tabela em [circuito.md](circuito.
 
 ## Etapa 1: placa sem energia
 
-Antes de começar, estão soldados: bornes, pinos J3 e as argolas TP109, TP209 e TP309. **Os conversores U101, U201 e U301 ainda não.** O módulo Bluetooth U6, se não veio montado, entra depois da etapa 2.
+Antes de começar, estão soldados: bornes, os pinos de J3 e J5, os pinos de medir e os de TP109, TP209 e TP309. **Os conversores U101, U201 e U301 ainda não.** O módulo Bluetooth U6, se não veio montado, entra depois da etapa 2.
 
 Cole os quatro pés nos círculos PE do verso antes de apertar qualquer borne. Apoie a placa só em superfície isolante, **nunca em metal nem em manta condutiva**: os pinos saem por baixo e juntariam as ilhas. Nos furos H1 a H4, só plástico.
 
 **Com os olhos, de preferência com lupa:**
 
-- Pino 1 de U5 no lugar certo. É a peça que o visualizador da JLCPCB não mostrou.
+- Pino 1 de U5 no lugar certo. O visualizador da JLCPCB não tem o desenho dele.
+- Y1, o cristal, com o lado comprido paralelo ao lado de U5 que fica junto dele. Meia volta não faz mal; com um quarto de volta, ele não funciona.
 - Ponto do pino 1 nos 18 optoacopladores LTV-817S. Eles encaixam também ao contrário.
 - Lado do + em C1, C103, C203 e C303; catodo de D1 e D2.
 - Nenhuma ponte de solda, peça solta ou sobra de fio. Faixas de isolação limpas.
@@ -71,11 +72,13 @@ Cole os quatro pés nos círculos PE do verso antes de apertar qualquer borne. A
 
 As duas últimas linhas só acham um contato indevido. **Não são ensaio de isolação.**
 
+**Só se você soldou um pino mais tarde:** com tudo desligado, nada em J2, J3, J5 nem nas saídas, e sem os fios provisórios da etapa 4, repita as conferências acima. Com os conversores já soldados, em TP3 vale mais de 100 ohm, como na etapa 4. Se todas passarem, ligue a fonte em 12,0 V, com limite de 200 mA [P], e confira TP3 e o pino 2 de J2: menos de 0,3 V nos dois. Uma ponte de solda em J7 poderia anular a parada.
+
 ## Etapa 2: só o controle
 
 Sem conversores, sem nada em J2, sem gravador. Fonte em J1: **12,0 V, limite de 100 mA [P]**.
 
-| Medir, com o preto no GND de J3 | Esperado |
+| Medir, com o preto em J9 ou J10 (GND) | Esperado |
 |---|---|
 | Corrente da fonte | perto de 10 mA; pare acima de 40 mA [P] |
 | TP1 | de 11,4 a 11,9 V |
@@ -103,9 +106,9 @@ Desligue, tire o botão de J2 e, se for o caso, solde o módulo U6. Repita a eta
 
 Prova a ilha sem conversor e sem controle. **Nada em J1 nem em J2.** Uma ilha por vez.
 
-1. Com tudo desligado, solde um fio fino em TPx01. Ele é o +. O − é a argola GND ILHA da mesma ilha.
+1. Com tudo desligado, prenda um fio com garra isolada no pino 24V (Jx05), ou solde um fio fino em TPx01, que é o mesmo ponto. Ele é o +. O − é o pino GND ILHA da mesma ilha.
 2. Ajuste **24,0 V, limite de 60 mA [P]**. Confira a polaridade: invertida, ela estraga a ilha.
-3. Ligue e meça, com o preto na argola da ilha:
+3. Ligue e meça, com o preto no pino GND ILHA:
 
 | Medir | Esperado |
 |---|---|
@@ -171,17 +174,17 @@ Nada nas saídas e nada em J2. Fonte em J1: **12,0 V, limite de 200 mA [P]**.
 
 1. Com a fonte desligada, ligue o gravador em J3: DIO, CLK, RST e GND. O pino 3V3 é só para o gravador medir a tensão. Se o seu gravador **fornece** 3,3 V nesse pino, não o ligue.
 2. Ligue a fonte e confira TP4: de 3,2 a 3,4 V. Grave primeiro a chave e depois o programa, como em [firmware/t2](../../firmware/t2/README.md#gravar-nunca-feito).
-3. Desligue a fonte e **tire o gravador**. Ele liga o terra do controle ao computador.
+3. Desligue a fonte e **tire o gravador**. Ele liga o terra do controle ao computador. O mesmo vale para um cabo em J5 (PC). Nas etapas deste roteiro, nada em J5.
 4. Ligue a fonte e confira:
 
 | Medir | Esperado |
 |---|---|
 | Corrente da fonte | menos de 100 mA [P]; o consumo do módulo está A DEFINIR |
-| Luz BLUETOOTH | um toque curto a cada 2 s |
+| Luz do Bluetooth (BT na placa, BLUETOOTH na caixa) | um toque curto a cada 2 s |
 | TP3 | menos de 0,3 V |
 | TP5 | 3,2 a 3,4 V, sem cair |
 
-- Luz com **dois toques por segundo**: TP3 está, ou esteve, acima de 0,3 V. Meça TP3 com a fonte ainda ligada. Depois desligue, espere 15 s e procure o fio da etapa 4 ou uma ponte de solda em TP3. Não continue.
+- Luz com **dois toques por segundo**: a placa está em falha. Aqui há duas causas prováveis. Uma é o cristal Y1, que não partiu ou parou: o aplicativo mostra isso, se conseguir conectar. Confira a solda de Y1, C37 e C38. A outra é TP3, que está, ou esteve, acima de 0,3 V. Meça TP3 com a fonte ainda ligada. Depois desligue, espere 15 s e procure o fio da etapa 4 ou uma ponte de solda em TP3. Não continue.
 - TP5 que cai por 1 s e volta, sem parar: o módulo Bluetooth não respondeu. O programa que vem de fábrica no PB-03F ainda não foi confirmado. Sem ele não há como comandar a placa: pare aqui.
 
 ## Etapa 6: teste de partida
@@ -238,7 +241,7 @@ Aos 5 min a sessão termina sozinha e os pulsos somem. Se isso acontecer no meio
 O programa esquece o teste de partida quando a placa é desligada, e o teste exige as saídas vazias. Por isso o resistor entra **depois** do teste, com a parada apertada:
 
 1. Com os 12 V desligados, prenda dois fios curtos em A e B do canal 1, ligados a um conector de alavanca vazio. Os fios não podem se tocar.
-2. Ainda desligado, prenda as pontas: a diferencial nos dois fios, ou duas pontas comuns do osciloscópio **a bateria**, uma em A e outra em B, com as duas garras na argola GND ILHA 1. Leia a primeira menos a segunda. **Garra nunca em A nem em B**, e nada ligado nas outras ilhas.
+2. Ainda desligado, prenda as pontas: a diferencial nos dois fios, ou duas pontas comuns do osciloscópio **a bateria**, uma em A e outra em B, com as duas garras no pino GND ILHA 1. Leia a primeira menos a segunda. **Garra nunca em A nem em B**, e nada ligado nas outras ilhas.
 3. Ligue os 12 V e faça o teste de partida com o conector vazio.
 4. **Aperte a parada e deixe apertada.** Confira: as três luzes ARMADO apagadas e TP3 com menos de 0,3 V. Espere 15 s e encaixe o resistor no conector.
 5. Solte a parada, arme e inicie. Suba a corrente aos poucos e meça:
@@ -254,9 +257,9 @@ Corrente real = tensão dividida por 470. A conta entre pedido e corrente nunca 
 Confira também na tela do osciloscópio:
 
 - duas fases por pulso, uma positiva e uma negativa, com a mesma altura;
-- cada fase com 179 a 217 µs (calculado: erro dos optoacopladores mais até 5% do relógio interno), e as duas quase iguais;
-- de 72 a 99 µs entre as fases, pelos mesmos erros;
-- 50 ms de um pulso ao seguinte, com até 5% de erro do relógio interno.
+- cada fase com 188 a 207 µs (calculado: erro dos optoacopladores; o cristal quase não erra), e as duas quase iguais;
+- de 75 a 95 µs entre as fases, pelo mesmo erro;
+- 50 ms de um pulso ao seguinte. Com diferença de mais de 1% [P], o relógio não é o do cristal: pare.
 
 **Prove as paradas com pulso na tela, uma de cada vez, a 10 mA:**
 

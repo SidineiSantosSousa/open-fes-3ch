@@ -26,7 +26,7 @@ static struct {
     uint32_t fim_anterior;
     /* rádio */
     bool r_lig, r_pronto, r_con; uint32_t r_us; char para_mcu[8192]; unsigned pm, pt; char linha[256]; unsigned ln; bool eco;
-    bool em_teste; uint32_t meios, leituras;
+    bool em_teste; uint32_t meios, leituras; cristal_t cristal;      /* o desta partida; não muda até a próxima */
 } S;
 
 void sim_infracao(const char *f, ...)
@@ -203,6 +203,8 @@ void placa_le(leitura_t *l)
     l->parear = M.botao_parear;
 }
 void placa_luz_bt(bool a) { M.luz = a; }
+cristal_t placa_cristal(void) { return S.cristal; }
+void placa_cristal_reconhece(void) { if (M.cristal == CRISTAL_PAROU) M.cristal = CRISTAL_BOM; }      /* vale na próxima partida */
 
 /* ---- memória ---- */
 static jmp_buf fora;
@@ -272,9 +274,15 @@ void sim_celular_escreve(const char *t, size_t n) { if (S.r_con) ao_mcu(t, n); }
 void sim_reinicia(void)
 {
     memset(&S, 0, sizeof S);
-    M.us = 0; M.sem_energia = false; M.ilhas = false; memset(M.liga, 0, sizeof M.liga);
+    M.us = 0; M.sem_energia = false; M.ilhas = false; memset(M.liga, 0, sizeof M.liga); S.cristal = M.cristal;
     if (setjmp(fora) == 0) { pode_sair = true; fes_inicia(); }
     pode_sair = false;
+}
+void sim_cristal_para(cristal_t depois)
+{
+    placa_pulso_corta(); placa_armar(false);
+    passa(100000);
+    M.cristal = depois; sim_reinicia();
 }
 void sim_guarda_com_falta(int16_t desvio, int operacoes)
 {

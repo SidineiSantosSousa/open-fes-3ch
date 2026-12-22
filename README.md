@@ -177,7 +177,7 @@ São defesas, não garantia. A montagem só fica provada com a conferência e os
 |---|---|---|
 | Ligar no borne errado | Função de cada borne escrita na placa; canal com número e símbolo na tampa | Os cinco bornes são iguais: **nada impede a troca** |
 | Inverter os 12 V | Diodo na entrada | Conferir + e − antes de ligar |
-| Peça girada na montagem da JLCPCB | Giros conferidos no visualizador deles, menos o de U5 | Conferir o pino 1 de U5 na confirmação do pedido |
+| Peça girada na montagem da JLCPCB | Giros conferidos no visualizador deles em 19/12/2026, menos o de U5 e os das peças que entraram ou mudaram em 21 e 22/12/2026 | Conferir o pino 1 de U5 e o giro de Y1 na confirmação do pedido |
 | Conversor de outra marca | Código exato na lista: C7468875 | Não aceitar troca: há um de mesmo nome com pinos invertidos |
 | Parafuso de metal na barreira | Aviso na placa; a caixa usa pinos de plástico | Nunca trocar os pinos por parafusos |
 | Canal ou botão com defeito | Teste de partida, que o programa exige antes de armar e que inclui apertar a parada | Fazer o teste com as saídas vazias. Ele não percebe tudo: veja [Dentro de cada ilha](#dentro-de-cada-ilha) |
@@ -188,10 +188,10 @@ São defesas, não garantia. A montagem só fica provada com a conferência e os
 2. **Projeto anterior.** Placa com três ilhas e um processador em cada. O projeto ficou completo, mas custaria cerca de US$ 103 por placa.
 3. **Estudo de topologias.** Seis opções comparadas em custo, isolação e falhas. A T2 saiu desse estudo.
 4. **Simulação.** Ilha e controle simulados em uso normal e com peças em falha. Os defeitos achados mudaram o circuito: por exemplo, dois resistores de 100 ohm por canal entraram para conter a ponta de tensão ao abrir a carga no meio do pulso.
-5. **Esquema e placa, no KiCad 10.** Quatro camadas, peças só na frente. Regras elétricas sem avisos e regras da placa sem problemas. As 292 redes conferem com uma lista de ligações escrita à parte.
-6. **Programa do STM32.** Testado no computador com placa e celular simulados: 18 de 18 grupos passam. Também rodou num STM32 emulado.
+5. **Esquema e placa, no KiCad 10.** Quatro camadas, peças só na frente. Regras elétricas sem avisos e regras da placa sem problemas. As 300 redes conferem com uma lista de ligações escrita à parte.
+6. **Programa do STM32.** Testado no computador com placa e celular simulados: 36 de 36 grupos passam (19 do programa e 17 do programa de bancada). Também rodou num STM32 emulado.
 7. **Aplicativo Android.** Escrito e testado no emulador do Android e num Redmi Note 14 5G, contra o programa da placa rodando no computador. Nunca conversou por Bluetooth com a placa.
-8. **Fabricação.** Arquivos lidos pelo site da JLCPCB, com 52 tipos de peça encontrados e os giros conferidos no visualizador, menos o de U5.
+8. **Fabricação.** Arquivos lidos pelo site da JLCPCB, com 52 tipos de peça encontrados e os giros conferidos no visualizador, menos o de U5. Em 21/12/2026 entrou o cristal de 16 MHz do STM32, e a lista passou a 53 tipos. Em 22/12/2026 entraram pinos para medir, uma barra para a serial do PC e quatro resistores de valores que já estavam na lista. Os arquivos novos ainda não foram lidos pelo site.
 9. **Próximo passo.** Montar, medir um canal com carga artificial e só depois os outros.
 
 | Simulação da ilha | Resultado |
@@ -220,7 +220,7 @@ As 432 combinações e as falhas simples são de antes da última mudança do ci
 1. Envie `gerber.zip`: 4 camadas, 1,6 mm, 100 x 100 mm, cobre de 1 oz fora e 0,5 oz dentro. Há três rasgos e um recorte na borda, com corte fresado.
 2. Escolha a montagem só na frente (Top Side) e envie `BOM.xlsx` e `CPL.xlsx`.
 3. O serviço Economic não monta o módulo Bluetooth U6. Nesse caso, siga sem ele e solde à mão. O serviço Standard monta, custa mais e acrescenta trilhos de 5 mm em dois lados.
-4. Peça a confirmação de posicionamento (Confirm Parts Placement) e confira o pino 1 de U5: o visualizador do site não tem o desenho dele. Os outros giros foram vistos ali em 19/12/2026 e bateram com o projeto.
+4. Peça a confirmação de posicionamento (Confirm Parts Placement) e confira o pino 1 de U5: o visualizador do site não tem o desenho dele. Os outros giros foram vistos ali em 19/12/2026 e bateram com o projeto, menos os das peças que entraram ou mudaram de lugar em 21 e 22/12/2026, ainda não vistas: Y1, C37, C38, C23, C26, C27, C30 e R42 a R46. Confira Y1 com atenção: girado de um quarto de volta, o cristal não funciona.
 
 Não troque estas peças por parecidas, porque os pinos 1 e 2 podem vir invertidos:
 
@@ -229,11 +229,12 @@ Não troque estas peças por parecidas, porque os pinos 1 e 2 podem vir invertid
 
 ### Peças soldadas à mão, na LCSC
 
-As quantidades de `lcsc/BOM.xlsx` são para **2 placas montadas**. A coluna "Por placa" serve para outras quantidades. O módulo Bluetooth tem 1 de reserva, e o pedido mínimo da barra de pinos é de 20 unidades.
+As quantidades de `lcsc/BOM.xlsx` são para **2 placas montadas**. A coluna "Por placa" serve para outras quantidades. O módulo Bluetooth tem 1 de reserva, e o pedido mínimo da barra de 5 pinos é de 20 unidades. Os pinos soltos e a barra de 4 pinos entraram em 22/12/2026: o pedido mínimo e o estoque deles ainda não foram conferidos.
 
 - Bornes: entrada do fio para fora da placa.
 - Conversores: pino 1 na ilha quadrada. **Solde por último**, um de cada vez, na etapa 4 da [primeira energização](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/primeira-energizacao.md).
 - Módulo U6: antena para fora, sobre o recorte da borda.
+- Pinos soltos (J6 a J11 e, em cada ilha, 24V, 8V e GND ILHA) e barra J5 do PC: só servem para medir e para o computador. A placa funciona sem eles. O que é cada um está em [circuito.md](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/circuito.md#pinos-para-a-ponta-de-prova).
 
 Faltam nessa lista, por placa, porque não têm código da LCSC no projeto:
 
@@ -241,7 +242,6 @@ Faltam nessa lista, por placa, porque não têm código da LCSC no projeto:
 - 1 [botão de parada](mecanica/caixa-t2/README.md#botão-de-parada) Metaltex P20AKR-R-1B, com o bloco de contato trocado pelo M20-1B/D, ligado em J2. Sem ele, as ilhas não ligam.
 - 4 pinos de plástico de 3 mm para os furos H1 a H4. **Nunca use metal**: os furos ficam nas faixas de isolação.
 - 4 pés de silicone adesivos, com até 6 mm de diâmetro e 5 mm ou mais de altura, nos círculos PE do verso.
-- 3 argolas de fio rígido em TP109, TP209 e TP309, para a garra de terra do osciloscópio.
 
 Preços e estoques mudam: confira antes de comprar.
 
@@ -285,7 +285,8 @@ Os programas do aplicativo são registros de estudos publicados, **não recomend
 
 - **Carga de teste:** todo capacitor precisa de 220 ohm ou mais em série.
 - **Não ligue nem desligue a carga com pulso ativo.** Ao ligar, a simulação chega a 72 mA mesmo com pedido baixo.
-- **Osciloscópio:** meça uma ilha por vez, com ponta diferencial ou osciloscópio a bateria. Nunca ligue as garras de terra em duas ilhas, nem numa ilha e no controle: num osciloscópio comum elas são ligadas entre si e à tomada. Na ilha, a garra vai só no GND da ilha, nunca num fio da saída.
+- **Osciloscópio:** meça uma ilha por vez, com ponta diferencial ou osciloscópio a bateria. Nunca ligue as garras de terra em duas ilhas, nem numa ilha e no controle: num osciloscópio comum elas são ligadas entre si e à tomada. Na ilha, a garra vai só no GND da ilha, nunca num fio da saída. Antes disso, tire os cabos de J3 e J5: eles ligam o controle ao computador, e um osciloscópio USB no mesmo computador juntaria os dois terras.
+- **Computador:** o gravador (J3) e o adaptador serial (J5) ligam o terra do controle ao computador. Use só na bancada, com adaptador de 3,3 V, e tire o cabo depois. O programa de hoje ainda não usa a porta J5.
 - **Parada:** um toque curto, de menos de 100 ms, pode religar as ilhas sozinho. Quem evita isso é o programa.
 - **Sobrecarga parcial:** um defeito que puxe de 1,1 a 1,4 A dos 5 V das ilhas aquece R33 e R34 sem prazo. Só o programa desliga.
 - **Tensão dos conversores:** com os três canais em pulso, meça TP3. Abaixo de 4,5 V, não siga.

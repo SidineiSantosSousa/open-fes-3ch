@@ -8,7 +8,7 @@
 	(property "Reference" "REF**"
 		(at 0 -4.5 0)
 		(layer "F.SilkS")
-		(uuid "ab1a99df-70b1-48e3-b9f5-3076b1ab8484")
+		(uuid "b0118c83-26c4-4a9e-8a55-b9345e37396a")
 		(effects
 			(font
 				(size 1 1)
@@ -19,7 +19,7 @@
 	(property "Value" "SOT-223-3_TabPin2"
 		(at 0 4.5 0)
 		(layer "F.Fab")
-		(uuid "d33cdb90-4f53-4d3b-b73c-c3e202e2d91c")
+		(uuid "10ec2ded-d861-4589-83a8-0915eacc836f")
 		(effects
 			(font
 				(size 1 1)
@@ -32,7 +32,7 @@
 		(unlocked yes)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "aab24f5f-f62f-4f25-9ab1-5f4fb236b954")
+		(uuid "bda519d0-dc69-47f1-9705-c7103284dbd8")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -45,7 +45,7 @@
 		(unlocked yes)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "204a52ea-d979-4ac0-bf42-2e4d1fab9c65")
+		(uuid "69d51939-ec2b-4b57-9778-2e50a9ce8849")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -63,7 +63,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "efaa9b12-7314-48ac-aaa8-a3e6d4cab308")
+		(uuid "610e7750-b139-4dd9-86d6-b7e66b585fd8")
 	)
 	(fp_line
 		(start -1.85 3.41)
@@ -73,7 +73,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "73dfc87b-0762-4f90-91a4-465d0ae6eb57")
+		(uuid "2b2595d4-b20c-4643-bb80-83c529e43152")
 	)
 	(fp_line
 		(start 1.91 -3.41)
@@ -83,7 +83,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "f15b954f-c8a6-4b49-a574-ca7a0faa2051")
+		(uuid "9ef5ecfb-5dad-43e1-94db-d1f0a6b079a7")
 	)
 	(fp_line
 		(start 1.91 3.41)
@@ -93,7 +93,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "082864aa-fb2f-4e00-bdf7-2b6ae47edd78")
+		(uuid "3cbefa45-1c2c-45cc-b602-8bfc0f0ea7a7")
 	)
 	(fp_poly
 		(pts
@@ -105,7 +105,7 @@
 		)
 		(fill yes)
 		(layer "F.SilkS")
-		(uuid "8f173833-a2b5-4a8a-8cab-6af26a92c595")
+		(uuid "ab3829c2-b912-4d91-9469-37b775ae012a")
 	)
 	(fp_rect
 		(start -4.27 -3.47)
@@ -116,7 +116,7 @@
 		)
 		(fill no)
 		(layer "F.CrtYd")
-		(uuid "a1c83a46-c750-42b1-a914-c076197e384f")
+		(uuid "016c8829-16b6-4fe2-9eab-5c54b92db2a5")
 	)
 	(fp_line
 		(start -1.85 -2.35)
@@ -126,7 +126,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "2db809fb-cbf3-4caa-bf0d-9548e56725da")
+		(uuid "11194011-a89c-4052-b6a3-64ad3232e3d5")
 	)
 	(fp_line
 		(start -1.85 -2.35)
@@ -136,7 +136,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "1612ad47-caea-427f-aa6a-07aab561644e")
+		(uuid "baa55532-3d01-4705-b147-eac28e7c0dba")
 	)
 	(fp_line
 		(start -1.85 3.35)
@@ -146,7 +146,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "bcac92d5-f5dd-41ce-bc99-4a5da71b37a8")
+		(uuid "a759312e-ede9-41a5-a4a3-d59ccdb1db6d")
 	)
 	(fp_line
 		(start -0.85 -3.35)
@@ -156,7 +156,7 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "8b791d0d-38c1-4495-a415-e20fcadb5ffc")
+		(uuid "628c8470-280b-48ea-8429-7bfbb2da4b1d")
 	)
 	(fp_line
 		(start 1.85 -3.35)
@@ -166,12 +166,12 @@
 			(type solid)
 		)
 		(layer "F.Fab")
-		(uuid "b0c82db7-da77-476a-b69b-c837196f72d4")
+		(uuid "8fe03879-043a-4d98-b8f7-bd67194017d3")
 	)
 	(fp_text user "${REFERENCE}"
 		(at 0 0 90)
 		(layer "F.Fab")
-		(uuid "ee747d24-5807-4eb6-ba24-c72693b543e0")
+		(uuid "feac07e3-c409-4615-b174-a1e3961cfb72")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -184,28 +184,28 @@
 		(size 2 1.5)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-		(uuid "989f06bd-d437-411d-ab45-c951b30e0498")
+		(uuid "eac6261a-dc75-4102-a4b3-b300272cf407")
 	)
 	(pad "2" smd roundrect
 		(at -3.15 0)
 		(size 2 1.5)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-		(uuid "d069807f-2334-4ceb-8bc4-74eb970867dd")
+		(uuid "7ef19f7d-e060-4295-b1cb-42aff241d0bd")
 	)
 	(pad "2" smd roundrect
 		(at 3.15 0)
 		(size 2 3.8)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-		(uuid "1f5976aa-a493-4acc-bbb1-488555ea5648")
+		(uuid "d4f682bd-e922-4482-b342-87ec4e4d6353")
 	)
 	(pad "3" smd roundrect
 		(at -3.15 2.3)
 		(size 2 1.5)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-		(uuid "d17f06f5-109c-4075-b780-962f60203430")
+		(uuid "80ed2f25-5a7e-4727-aa2e-054e7b7daeec")
 	)
 	(embedded_fonts no)
 	(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-223.step"

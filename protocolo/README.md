@@ -68,7 +68,7 @@ Isso impede que alguém no meio do caminho guarde mensagens boas e as entregue d
 | 7 | INICIAR | nenhum | armado. Todas as correntes começam em zero |
 | 8 | CORRENTE | canal (0 a 2) e corrente em centésimos de mA (2 bytes) | em sessão. Sobe no máximo 2 mA por ordem; descer é livre e imediato. Na rampa final só desce. Abaixo de 1 mA a ordem é aceita, mas não sai pulso |
 | 9 | PARAR | nenhum | sempre |
-| 10 | RECONHECER | nenhum | em falha |
+| 10 | RECONHECER | nenhum | em falha. Se o cristal do relógio não partiu (motivo 29), responde 4 até o aparelho ser desligado |
 | 11 | CALIBRAR | correção da diferença PAR menos SAI, em mV, com sinal (2 bytes), de -150 a 150 | parado |
 
 ### Dados de PROGRAMA
@@ -139,3 +139,4 @@ O aparelho informa a corrente **pedida**, não a medida: a placa T2 não mede a 
 - Motivos 28, 41, 42 e 43: mandar apertar a parada física e tirar os 12 V, porque desarmar pode não desligar.
 - Motivo 7: o aparelho não distingue quem não apertou a parada de um botão que não abre. Dizer primeiro: se a pessoa apertou e soltou, tirar os 12 V e não usar o aparelho. Só depois: se não deu tempo, refazer o teste.
 - Motivo 44: mandar tirar os 12 V e não usar o aparelho, porque o botão de parada não está funcionando.
+- Motivo 29: o cristal do relógio parou ou não partiu. Se RECONHECER responder 4, o aparelho está sem o cristal e recusa armar e testar: mandar desligar e ligar. Se repetir, mandar não usar o aparelho.

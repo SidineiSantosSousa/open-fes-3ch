@@ -20,6 +20,7 @@ _Static_assert(sizeof(tim_t) == 0x48 && sizeof(adc_t) == 0x44 && sizeof(usart_t)
 
 #define TIM3    ((tim_t *)0x40000400u)
 #define IWDG    ((iwdg_t *)0x40003000u)
+#define SYSCFG_EXTICR4 (*(reg_t *)0x40010014u)     /* de que porta vêm as linhas 12 a 15 do EXTI */
 #define EXTI    ((exti_t *)0x40010400u)
 #define ADC     ((adc_t *)0x40012400u)
 #define ADC_CCR (*(reg_t *)0x40012708u)

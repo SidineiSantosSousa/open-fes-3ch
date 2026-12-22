@@ -37,6 +37,7 @@ struct Onda { T t; uint8_t s; Nivel n; };
 struct Mundo : Processador<Mundo>, Perifericos<Mundo> {
     T t = 0, t_reset = 0;
     bool falhou = false; int lento = 1;
+    T nmi_em = 0;                                                          // último NMI atendido
     uint32_t rx_perdidos = 0, gravacoes = 0, apagadas = 0, pagina_apagada = 0, adens_cedo = 0, reinicios = 0, falhas_cpu = 0;
     uint16_t vref_cal = 1526;
     std::map<std::string, uint32_t> sim;                                   // símbolos do ELF
@@ -82,6 +83,7 @@ struct Mundo : Processador<Mundo>, Perifericos<Mundo> {
     {
         while (t < ate) {
             if (sujo || t >= prox) eventos(t);
+            if (!div_cpu) { t = std::max(t, std::min(prox, ate)); if (prox > ate) return; continue; }      // sem relógio nada anda
             if (dorme) {
                 if (acorda()) { dorme = false; if (medindo) med.dormindo += t - dorme_desde; }
                 else { t = std::max(t, std::min(prox, ate)); if (prox > ate) return; continue; }
@@ -122,15 +124,15 @@ struct Mundo : Processador<Mundo>, Perifericos<Mundo> {
     uint32_t idr(int porta)
     {
         uint32_t x = 0xFFFF;
-        if (porta == 0) for (int c = 0; c < 3; c++) { if (eco[c]) x &= ~(1u << c); if (sat_vista(c)) x &= ~(8u << c); }
-        if (porta == 1) { static const int p[3] = { 10, 11, 14 }; for (int c = 0; c < 3; c++) if (ilha[c].saude && !(c == 0 && t < apaga_saude)) x &= ~(1u << p[c]); if (botao) x &= ~4u; }
+        if (porta == 0) for (int c = 0; c < 3; c++) { if (eco[c] && c < 2) x &= ~(1u << c); if (sat_vista(c)) x &= ~(8u << c); }
+        if (porta == 1) { static const int p[3] = { 10, 11, 14 }; for (int c = 0; c < 3; c++) if (ilha[c].saude && !(c == 0 && t < apaga_saude)) x &= ~(1u << p[c]); if (botao) x &= ~4u; if (eco[2]) x &= ~(1u << 15); }
         for (int s = 0; s < SINAIS; s++) if (FIO[s].porta == porta && nivel[s] == BAIXO) x &= ~(1u << FIO[s].pino);
         return x;
     }
 
     // ---- placa: chave de 5 V e três ilhas ----
     bool parada = false, botao = false; double par_v = 5.1, queda = 0.45, vin = 12.0, vdda = 3.3; double no_par = 0, no_sai = 0, v5 = 0, bomba = 0; bool q2 = false;
-    Ilha ilha[3]; bool eco[3] = {}; double carga_ohm[3] = { 0, 0, 0 }; T t_fis = 0, prox_fis = 0; T sat_desde[3] = {}, sat_ate[3] = {}; uint32_t ruido = 1;
+    Ilha ilha[3]; bool eco[3] = {}, eco_preso[3] = {}; double carga_ohm[3] = { 0, 0, 0 }; T t_fis = 0, prox_fis = 0; T sat_desde[3] = {}, sat_ate[3] = {}; uint32_t ruido = 1;
     bool aceso(int s) const { return nivel[s] == BAIXO; }
     bool sat_vista(int c) const { const T atraso = 30 * US; return ilha[c].satura ? t > sat_desde[c] + atraso : t < sat_ate[c] + atraso && sat_ate[c]; }
     bool corte_morto[2] = {};                                              // corte do capacitor que não age: POL aceso, POL apagado
@@ -160,7 +162,7 @@ struct Mundo : Processador<Mundo>, Perifericos<Mundo> {
             satura(c, passa && pede > 4 && max < pede * 0.98, q);
             bool s = i.pronta && !i.trava; if (s != i.saude) { i.saude = s; if (s) saude_em[c] = q; }
         }
-        bool sv = v5 > 3.9; for (int c = 0; c < 3; c++) { bool e = sv && aceso(CORR1 + c); if (e != eco[c]) { eco[c] = e; borda(c, !e); } }
+        bool sv = v5 > 3.9; for (int c = 0; c < 3; c++) { bool e = eco_preso[c] || sv && aceso(CORR1 + c); if (e != eco[c]) { eco[c] = e; c < 2 ? borda(0, c, !e) : borda(1, 15, !e); } }
     }
     T saude_em[3] = {}, apaga_saude = 0; uint32_t travas = 0; int motivo_trava = 0; bool ignora_ilha = false;
     void satura(int c, bool s, T q) { if (s && !ilha[c].satura) sat_desde[c] = q; if (!s && ilha[c].satura) sat_ate[c] = q; ilha[c].satura = s; }

@@ -213,11 +213,23 @@ static void t_partida(void)                           /* capacitor carregado de 
     ensaio(0); M.vc[0] = -3.0; r = roda(); OK(r.codigo == 0 && r.a == 7, "começou carregado ao contrário: %d, %d", r.codigo, r.a);
     ensaio(0); ate(1, 450); sim_reinicia(); sim_anda(60000); OK(le().codigo == -2 && !M.ilhas, "voltou sozinho"); r = roda(); OK(r.codigo == 0 && r.a == 7 && r.b == 7, "depois da queda: %d", r.codigo);
 }
+static void t_cristal(void)                           /* sem o cristal, 12 piscadas e nada começa; se ele voltou, um clique reconhece */
+{
+    for (int quando = 0; quando < 3; quando++) for (int volta = 0; volta < 2; volta++) {
+        ensaio(0); if (quando) ate((uint32_t)quando, 300); sim_cristal_para(volta ? CRISTAL_PAROU : CRISTAL_FALTA);
+        uint32_t a = M.armadas, p = M.pulsos[0]; lido_t r = le(); OK(r.codigo == 12, "não avisou: %d", r.codigo);
+        aperta(3100); sim_anda(60000); r = le(); OK(r.codigo == 12, "segurar 3 s: %d", r.codigo);
+        aperta(100); r = le(); OK(volta ? r.codigo == -2 : r.codigo == 12, "clique: %d", r.codigo);
+        if (!volta) { aperta(3100); sim_anda(60000); r = le(); OK(r.codigo == 12, "segurar depois do clique: %d", r.codigo); }
+        OK(M.armadas == a && M.pulsos[0] == p, "começou sem o cristal"); limpo();
+        if (volta) { r = roda(); OK(r.codigo == 0 && r.a == 7 && r.b == 7, "depois de reconhecer: %d", r.codigo); sim_reinicia(); r = le(); OK(r.codigo == -2, "outro reinício repetiu o aviso: %d", r.codigo); }
+    }
+}
 
 int main(int argc, char **argv)
 {
     static const struct { const char *n; void (*f)(void); } T[] = { { "boa", t_boa }, { "tolerancia", t_tolerancia }, { "corte_morto", t_corte_morto }, { "capacitor", t_capacitor }, { "carga", t_carga },
-        { "alimentacao", t_alimentacao }, { "luz_parada", t_luz_parada }, { "parada0", t_parada0 }, { "parada1", t_parada1 }, { "parada2", t_parada2 }, { "botao", t_botao }, { "avisos", t_avisos }, { "atraso1", t_atraso1 }, { "atraso2", t_atraso2 }, { "virada", t_virada }, { "partida", t_partida } };
+        { "alimentacao", t_alimentacao }, { "luz_parada", t_luz_parada }, { "parada0", t_parada0 }, { "parada1", t_parada1 }, { "parada2", t_parada2 }, { "botao", t_botao }, { "avisos", t_avisos }, { "atraso1", t_atraso1 }, { "atraso2", t_atraso2 }, { "virada", t_virada }, { "partida", t_partida }, { "cristal", t_cristal } };
     bool achou = false;
     for (unsigned i = 0; i < sizeof T / sizeof *T; i++) if (argc < 2 || !strcmp(argv[1], T[i].n)) { atual = T[i].n; T[i].f(); achou = true; }
     printf("%d conferências, %d falhas\n", feitos, falhas);

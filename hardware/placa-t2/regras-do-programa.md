@@ -10,7 +10,22 @@ Origem dos números: simulação e cálculo de 19/12/2026. **Nada foi medido.** 
 - LIGA, POL e CORR (nove pinos): sempre **dreno aberto, sem resistor interno**. Zero acende o LED do opto. Se o pino for posto em 3,3 V, o LED não apaga por inteiro.
 - Escrever "apagado" no pino antes de configurá-lo como saída.
 - BATE sai do laço principal do programa, nunca de um timer sozinho: um timer continuaria oscilando com o programa travado. Usar de 500 Hz a 1 kHz.
-- PAREAR é lido por varredura. Ele divide a linha de interrupção 2 com ECO_3.
+- PAREAR é lido por varredura.
+- ECO_1, ECO_2 e ECO_3 usam as linhas de interrupção 0, 1 e 15. A linha 15 é de PB15: escolher a porta B em SYSCFG_EXTICR4 antes de ligar a linha. Sem isso as bordas de ECO_3 não aparecem e o teste de partida falha no canal 3.
+- Porta do PC (PA2 e PA15, USART2): o programa de hoje a deixa parada, com PA2 em nível alto e PA15 com o resistor interno para 3,3 V. **Nenhuma ordem pode entrar por ela** sem uma decisão de projeto e uma revisão próprias.
+- Luz do Bluetooth (PC13): dreno aberto com o resistor interno ligado, para o pino J11 ir de 0 a 3,3 V.
+
+## Cristal
+
+O STM32 trabalha a 48 MHz com o cristal de 16 MHz (PF0 e PF1). Sem ele o tempo dos pulsos e a serial dependeriam do relógio interno, que erra ±5% (típico).
+
+1. Ao ligar, esperar o cristal por no máximo **100 ms**.
+2. Se ele não partir: seguir com o relógio interno só para o celular conectar e ver o motivo 29. **Recusar o teste de partida, armar e reconhecer a falha** até a placa ser desligada. Não há como ignorar isso.
+3. Ligar a vigia do relógio (CSS) antes de passar para o cristal, e o freio do TIM1 antes de entregar a ele os pinos LIGA. Se o cristal parar, o próprio chip apaga LIGA nos três canais, sem esperar o programa. O programa então baixa ARMAR, para BATE, guarda o motivo e deixa o cão de guarda reiniciar.
+4. Depois desse reinício: tudo desarmado, em falha com o motivo 29. A pessoa reconhece e refaz o teste de partida. Depois de reconhecido, outro reinício com o cristal bom não repete o motivo 29.
+5. Se o cristal parar e, depois do reinício, parar de novo antes que a pessoa reconheça a falha, a partida seguinte nem tenta usá-lo e vale a regra 2. Sem isso o STM32 reiniciaria sem parar e o celular nunca veria o motivo.
+
+O limite de 100 ms, a recusa e a regra 5 são **decisões de projeto**, não exigências da folha. A folha do STM32 (DS9773) dá 2 ms típicos de partida, medidos com 8 MHz, e nenhum máximo. O tempo que o CSS leva para perceber a parada **não está confirmado**: não aparece no DS9773 nem no RM0360. Nesse tempo LIGA fica como estava, e quem limita a fase é o corte do circuito. A partida e a parada do cristal só foram emuladas. O ensaio na bancada está **A DEFINIR**.
 
 ## Armar e desarmar
 

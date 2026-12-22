@@ -77,6 +77,7 @@ object Motivo {
             26 -> "Falha: $c não confirmou a corrente pedida."
             27 -> "Os pulsos saíram incompletos."
             28 -> "Os canais continuaram com energia depois de desligados."
+            29 -> "O cristal do relógio do aparelho parou ou não partiu."
             41 -> "Teste, passo 1: os canais já estavam com energia."
             42 -> "Teste, passo 2: a chave de energia ligou sem ordem."
             BATE -> "Teste, passo 3: a proteção contra travamento não agiu."
@@ -103,6 +104,8 @@ object Motivo {
         n == SEM_PARADA_NO_TESTE -> "Se você apertou e soltou, tire os 12 V e não use o aparelho: o botão pode não estar funcionando. Se não deu tempo, refaça o teste."
         n == 48 -> "Tire tudo o que estiver ligado nas saídas e refaça o teste."
         n == 24 -> "Solte os cabos, confira a ligação e refaça o teste."
+        /* sem o cristal o aparelho não aceita reconhecer: só sai desligando */
+        n == 29 -> "Solte os cabos das saídas. Depois reconheça a falha e refaça o teste. Se o aparelho não aceitar, desligue e ligue. Se repetir, não use o aparelho."
         falha(n) -> "Solte os cabos das saídas. Depois reconheça a falha e refaça o teste. Se repetir, não use o aparelho."
         else -> null
     }

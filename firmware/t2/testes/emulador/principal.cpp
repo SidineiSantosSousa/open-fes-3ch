@@ -159,11 +159,16 @@ static void c_cpu(const char *elf)                          // o processador emu
 }
 static void c_partida(const char *elf)
 {
-    Mundo w; carrega(w, elf); energia(w, true); w.gravando = true; w.anda(2.5);
-    printf("  mudanças nos pinos logo depois do reinício:\n"); for (auto &o : w.ondas) if (o.t < 2 * MS) printf("    %9.2f us  %-7s %s\n", (double)o.t / US, NOME[o.s], o.n == ALTO ? "alto" : o.n == BAIXO ? "baixo" : "solto");
+    Mundo w; carrega(w, elf); energia(w, true); w.gravando = true; w.anda(5);
+    printf("  mudanças nos pinos logo depois do reinício:\n"); for (auto &o : w.ondas) if (o.t < 5 * MS) printf("    %9.2f us  %-7s %s\n", (double)o.t / US, NOME[o.s], o.n == ALTO ? "alto" : o.n == BAIXO ? "baixo" : "solto");
     w.anda(1500); printf("  primeiro ato em LIGA, POL, CORR, ARMAR ou BATE em 1,5 s: %s\n", w.primeiro_ato ? "houve" : "nenhum");
     CONFERE(!w.primeiro_ato, "em %.3f ms", (double)w.primeiro_ato / MS);
     for (int s = 0; s < 9; s++) CONFERE(w.nivel[s] == SOLTO && (w.g[FIO[s].porta].moder >> 2 * FIO[s].pino & 3), "%s não foi configurado", NOME[s]);
+    const Porta &pa = w.g[0]; bool tx = (pa.moder >> 4 & 3) == 1 && pa.odr >> 2 & 1 && !(pa.otyper >> 2 & 1), rx = !(pa.moder >> 30 & 3) && (pa.pupdr >> 30 & 3) == 1;
+    CONFERE(tx && rx && !(w.apb1enr >> 17 & 1), "porta do PC fora do repouso: TX %d, RX %d, relógio da USART2 %u", tx, rx, w.apb1enr >> 17 & 1);
+    printf("  porta do PC em repouso: TX parado em nível alto, RX com resistor interno, USART2 desligada\n");
+    static const Fio ECO[3] = { { 0, 0, -1, 0, 0 }, { 0, 1, -1, 0, 0 }, { 1, 15, -1, 0, 0 } }; for (int c = 0; c < 3; c++) CONFERE(!(w.g[ECO[c].porta].moder >> 2 * ECO[c].pino & 3), "ECO_%d não está como entrada", c + 1);
+    CONFERE((w.g[2].pupdr >> 26 & 3) == 1 && (w.g[2].otyper >> 13 & 1), "luz do Bluetooth sem resistor interno ou sem dreno aberto");
     printf("  ADEN recusado pelo calibrador: %u vezes\n", w.adens_cedo); saude_geral(w);
 }
 static void grava_vcd(const Mundo &w)                       // abre no GTKWave; 1 ns por unidade
@@ -299,6 +304,17 @@ static void c_testes(const char *elf)
     printf("  %d testes de partida, tráfego %d: duração %s\n  SAUDE até o primeiro LIGA: %s\n  ARMAR em zero antes de subir: %s\n", n, tipo, dura.txt("s").c_str(), saude.txt("ms").c_str(), baixo.txt("ms").c_str()); CONFERE(!maus, "%d testes não passaram", maus);
     for (auto &y : q) printf("  reclamação (%d vezes): %s\n", y.second, y.first.c_str()); ruins += (int)q.size();
 }
+// sinal de volta (ECO) preso num canal: o teste de partida tem de parar com o motivo 46 naquele canal
+static void c_eco(const char *elf)
+{
+    Mundo b; carrega(b, elf); energia(b, true); pareia(b); b.anda(11000);
+    cada(b, 3, [&](Mundo &w, int c) {
+        w.eco_preso[c] = true; w.manda(w.cel.ordem(4, { 0xA5 })); T z = w.t, solta = 0; bool fez = false; w.anda(600);
+        while (est(w) == 2 && w.t - z < 60000 * (T)MS) { if (!fez && w.cel.estado[3] == 4) { w.parada = fez = true; solta = w.t + 400 * MS; } if (w.parada && w.t > solta) w.parada = false; w.anda(1); }
+        std::lock_guard<std::mutex> l(trinco); printf("  ECO_%d preso: motivo %d, canal %d\n", c + 1, w.cel.estado[1], w.cel.estado[2] + 1);
+        CONFERE(w.cel.estado[1] == 46 && w.cel.estado[2] == c && w.nivel[ARMAR] != ALTO, "ECO_%d preso não foi achado: motivo %d, canal %d", c + 1, w.cel.estado[1], w.cel.estado[2] + 1);
+    });
+}
 // SAUDE some por um instante curto: quantas vezes vira trava do canal
 static void c_pisca(const char *elf)
 {
@@ -310,6 +326,117 @@ static void c_pisca(const char *elf)
             w.apaga_saude = w.t + (T)(us * US); w.sujo = true; w.anda(60); if (w.nivel[ARMAR] != ALTO) caiu++;
         });
         printf("  SAUDE_1 apagado por %.0f us, %s: desarmou em %d de %d\n", us, traf == 0 ? "sem ordens" : traf == 1 ? "junto com uma ordem de corrente" : "junto com um quadro de 56 dados", caiu.load(), n);
+    }
+}
+
+// cristal: não parte, parte tarde, parte e logo para, para em uso. Depois, o celular tem de ver o motivo 29 e nada pode armar nem testar
+typedef std::map<std::string, int> Erros;
+static bool reconecta(Mundo &w)                             // o celular já pareado volta depois de um reinício
+{
+    w.cel.vivo = w.cel.aberta = false; w.sujo = true; w.anda(10);
+    if (!espera(w, [&] { return w.mod_pronto && !w.mod_con; }, 4000)) return false;
+    w.anda(50); w.conecta(); w.anda(50); w.manda(w.cel.ola()); if (!espera(w, [&] { return w.cel.aberta; }, 1000)) return false;
+    w.cel.vivo = true; w.cel.prox_vivo = w.t + 100 * MS; w.sujo = true; w.anda(600); return true;
+}
+static void so_avisa(Mundo &w, bool voltou, Erros &e)       // voltou: o cristal partiu de novo, e a pessoa pode reconhecer
+{
+    auto quer = [&](bool c, const std::string &s) { if (!c) e[s]++; };
+    int ar = w.armadas; T on = std::max({ w.ult_on[0], w.ult_on[1], w.ult_on[2] });
+    quer(w.roda_no_cristal() == voltou && (w.rcc_cr >> 19 & 1) == voltou, "relógio ou CSS errado");
+    quer(est(w) == 7 && w.cel.estado[1] == 29, "o celular viu estado " + std::to_string(est(w)) + " motivo " + std::to_string(w.cel.estado.empty() ? -1 : w.cel.estado[1]));
+    const std::vector<uint8_t> D[] = { { 0xA5 }, std::vector<uint8_t>(36, 0), { 0, 0 }, {}, { 0, 100, 0 } };
+    for (uint8_t t = 4; t <= 8; t++) { int r = pede(w, t, D[t - 4]); quer(r == 4, "ordem " + std::to_string(t) + " deu " + std::to_string(r)); }
+    int r = pede(w, 10); quer(r == (voltou ? 0 : 4), "reconhecer deu " + std::to_string(r)); w.anda(300); quer(est(w) == (voltou ? 1 : 7), "estado depois de reconhecer");
+    r = pede(w, 6, { 0, 0 }); quer(r == (voltou ? 5 : 4), "armar depois de reconhecer deu " + std::to_string(r));
+    w.anda(3000); quer(w.armadas == ar && std::max({ w.ult_on[0], w.ult_on[1], w.ult_on[2] }) == on, "religou");
+}
+static void c_cristal(const char *elf)
+{
+    const T demora = (T)(opc("css", 10) * US);              // quanto o CSS leva para perceber
+    struct { const char *nome; bool vivo; double parte, dura; int reinicios; bool bom; } P[] = {
+        { "parte em 2 ms", true, 2, 0, 0, true }, { "parte em 95 ms", true, 95, 0, 0, true }, { "parte em 110 ms", true, 110, 0, 0, false }, { "não parte", false, 0, 0, 0, false },
+        { "parte e para em 0,05 ms", true, 2, 0.05, 0, false }, { "parte e para em 0,2 ms", true, 2, 0.2, 2, false }, { "parte e para em 1 ms", true, 2, 1, 2, false }, { "parte e para em 100 ms", true, 2, 100, 2, false }, { "parte e para em 8 s", true, 2, 8000, 2, false }, { "parte e para em 20 s", true, 2, 20000, 2, false } };
+    const int np = sizeof P / sizeof *P; std::string saida[np]; Mundo z; carrega(z, elf); energia(z, true); pareia(z); z.anda(100);
+    cada(z, np, [&](Mundo &w, int k) {
+        auto &p = P[k]; w.queixas.clear(); w.cristal_vivo = p.vivo; w.cristal_parte = (T)(p.parte * MS); if (p.dura > 0) w.cristal_dura = (T)(p.dura * MS); w.reinicios = 0;
+        w.mod_energia = w.mod_pronto = w.mod_con = false; energia(w, false); T t0 = w.t; w.gravando = true; Erros e;
+        if (p.reinicios) while (w.reinicios < (uint32_t)p.reinicios && w.t - t0 < 60000 * (T)MS) w.anda(1);
+        w.anda(p.reinicios ? 600 : 200); T sai = 0; for (auto &o : w.ondas) if (!sai && o.s == ARMAR && o.n != SOLTO && o.t >= w.t_reset) sai = o.t;
+        if (!reconecta(w)) e["o celular não conectou"]++;
+        else if (p.bom) { if (est(w) != 1 || !w.roda_no_cristal() || !(w.rcc_cr >> 19 & 1)) e["não ficou em espera com o cristal e o CSS"]++; } else so_avisa(w, false, e);
+        if (p.bom && testa(w)) { Prog q; if (!ativa(w, q)) e["não armou"]++; } if (w.reinicios != (uint32_t)p.reinicios) e["reinícios: " + std::to_string(w.reinicios)]++;
+        for (auto &x : w.queixas) e[x.first] += x.second; char t[200];
+        snprintf(t, sizeof t, "  %-26s %u reinícios, pinos prontos %.2f ms depois do último; %s\n", p.nome, w.reinicios, (double)(sai - w.t_reset) / MS, p.bom ? "testa, arma e pulsa com o cristal" : "relógio interno, motivo 29 no celular, tudo recusado");
+        std::lock_guard<std::mutex> l(trinco); saida[k] = t; for (auto &x : e) { saida[k] += "    FALHOU (" + std::to_string(x.second) + "): " + x.first + "\n"; ruins++; }
+    });
+    for (auto &x : saida) printf("%s", x.c_str());
+
+    int fim[2][2] = {}; Erros eb; Faixa volta_em;           // para uma vez, a cada 2 us da partida, e volta; ou para em toda partida no mesmo ponto, de 90 a 130 us, em volta da troca de relógio. O motivo tem de aparecer sempre
+    cada(z, 660, [&](Mundo &w, int k) {
+        bool sempre = k >= 500; w.queixas.clear(); w.cristal_dura = sempre ? 90 * US + (k - 500) * US / 4 : (k * 2 + 1) * US; w.mod_energia = w.mod_pronto = w.mod_con = false; energia(w, false); T t0 = w.t; w.reinicios = 0; Erros f;
+        w.anda(3); if (!sempre) w.cristal_dura = NUNCA_T; espera(w, [&] { return w.reinicios > (uint32_t)sempre; }, sempre ? 1200 : 600); T r = w.t_reset - t0; bool caiu = w.reinicios > 0;
+        if (!reconecta(w)) f["o celular não conectou"]++;
+        else if (est(w) == 7 && w.cel.estado[1] == 29 && w.reinicios <= 1u + sempre && !w.armadas) { std::lock_guard<std::mutex> l(trinco); fim[sempre][caiu]++; }
+        else f["ficou em estado " + std::to_string(est(w)) + (sempre ? ", para sempre" : ", para uma vez")]++;
+        std::lock_guard<std::mutex> l(trinco); if (caiu && !sempre) volta_em.poe((double)r / MS); for (auto &x : w.queixas) f[x.first] += x.second; for (auto &x : f) eb[x.first] += x.second;
+    });
+    printf("  para uma vez, no primeiro 1 ms depois de partir (500 instantes): %d seguem no relógio interno e %d reiniciam, com o motivo 29\n    reinício pelo cão, desde a energia: %s\n", fim[0][0], fim[0][1], volta_em.txt("ms").c_str());
+    printf("  para em toda partida, de 90 a 130 us depois de partir (160 instantes): %d nem reiniciam e %d reiniciam 2 vezes, com o motivo 29\n", fim[1][0], fim[1][1]);
+    for (auto &x : eb) CONFERE(false, "%s (%d vezes)", x.first.c_str(), x.second);
+
+    Prog p; p.hz = 100; for (int c = 0; c < 3; c++) { p.fase[c] = 500; p.ma[c] = 4; }
+    Mundo &b = base(elf, p); b.css_demora = demora; Mundo &s = *new Mundo; s.css_demora = demora; carrega(s, elf); energia(s, true); pareia(s); testa(s); int n = (int)opc("n", 200);
+    const char *N[] = { "no meio de uma fase", "no intervalo entre as fases", "em repouso, em sessão", "no teste de partida", "parado, sem energia nas ilhas" };
+    for (int tipo = 0; tipo < 5; tipo++) {
+        Faixa liga, chave, cinco, reinicio; Erros e; int acesos = 0;
+        cada(tipo < 3 ? b : s, n, [&](Mundo &w, int k) {
+            Erros f; auto acesa = [&] { return w.aceso(LIGA1) || w.aceso(LIGA2) || w.aceso(LIGA3); }; auto ate = [&](bool x) { while (acesa() != x) w.roda(w.t + US / 4); };
+            if (tipo < 3) {                                  // k escolhe o canal, a fase e o ponto dentro dela
+                w.anda(1 + k % 3 * 3.4); while (w.g[0].odr == 1 || !acesa() || w.nfase[0] + w.nfase[1] + w.nfase[2] < 0) w.roda(w.t + US / 4);
+                ate(false); ate(true); ate(false); ate(true); ate(false);      // agora está depois da primeira ou da segunda fase
+                T a = w.t; ate(true); bool curto = w.t - a < 200 * US;         // curto: acabou de passar um intervalo, e esta é a segunda fase
+                double x = (double)(k % 50) / 50;
+                if (tipo == 0) w.roda(w.t + (T)(x * 495 * US));
+                else { if (curto) { ate(false); ate(true); } ate(false); if (tipo == 1) w.roda(w.t + (T)(x * 80 * US)); else { ate(true); ate(false); w.roda(w.t + (T)((100 + x * 1500) * US)); } }
+            } else if (tipo == 3) {
+                if (pede(w, 4, { 0xA5 }) != 1) f["teste não começou"]++;
+                espera(w, [&] { return est(w) == 2 && w.cel.estado[3] == 4; }, 5000); w.parada = true; w.anda(500); w.parada = false; w.anda(1000 + k * 9000.37 / n);
+            } else w.anda(k * 0.037);
+            bool on = acesa(); if (tipo == 0 ? !on : tipo < 3 && on) f["errou o instante"]++;
+            T z = w.t; uint32_t ri = w.reinicios; int ar = w.armadas; bool volta = k & 1; w.cristal_vivo = volta; w.cristal_para(z); T fim5 = 0; bool alto = false;
+            for (int i = 0; i < 5000 && w.reinicios == ri; i++) { w.roda(w.t + MS / 10); if (!fim5 && w.v5 < 3.9) fim5 = w.t; if (w.reinicios == ri && w.nmi_em > z && w.t > w.nmi_em + 50 * US && (w.nivel[ARMAR] == ALTO || w.nivel[BATE] == ALTO)) alto = true; }
+            if (w.reinicios != ri + 1) f["não reiniciou"]++; if (w.nmi_em <= z) f["sem NMI"]++; if (alto) f["o NMI não baixou ARMAR e BATE"]++;
+            T r = w.t_reset; for (int i = 0; i < 3000 && !fim5; i++) { w.roda(w.t + MS / 10); if (w.v5 < 3.9) fim5 = w.t; }
+            if (on && !(w.ultimo_liga_apagou > z && w.ultimo_liga_apagou <= w.nmi_em)) f["LIGA não apagou por hardware"]++;
+            if (tipo < 3 && (w.armar_caiu <= z || w.armar_caiu > w.nmi_em + 50 * US)) f["ARMAR não caiu até 50 us depois do NMI"]++; if (tipo < 3 && fim5 > w.nmi_em + 2 * MS) f["os 5 V das ilhas demoraram mais de 2 ms"]++;
+            if (w.nivel[ARMAR] == ALTO || w.nivel[BATE] == ALTO) f["ARMAR ou BATE em 1"]++;
+            if (std::max({ w.ult_on[0], w.ult_on[1], w.ult_on[2] }) > z || w.armadas != ar) f["religou"]++;
+            if (k % 10 < 2) { if (!reconecta(w)) f["o celular não conectou"]++; else so_avisa(w, volta, f); }
+            for (auto &x : w.queixas) f[x.first] += x.second;
+            std::lock_guard<std::mutex> l(trinco); if (on) { acesos++; liga.poe((double)(w.ultimo_liga_apagou - z) / US); } if (w.armar_caiu > z) chave.poe((double)(w.armar_caiu - z) / US); if (tipo < 3) cinco.poe((double)(fim5 - z) / MS); reinicio.poe((double)(r - z) / MS); for (auto &x : f) e[x.first] += x.second;
+        });
+        printf("  o cristal para %s, %d vezes (%d com LIGA aceso)\n", N[tipo], n, acesos);
+        if (acesos) printf("    LIGA apagou, pelo freio: %s\n", liga.txt().c_str());
+        if (chave.n) printf("    ARMAR em zero:           %s\n", chave.txt().c_str());
+        if (cinco.n) printf("    5 V das ilhas caiu:      %s\n", cinco.txt("ms").c_str());
+        printf("    reinício pelo cão:       %s\n", reinicio.txt("ms").c_str()); for (auto &x : e) printf("    FALHOU (%d vezes): %s\n", x.second, x.first.c_str()); ruins += (int)e.size();
+    }
+    auto w = std::make_unique<Mundo>(b); Erros e;           // duas voltas: a marca da primeira parada tem de sumir quando a pessoa reconhece
+    for (int i = 0; i < 2; i++) { w->cristal_para(w->t); w->anda(1000); CONFERE(reconecta(*w), "não conectou"); so_avisa(*w, true, e); CONFERE(testa(*w) && ativa(*w, p), "não voltou a funcionar"); }
+    for (auto &x : e) CONFERE(false, "%s", x.first.c_str());
+    printf("  parou e voltou, duas vezes: reconhecer, teste de partida e armar por ordem da pessoa: %s\n", ruins ? "HÁ PROBLEMAS" : "funciona"); for (auto &x : w->queixas) CONFERE(false, "%s", x.first.c_str());
+
+    const char *R[] = { "outro reinício antes de reconhecer: motivo 29 de novo", "outro reinício depois de reconhecer: sem motivo", "outra parada depois de reconhecer, no teste, antes de ARMAR subir: reconhece de novo" };
+    for (int caso = 0; caso < 3; caso++) {                  // parou uma vez e voltou; daqui em diante o cristal está bom, menos no caso 2
+        auto v = std::make_unique<Mundo>(s); Erros f; v->cristal_para(v->t); v->anda(1000); CONFERE(reconecta(*v), "não conectou"); int ruim = ruins;
+        if (caso) CONFERE(pede(*v, 10) == 0, "reconhecer deu %d", v->cel.resp);
+        if (caso < 2) { v->reinicio_do_cao(v->t); v->anda(1000); CONFERE(reconecta(*v), "não conectou"); CONFERE(est(*v) == (caso ? 1 : 7) && v->cel.estado[1] == (caso ? 0 : 29), "estado %d motivo %d", est(*v), v->cel.estado[1]); }
+        else {
+            espera(*v, [&] { return v->cel.estado[5] == 0; }, 12000); int ar = v->armadas; CONFERE(pede(*v, 4, { 0xA5 }) == 1, "testar deu %d", v->cel.resp); v->anda(400); CONFERE(est(*v) == 2 && v->armadas == ar, "o teste passou do ponto");
+            v->cristal_para(v->t); v->anda(1000); CONFERE(reconecta(*v), "não conectou"); so_avisa(*v, true, f);
+        }
+        for (auto &x : v->queixas) f[x.first] += x.second; for (auto &x : f) CONFERE(false, "%s", x.first.c_str());
+        printf("  %s: %s\n", R[caso], ruins == ruim ? "certo" : "ERRADO");
     }
 }
 
@@ -363,10 +490,27 @@ static void c_corte(const char *elf)
     for (auto &x : saida) printf("%s", x.c_str());
 }
 
+static void c_cristal_bancada(const char *elf)              // 12 piscadas, e nada começa sem o cristal; se ele voltou, um clique reconhece
+{
+    for (int k = 0; k < 4; k++) {
+        const char *N[] = { "não parte", "para no ensaio e não volta", "para no ensaio e volta", "parte e logo para, sempre" }; bool volta = k == 2;
+        Mundo w; carrega(w, elf); energia(w, true); CONFERE(w.sim.count("cmac") == 0, "este não é o programa de bancada"); if (k == 0) w.cristal_vivo = false; if (k == 3) w.cristal_dura = MS;
+        auto aperta = [&](double ms) { w.botao = true; w.anda(ms); w.botao = false; w.anda(60); }; int a, c;
+        w.carga_ohm[0] = 220; w.anda(k == 3 ? 2000 : 500);
+        if (k == 1 || k == 2) { aperta(3100); espera(w, [&] { return w.armadas > 0; }, 30000); w.anda(520); while (!w.aceso(LIGA1) || w.nivel[BATE] != ALTO) w.roda(w.t + US); w.cristal_vivo = volta; w.cristal_para(w.t); w.anda(0.1); CONFERE(w.nmi_em && !w.reinicios && w.nivel[ARMAR] == BAIXO && w.nivel[BATE] == BAIXO, "o NMI não baixou ARMAR e BATE"); w.anda(1000); CONFERE(w.ultimo_liga_apagou <= w.nmi_em, "LIGA não apagou por hardware"); }
+        int ar = w.armadas; T on = w.ult_on[0]; int r = le_luz(w, a, c); CONFERE(r == 12, "%s: LED %d", N[k], r);
+        aperta(3100); w.anda(20000); aperta(100); int d = le_luz(w, a, c); CONFERE(d == (volta ? -2 : 12), "%s: depois do clique, LED %d", N[k], d);
+        if (!volta) { aperta(3100); w.anda(20000); } CONFERE(w.armadas == ar && w.ult_on[0] == on, "%s: ligou", N[k]); CONFERE(w.roda_no_cristal() == volta, "%s: relógio errado", N[k]);
+        printf("  o cristal %-28s %u reinícios, LED com 12 piscadas; depois do clique: %s\n", N[k], w.reinicios, d == -2 ? "escolha do canal" : "12 piscadas");
+        if (volta) { w.reinicio_do_cao(w.t); w.anda(500); CONFERE(le_luz(w, a, c) == -2, "outro reinício repetiu o aviso já reconhecido"); }
+        for (auto &x : w.queixas) CONFERE(false, "%s", x.first.c_str());
+    }
+}
+
 int main(int argc, char **argv)
 {
-    static const struct { const char *n; void (*f)(const char *); } C[] = { { "cpu", c_cpu }, { "partida", c_partida }, { "sessao", c_sessao }, { "varre", c_varre }, { "paradas", c_paradas }, { "travas", c_travas }, { "relogio", c_relogio }, { "testes", c_testes }, { "pisca", c_pisca }, { "memoria", c_memoria }, { "corte", c_corte } };
-    if (argc < 3) { printf("uso: emulador <fes_t2.elf> <cpu|partida|sessao|varre|paradas|travas|relogio|memoria|testes|pisca|corte> [opção=valor]\n"); return 2; }
+    static const struct { const char *n; void (*f)(const char *); } C[] = { { "cpu", c_cpu }, { "partida", c_partida }, { "sessao", c_sessao }, { "varre", c_varre }, { "paradas", c_paradas }, { "travas", c_travas }, { "relogio", c_relogio }, { "testes", c_testes }, { "eco", c_eco }, { "pisca", c_pisca }, { "memoria", c_memoria }, { "corte", c_corte }, { "cristal", c_cristal }, { "cristal_bancada", c_cristal_bancada } };
+    if (argc < 3) { printf("uso: emulador <fes_t2.elf> <cpu|partida|sessao|varre|paradas|travas|relogio|memoria|testes|eco|pisca|corte|cristal|cristal_bancada> [opção=valor]\n"); return 2; }
     for (int i = 3; i < argc; i++) { std::string s = argv[i]; size_t k = s.find('='); if (k != std::string::npos) OPC[s.substr(0, k)] = atof(s.c_str() + k + 1); }
     for (auto &c : C) if (!strcmp(c.n, argv[2])) { printf("== %s", c.n); for (int i = 3; i < argc; i++) printf(" %s", argv[i]); printf("\n"); c.f(argv[1]); printf("%s: %s\n", c.n, ruins ? "HÁ PROBLEMAS" : "passou"); return ruins != 0; }
     printf("cenário desconhecido\n"); return 2;

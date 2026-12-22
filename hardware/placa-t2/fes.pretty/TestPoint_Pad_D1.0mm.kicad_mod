@@ -8,7 +8,7 @@
 	(property "Reference" "REF**"
 		(at 0 -1.448 0)
 		(layer "F.SilkS")
-		(uuid "5814af5b-0858-4be6-aa17-09b802505c38")
+		(uuid "9456d3ed-97ec-4b60-b683-481c3964ce29")
 		(effects
 			(font
 				(size 1 1)
@@ -19,7 +19,7 @@
 	(property "Value" "TestPoint_Pad_D1.0mm"
 		(at 0 1.55 0)
 		(layer "F.Fab")
-		(uuid "39e5dfb3-cffc-4fd6-980a-0c7b572e2622")
+		(uuid "3ef206ab-38e8-44aa-842f-27926d31ccf8")
 		(effects
 			(font
 				(size 1 1)
@@ -32,7 +32,7 @@
 		(unlocked yes)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "8a4a9fd9-f5bc-4952-b01d-b97fe1a36962")
+		(uuid "d4be0e1a-135d-43a8-a1c6-c517d8f84240")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -45,7 +45,7 @@
 		(unlocked yes)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "5b4699ae-7405-4e81-a372-0221eaf7f406")
+		(uuid "c68aa0ee-5a9a-47df-90a7-fec4dd10eaeb")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -64,12 +64,12 @@
 		)
 		(fill no)
 		(layer "F.CrtYd")
-		(uuid "deaf760b-c56b-46b9-a1f5-12050c597910")
+		(uuid "107e4354-b5a6-4842-86e7-6bba1dd70791")
 	)
 	(fp_text user "${REFERENCE}"
 		(at 0 -1.45 0)
 		(layer "F.Fab")
-		(uuid "0614c391-b378-49c0-8b7c-88bfe0d39f0d")
+		(uuid "56cc2338-340f-4373-83cf-367729e6765f")
 		(effects
 			(font
 				(size 1 1)
@@ -81,7 +81,7 @@
 		(at 0 0)
 		(size 1 1)
 		(layers "F.Cu" "F.Mask")
-		(uuid "29a7f23e-3e25-4e08-9f17-c0922a499645")
+		(uuid "8cb71c0a-73bb-4128-8f9e-5f5afc382bc8")
 	)
 	(embedded_fonts no)
 )

@@ -16,6 +16,7 @@ typedef struct {
     int32_t par_mv, queda_mv, vin_mv;          /* linha de 5 V, queda na chave, entrada */
     uint32_t pisca_ms[3]; bool saude_tremula;   /* SAUDE apaga por um instante e volta */
     int apaga_saude;                           /* 1 a 3: dispara a trava desse canal */
+    cristal_t cristal;                         /* como o cristal se saiu na partida; vale a partir de sim_reinicia */
     /* mundo */
     bool parada_apertada, botao_parear;
     uint32_t ohms[3];                          /* 0: eletrodo solto */
@@ -44,6 +45,7 @@ void sim_reinicia(void);                       /* tira e põe a energia; a memó
 void sim_guarda_com_falta(int16_t desvio, int operacoes);   /* grava ajuste e corta a energia no meio */
 void sim_anda(uint32_t ms);                    /* roda o programa e a placa */
 void sim_atrasa(uint32_t ms);                  /* o laço principal trava por este tempo */
+void sim_cristal_para(cristal_t depois);       /* o cristal para agora: tudo apaga e, 100 ms depois, o cão reinicia o programa */
 void sim_infracao(const char *f, ...);
 
 /* outro lado do rádio */

@@ -8,7 +8,7 @@
 	(property "Reference" "REF**"
 		(at 0 -1.43 0)
 		(layer "F.SilkS")
-		(uuid "5d191baa-03ee-4022-a809-18dcad8d8ef7")
+		(uuid "7d3283de-f606-4f5c-9678-3b9188b1b39b")
 		(effects
 			(font
 				(size 1 1)
@@ -19,7 +19,7 @@
 	(property "Value" "L_0603_1608Metric"
 		(at 0 1.43 0)
 		(layer "F.Fab")
-		(uuid "515e3e9c-5af2-477b-89b6-1c4438483039")
+		(uuid "d8c671a4-be57-4c75-8930-20691d1569d8")
 		(effects
 			(font
 				(size 1 1)
@@ -31,7 +31,7 @@
 		(at 0 0 0)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "03369479-fef2-4270-88a2-ec71552c8f1d")
+		(uuid "47ce6719-d721-4d04-973b-aedd021db35f")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -42,7 +42,7 @@
 		(at 0 0 0)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "c235339f-25a8-4fea-bbe7-cd7cdd392fa1")
+		(uuid "a0d986d9-3274-48d6-8385-5fa3135ac834")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -53,7 +53,7 @@
 		(at 0 0 0)
 		(layer "F.SilkS")
 		(hide yes)
-		(uuid "b4e86635-b971-4d2b-b12c-977f98e1a2ed")
+		(uuid "f23bbd6e-062b-4917-afb7-189ff105ee21")
 		(effects
 			(font
 				(size 1 1)
@@ -71,7 +71,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "2acf0e4c-c7f3-4848-9e01-72465cdbc48b")
+		(uuid "d49fcc0c-3093-4f80-9ea4-c7a37386bde7")
 	)
 	(fp_line
 		(start -0.162779 0.51)
@@ -81,7 +81,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "9fb6e6a8-1fc5-4be6-a641-d3e5cbc50426")
+		(uuid "1178b0f7-3402-4292-9195-9041ecd9b549")
 	)
 	(fp_rect
 		(start -1.345 -0.595)
@@ -92,7 +92,7 @@
 		)
 		(fill no)
 		(layer "F.CrtYd")
-		(uuid "663f5dad-cf5d-4e50-9065-447359a9983b")
+		(uuid "5d63ba95-d666-48b7-b3eb-4f061b8b49fa")
 	)
 	(fp_rect
 		(start -0.8 -0.4)
@@ -103,12 +103,12 @@
 		)
 		(fill no)
 		(layer "F.Fab")
-		(uuid "1ac41f30-05ed-4794-a3a5-2146952488c6")
+		(uuid "52e633af-0546-471a-8a8c-1483b7300076")
 	)
 	(fp_text user "${REFERENCE}"
 		(at 0 0 0)
 		(layer "F.Fab")
-		(uuid "955232de-b5ae-42a2-a895-ab985b536421")
+		(uuid "8f90870e-1470-4925-a8d9-869f77ae6840")
 		(effects
 			(font
 				(size 0.4 0.4)
@@ -121,14 +121,14 @@
 		(size 0.875 0.95)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-		(uuid "78e01e8c-f179-4669-9f38-27f061b73cd5")
+		(uuid "f1bcaf09-5dc7-494a-8388-078e689c0eae")
 	)
 	(pad "2" smd roundrect
 		(at 0.7875 0)
 		(size 0.875 0.95)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.25)
-		(uuid "da9c5e65-7af8-4912-8fc6-f264e8a0477d")
+		(uuid "25e5f3f3-c3be-4ae6-a69d-baacaa82b4e9")
 	)
 	(embedded_fonts no)
 	(model "${KICAD10_3DMODEL_DIR}/Inductor_SMD.3dshapes/L_0603_1608Metric.step"

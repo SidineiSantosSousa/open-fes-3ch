@@ -8,7 +8,7 @@
 	(property "Reference" "REF**"
 		(at 0 -2.95 0)
 		(layer "F.SilkS")
-		(uuid "5086421b-3fd3-4a9f-956f-9021ac0f6fcd")
+		(uuid "70341211-f659-4f59-b2e7-9c469d422ede")
 		(effects
 			(font
 				(size 1 1)
@@ -19,7 +19,7 @@
 	(property "Value" "L_Sunlord_SWPA4030S"
 		(at 0 2.95 0)
 		(layer "F.Fab")
-		(uuid "82d721f3-6f7d-4059-a014-1c07b7f7667e")
+		(uuid "9633655e-d5ce-4487-a0ef-9f090941097c")
 		(effects
 			(font
 				(size 1 1)
@@ -31,7 +31,7 @@
 		(at 0 0 0)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "b2543512-208a-4a85-b9b6-840b0013e45d")
+		(uuid "d128ab40-a7fc-4794-98b2-2547eee21a3d")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -42,7 +42,7 @@
 		(at 0 0 0)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "14d0fe54-a943-4d4f-b3dc-cc5f31a8672c")
+		(uuid "cee6734a-4145-4aff-825c-4738cab09d6f")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -53,7 +53,7 @@
 		(at 0 0 0)
 		(layer "F.SilkS")
 		(hide yes)
-		(uuid "6e92651a-45e9-4062-8aff-6e30f961b45d")
+		(uuid "fc0af31c-3f2c-4098-bab0-eaf0854e3bd0")
 		(effects
 			(font
 				(size 1 1)
@@ -71,7 +71,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "7bc8450a-b2d8-4f94-a0ee-f3670a792129")
+		(uuid "878213ae-e9cc-45a2-92c8-4d973ec231e1")
 	)
 	(fp_line
 		(start 2.11 2.11)
@@ -81,7 +81,7 @@
 			(type solid)
 		)
 		(layer "F.SilkS")
-		(uuid "c7deebd8-eac1-4787-ba47-131c6ea2515a")
+		(uuid "aa9dca36-a7c9-42e0-8349-e4f03e53e090")
 	)
 	(fp_rect
 		(start -2.17 -2.12)
@@ -92,7 +92,7 @@
 		)
 		(fill no)
 		(layer "F.CrtYd")
-		(uuid "151f21a1-7883-49c5-81de-dec914d282cc")
+		(uuid "09d28d07-16fa-4128-88f4-b0aece438770")
 	)
 	(fp_rect
 		(start -2 -2)
@@ -103,12 +103,12 @@
 		)
 		(fill no)
 		(layer "F.Fab")
-		(uuid "8bca290b-3b21-4daf-aec7-be120c41a90d")
+		(uuid "67dad1d7-6566-4c7a-a052-c0cc4affc16e")
 	)
 	(fp_text user "${REFERENCE}"
 		(at 0 0 0)
 		(layer "F.Fab")
-		(uuid "42f68f4b-9a67-40fe-b5f5-a45bf015b979")
+		(uuid "1e14fe7d-90f0-4617-9b22-d6aa54bf7687")
 		(effects
 			(font
 				(size 1 1)
@@ -121,14 +121,14 @@
 		(size 1.1 3.7)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.227273)
-		(uuid "bf56ebc9-25ee-4f9a-bcec-74dc7c2137a8")
+		(uuid "e9fcc12b-e62c-413c-9dfe-d4544b177cb6")
 	)
 	(pad "2" smd roundrect
 		(at 1.5 0)
 		(size 1.1 3.7)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(roundrect_rratio 0.227273)
-		(uuid "760f998b-965d-4b63-86ea-33d8c98415b7")
+		(uuid "7c08982c-c7e4-4c4b-a3a9-65fb7a38a5ec")
 	)
 	(embedded_fonts no)
 	(model "${KICAD10_3DMODEL_DIR}/Inductor_SMD.3dshapes/L_Sunlord_SWPA4030S.step"

@@ -26,7 +26,7 @@
 #define SATUROU_ATE    7u         /* [S] com o corte morto e VBUS baixo, SATUROU acende sozinho do 8º pulso em diante */
 
 /* o número é o de piscadas do LED */
-typedef enum { NADA, PAROU = 1, ALIMENTACAO, SAUDE_RUIM, PEDIDO_RUIM, CARGA_RUIM, OUTRO_CORTE, SEM_CORTE_ACESO, SEM_CORTE_APAGADO, SEM_CORTE_NOS_DOIS, CORTE_CEDO, PROGRAMA_RUIM, BOM = 100 } fim_t;
+typedef enum { NADA, PAROU = 1, ALIMENTACAO, SAUDE_RUIM, PEDIDO_RUIM, CARGA_RUIM, OUTRO_CORTE, SEM_CORTE_ACESO, SEM_CORTE_APAGADO, SEM_CORTE_NOS_DOIS, CORTE_CEDO, PROGRAMA_RUIM, SEM_CRISTAL, BOM = 100 } fim_t;
 
 static struct {
     enum { ESCOLHA, ENSAIO, DESCARGA, RESULTADO } fase;
@@ -197,7 +197,7 @@ static void botao(void)
     if (b.espera_soltar) { b.espera_soltar = false; return; }
     if (apertado < REPIQUE_MS || apertado >= CLIQUE_MS) return;
     if (b.fase == ESCOLHA) { b.canal = (uint8_t)((b.canal + 1u) % CANAIS); b.luz_ms = 0; }
-    else if (b.fase == RESULTADO) vai(ESCOLHA);
+    else if (b.fase == RESULTADO && placa_cristal() != CRISTAL_FALTA) { placa_cristal_reconhece(); vai(ESCOLHA); }      /* sem o cristal não há ensaio até desligar */
 }
 
 /* LED do Bluetooth. Escolha: tantas piscadas lentas quanto o número do canal. Aceso: ensaio em curso, não mexa.
@@ -240,6 +240,7 @@ void fes_inicia(void)
     memoria_ajuste(&j);                    /* só lê */
     b.desvio_mv = j.desvio_dif_mv > CALIBRA_MAX_MV || j.desvio_dif_mv < -CALIBRA_MAX_MV ? 0 : j.desvio_dif_mv;
     placa_radio_energia(false);
+    if (placa_cristal() != CRISTAL_BOM) { b.fim = SEM_CRISTAL; vai(RESULTADO); }
 }
 
 void fes_passo(uint32_t n)

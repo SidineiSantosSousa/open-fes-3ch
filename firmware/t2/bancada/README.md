@@ -29,7 +29,7 @@ openocd -f interface/stlink.cfg -f target/stm32f0x.cfg -c "program build/stm32/b
 
 ## Fazer
 
-Tudo com o botão PAREAR, com a haste de plástico, e a luz BLUETOOTH.
+Tudo com o botão PAREAR, com a haste de plástico, e a luz do Bluetooth (BT na placa, BLUETOOTH na caixa).
 
 1. A luz pisca devagar, tantas vezes quanto o **número do canal**. Um clique passa ao próximo canal.
 2. Segure PAREAR por **3 s** e solte. A luz fica **acesa direto**: ensaio em curso, não mexa em nada. Demora cerca de 30 s, ou até 45 s se a placa acabou de ser ligada. No meio, as luzes das ilhas apagam por 15 s e **a placa arma de novo sozinha**. Só acabou quando a luz BLUETOOTH voltar a piscar.
@@ -63,6 +63,7 @@ Tudo com o botão PAREAR, com a haste de plástico, e a luz BLUETOOTH.
 | 9 | **não cortou em nenhum dos dois** | capacitor em curto (Cx09, Cx10, Cx11), a medida da tensão dele (Ux11, metade B) ou a trava que solta sozinha (Qx18 e Qx22) |
 | 10 | cortou antes do 4º pulso | capacitores faltando ou soltos |
 | 11 | o programa se atrasou ou o pulso não saiu | repita; se voltar, não use a placa |
+| 12 | o cristal do relógio parou ou não partiu | toque em PAREAR. Se a luz continuar nas 12 piscadas, desligue, espere 15 s e ligue. Se voltar, olhe a solda de Y1, C37 e C38 e não use a placa |
 
 Antes de condenar uma peça por 7, 8 ou 9, confira o fio do resistor e repita uma vez.
 

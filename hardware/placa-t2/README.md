@@ -6,7 +6,7 @@
 - [esquema-placa-t2.pdf](esquema-placa-t2.pdf): 18 páginas, para ler sem instalar nada. As dos canais 2 e 3 repetem as do canal 1.
 - [fes-t2.kicad_pro](fes-t2.kicad_pro): esquema e placa, para abrir no KiCad 10.
 - [fes-t2.kicad_pcb](fes-t2.kicad_pcb): layout de quatro camadas. [fes-t2.kicad_dru](fes-t2.kicad_dru) tem as regras de distância, inclusive os 8 mm entre canais.
-- [circuito.md](circuito.md): como o circuito funciona, como medir sem juntar os canais e a regra da carga de teste.
+- [circuito.md](circuito.md): como o circuito funciona, os pinos para medir, a serial do PC, como medir sem juntar os canais e a regra da carga de teste.
 - [primeira-energizacao.md](primeira-energizacao.md): passo a passo para ligar a placa pela primeira vez, por partes.
 - [regras-do-programa.md](regras-do-programa.md): o que o circuito exige do STM32, o teste de partida e os testes de bancada.
 
@@ -14,7 +14,7 @@
 |---|---|
 | [fes-t2.kicad_sch](fes-t2.kicad_sch) | visão geral e ligação entre as folhas |
 | [energia.kicad_sch](energia.kicad_sch) | entrada de 12 V, 5 V, parada física e chave dos 5 V das ilhas |
-| [controle.kicad_sch](controle.kicad_sch) | STM32, módulo Bluetooth e conector de gravação |
+| [controle.kicad_sch](controle.kicad_sch) | STM32, módulo Bluetooth, conector de gravação e serial do PC |
 | [canal.kicad_sch](canal.kicad_sch) | uma ilha, usada três vezes, com as quatro folhas abaixo |
 | [canal-energia.kicad_sch](canal-energia.kicad_sch) | conversor isolado e tensões da ilha |
 | [canal-comandos.kicad_sch](canal-comandos.kicad_sch) | seis optoacopladores |
@@ -22,6 +22,8 @@
 | [canal-cortes.kicad_sch](canal-cortes.kicad_sch) | cinco cortes e a trava |
 
 O primeiro algarismo do número da peça é o canal: R120, R220 e R320 são a mesma peça nos canais 1, 2 e 3. Números abaixo de 100 são das folhas energia e controle, que ficam fora das ilhas.
+
+Na folha do controle, cada pino usado do STM32 traz a função entre parênteses, como `PB6(USART1_TX)`. Os nomes são os do CubeMX. Para escolher outra no KiCad: botão direito no pino e **Função do pino**. Isso só muda o texto do esquema: quem configura o pino é o [programa](../../firmware/t2/placa/placa_t2.c).
 
 As regras elétricas e as da placa, no KiCad, não dão nenhum aviso. Está desligado de propósito o aviso de diferença entre as peças da placa e a biblioteca `fes.pretty`: riscos brancos que se encostavam foram tirados só na placa. **Não atualize as peças pela biblioteca.**
 

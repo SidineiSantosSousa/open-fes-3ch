@@ -1,16 +1,22 @@
-/* Placa T2: STM32F030C8T6, 48 MHz pelo oscilador interno. Pinos conferidos com hardware/placa-t2 e com o DS9773. */
+/* Placa T2: STM32F030C8T6, 48 MHz pelo cristal de 16 MHz. Pinos conferidos com hardware/placa-t2 e com o DS9773. */
 #include "placa.h"
 #include "ajustes.h"
 #include "fes.h"
 #include "stm32f030.h"
 #include <string.h>
 
-/* porta A: 0-2 ECO, 3-5 SATUROU, 6 VIN, 7 SAI, 8-10 LIGA (TIM1), 11 POL_3, 12 BT_LIGA, 13-14 gravação
-   porta B: 0 PAR, 2 PAREAR, 3 ARMAR, 4-5 CORR_1 e 2 (TIM3), 6-7 rádio, 8 CORR_3 (TIM16), 9 BATE, 10 11 14 SAUDE, 12-13 POL_1 e 2
-   porta C: 13 LED do Bluetooth */
+/* porta A: 0-1 ECO_1 e 2, 2 TX para o PC, 3-5 SATUROU, 6 VIN, 7 SAI, 8-10 LIGA (TIM1), 11 POL_3, 12 BT_LIGA, 13-14 gravação, 15 RX do PC
+   porta B: 0 PAR, 2 PAREAR, 3 ARMAR, 4-5 CORR_1 e 2 (TIM3), 6-7 rádio, 8 CORR_3 (TIM16), 9 BATE, 10 11 14 SAUDE, 12-13 POL_1 e 2, 15 ECO_3
+   porta C: 13 LED do Bluetooth
+   porta F: 0 e 1 cristal
+   A porta serial do PC (J5, USART2) está só em repouso: este programa não manda nada por ela nem obedece a nada que chegue. */
 #define LIGA_PINOS (BIT(8) | BIT(9) | BIT(10))
+#define ECO_LINHAS (BIT(0) | BIT(1) | BIT(15))      /* linhas do EXTI: PA0, PA1 e PB15 */
 #define NUNCA      0xFFFFu
 #define AMOSTRA_US 10u                     /* SATUROU é lido 10 us antes do fim da fase */
+/* TIM1->BDTR: OSSI, e o freio (BKE), que apaga LIGA pelo próprio chip se o cristal parar. Vai em toda escrita, para nunca desligar o freio.
+   BKP em 1 (ativo alto) porque não há pino BKIN: a entrada fica em zero (AN4277 da ST), e com BKP em 0 o freio não soltaria nunca. */
+#define LIGA_FREIO (BIT(10) | BIT(12) | BIT(13))
 
 static gpio_t *const POL_PORTA[CANAIS] = { GPIOB, GPIOB, GPIOA };
 static const uint16_t POL_PINO[CANAIS] = { BIT(12), BIT(13), BIT(11) };
@@ -50,7 +56,7 @@ static void pol(uint8_t canal, bool aceso)
 
 static void liga_apaga(void)
 {
-    TIM1->BDTR = BIT(10);                  /* MOE em zero, OSSI: saída forçada em repouso (nível alto) na hora */
+    TIM1->BDTR = LIGA_FREIO;               /* MOE em zero, OSSI: saída forçada em repouso (nível alto) na hora */
     TIM1->CR1 = BIT(3) | BIT(2);
     TIM1->DIER = 0;
     TIM1->CCR1 = TIM1->CCR2 = TIM1->CCR3 = TIM1->CCR4 = NUNCA;
@@ -68,7 +74,7 @@ static void dispara(uint32_t espera, uint32_t fase)            /* com o contador
     TIM1->EGR = BIT(0);                    /* passa os valores novos e zera o contador; URS evita o aviso */
     TIM1->SR = 0;
     TIM1->DIER = BIT(0) | BIT(4);
-    TIM1->BDTR = BIT(15) | BIT(10);
+    TIM1->BDTR = BIT(15) | LIGA_FREIO;
     TIM1->CR1 = BIT(3) | BIT(2) | BIT(0);
 }
 
@@ -149,6 +155,13 @@ void placa_pedido(uint8_t c, uint16_t fracao)
     uint32_t v = (fracao > 10000u ? 10000u : fracao) * 4u / 5u;
     if (c == 0) TIM3->CCR1 = v; else if (c == 1) TIM3->CCR2 = v; else if (c == 2) TIM16->CCR1 = v;
 }
+
+/* O cristal que para deixa uma marca aqui, para o motivo aparecer depois do reinício. Ao ligar, a RAM vem com lixo, que não é marca.
+   A marca sai quando a pessoa reconhece a falha. */
+#define PAROU_1 0x29C1A5E7u
+#define PAROU_2 0x29D25A18u                /* parou de novo sem ninguém ter reconhecido no meio */
+static volatile uint32_t parou __attribute__((section(".noinit")));
+
 void placa_bate(bool n)   { if (n) GPIOB->BSRR = BIT(9); else GPIOB->BRR = BIT(9); }
 void placa_armar(bool n)  { if (n) GPIOB->BSRR = BIT(3); else GPIOB->BRR = BIT(3); }
 void placa_luz_bt(bool a) { if (a) GPIOC->BRR = BIT(13); else GPIOC->BSRR = BIT(13); }
@@ -175,11 +188,11 @@ void placa_le(leitura_t *l)
     l->vin_mv = (int32_t)(vin * 115u / 15u);           /* 100k e 15k */
     l->sai_mv = (int32_t)(sai * 2u);                   /* 47k e 47k */
     l->par_mv = (int32_t)(par * 2u);
-    uint32_t a = GPIOA->IDR, b = GPIOB->IDR, b2 = GPIOB->IDR, b3 = GPIOB->IDR, bordas = EXTI->PR & 7u;
+    uint32_t a = GPIOA->IDR, b = GPIOB->IDR, b2 = GPIOB->IDR, b3 = GPIOB->IDR, bordas = EXTI->PR & ECO_LINHAS;
     EXTI->PR = bordas;
-    l->eco_bordas = (uint8_t)bordas;
+    l->eco_bordas = (uint8_t)((bordas & 3u) | (bordas >> 13 & 4u));
     for (uint8_t c = 0; c < CANAIS; c++) {
-        l->eco[c] = !(a & BIT(c));
+        l->eco[c] = !(c < 2 ? a & BIT(c) : b & BIT(15));
         l->saturou[c] = !(a & BIT(3 + c));
         l->saude[c] = !(b & b2 & b3 & SAUDE_PINO[c]);     /* apagada só se as três leituras disserem: contra ruído, sem esperar */
     }
@@ -283,13 +296,45 @@ static void pino(gpio_t *g_, uint32_t n, uint32_t modo, uint32_t dreno, uint32_t
     g_->MODER = (g_->MODER & ~(3u << (2 * n))) | modo << (2 * n);
 }
 
+static cristal_t cristal;
+cristal_t placa_cristal(void) { return cristal; }
+void placa_cristal_reconhece(void) { parou = 0; }
+
+static bool pronto(uint32_t bit)            /* espera um aviso do RCC; falso: acabou o prazo contado pelo SysTick */
+{
+    while (!(RCC->CR & bit)) if (SYSTICK->CTRL & BIT(16)) return false;
+    return true;
+}
+
 static void relogio(void)
 {
     FLASH->ACR = 0x11;                      /* um ciclo de espera e busca antecipada, antes de subir a velocidade */
     while ((FLASH->ACR & 7u) != 1u) { }
-    RCC->CFGR = 0x00280000u;                /* 8 MHz / 2 x 12 */
-    RCC->CR |= BIT(24);
-    while (!(RCC->CR & BIT(25))) { }
+    SYSTICK->LOAD = CRISTAL_ESPERA_MS * 8000u - 1u; SYSTICK->VAL = 0; SYSTICK->CTRL = 5;      /* prazo do cristal, contado a 8 MHz pelo relógio interno */
+    cristal = parou == PAROU_1 ? CRISTAL_PAROU : CRISTAL_BOM;
+    bool bom = parou != PAROU_2;            /* parte e para, sempre: nem tenta, senão reiniciaria sem parar e o celular nunca saberia o motivo */
+    if (bom) { RCC->CR |= BIT(16); bom = pronto(BIT(17)); }
+    if (bom) {
+        RCC->CFGR2 = 0;
+        RCC->CFGR = 0x00050000u;            /* cristal de 16 MHz / 1 x 3 */
+        RCC->CR |= BIT(24);
+        bom = pronto(BIT(25));
+    }
+    if (bom) {                              /* CSS: vigia o cristal já antes da troca, senão uma parada logo depois dela não deixaria o motivo */
+        RCC->AHBENR |= BIT(18);             /* o NMI escreve em GPIOB e TIM1 */
+        RCC->APB2ENR |= BIT(11);
+        (void)RCC->APB2ENR;
+        RCC->CR |= BIT(19);
+    } else {                                /* só para o celular poder conectar e mostrar o motivo */
+        cristal = CRISTAL_FALTA;
+        parou = 0;                          /* a próxima partida tenta de novo */
+        RCC->CR &= ~(BIT(24) | BIT(16));
+        while (RCC->CR & BIT(25)) { }
+        RCC->CFGR = 0x00280000u;            /* relógio interno: 8 MHz / 2 x 12 */
+        RCC->CR |= BIT(24);
+        while (!(RCC->CR & BIT(25))) { }
+    }
+    SYSTICK->CTRL = 0;
     RCC->CFGR |= 2u;
     while ((RCC->CFGR & 12u) != 8u) { }
 }
@@ -325,7 +370,7 @@ static void perifericos(void)
     TIM16->CR1 = BIT(7) | BIT(0);
 
     /* primeiro o nível, depois a função do pino */
-    GPIOA->BSRR = BIT(11) | BIT(12) | LIGA_PINOS;           /* POL_3 apagado, rádio desligado */
+    GPIOA->BSRR = BIT(2) | BIT(11) | BIT(12) | LIGA_PINOS;  /* TX do PC em repouso, POL_3 apagado, rádio desligado */
     GPIOB->BSRR = BIT(12) | BIT(13) | BIT(4) | BIT(5) | BIT(8);
     GPIOB->BRR = BIT(3) | BIT(6) | BIT(9);                  /* ARMAR, dados do rádio e BATE em zero */
     GPIOC->BSRR = BIT(13);
@@ -341,14 +386,17 @@ static void perifericos(void)
     pino(GPIOB, 6, 1, 0, 0, 0);        /* BT_TX em zero antes de desligar o módulo */
     pino(GPIOA, 12, 1, 0, 0, 0);
     pino(GPIOB, 7, 2, 0, 0, 0);
-    pino(GPIOC, 13, 1, 1, 0, 0);
+    pino(GPIOC, 13, 1, 1, 1, 0);       /* resistor interno: o pino J11 vai de 0 a 3,3 V no osciloscópio */
+    pino(GPIOA, 2, 1, 0, 0, 0);        /* TX do PC: nível alto, que é a serial parada */
+    pino(GPIOA, 15, 0, 0, 1, 0);       /* RX do PC: resistor interno para 3,3 V, para não flutuar sem nada ligado */
     pino(GPIOA, 6, 3, 0, 0, 0);
     pino(GPIOA, 7, 3, 0, 0, 0);
     pino(GPIOB, 0, 3, 0, 0, 0);
 
-    EXTI->RTSR |= 7u;                                        /* bordas de ECO: só o registro, sem interrupção */
-    EXTI->FTSR |= 7u;
-    EXTI->IMR |= 7u;
+    SYSCFG_EXTICR4 = 1u << 12;                               /* linha 15 vem da porta B; as linhas 0 e 1 já vêm da porta A */
+    EXTI->RTSR |= ECO_LINHAS;                                /* bordas de ECO: só o registro, sem interrupção */
+    EXTI->FTSR |= ECO_LINHAS;
+    EXTI->IMR |= ECO_LINHAS;
 
     ADC->CFGR2 = 2u << 30;                                   /* 48 / 4 = 12 MHz */
     ADC->CR = BIT(31);
@@ -360,7 +408,7 @@ static void perifericos(void)
     ADC->CFGR1 = BIT(12);
     ADC_CCR = BIT(22);
 
-    USART1->BRR = 417;                                       /* 115200 */
+    USART1->BRR = 416;                                       /* 115385 baud, 0,16% acima; com fração zero o receptor tolera 3,75%, e não 3,33% (RM0360, tabelas 89 e 90) */
     USART1->CR1 = BIT(0) | BIT(2) | BIT(3) | BIT(5);
 
     SYSTICK->LOAD = 23999; SYSTICK->VAL = 0; SYSTICK->CTRL = 7;
@@ -372,7 +420,6 @@ static void perifericos(void)
 
 static void cachorro(void)                                   /* reinicia o chip se o laço parar: de 67 a 133 ms */
 {
-    IWDG->KR = 0xCCCC;
     IWDG->KR = 0x5555;
     IWDG->PR = 1;
     IWDG->RLR = 499;
@@ -380,16 +427,28 @@ static void cachorro(void)                                   /* reinicia o chip 
     IWDG->KR = 0xAAAA;
 }
 
+static void apaga_tudo(void) { TIM1->BDTR = LIGA_FREIO; GPIOB->BRR = BIT(3) | BIT(9); }      /* LIGA, ARMAR e BATE */
+
 void Falha_Handler(void)                                     /* erro do processador: apaga tudo e deixa o cão reiniciar */
 {
     trava();
-    TIM1->BDTR = BIT(10);
-    GPIOB->BRR = BIT(3) | BIT(9);
+    apaga_tudo();
     for (;;) { }
+}
+
+/* CSS: o cristal parou. O freio já apagou LIGA, sem esperar o programa, e o chip já passou para o relógio interno, a 8 MHz.
+   Na partida, antes de perifericos(), LIGA ainda não passou para o TIM1: não há o que apagar. */
+void NMI_Handler(void)
+{
+    apaga_tudo();
+    parou = parou == PAROU_1 ? PAROU_2 : PAROU_1;
+    RCC->CIR = BIT(23);                                      /* CSSC: apaga o aviso; enquanto ele está de pé o NMI se repete */
+    for (;;) { }                                             /* o cão reinicia: está ligado desde o começo de main */
 }
 
 int main(void)
 {
+    IWDG->KR = 0xCCCC;                                       /* o cão vale desde já, com o prazo de fábrica (328 ms ou mais): nenhuma espera da partida fica sem fim */
     relogio();
     perifericos();
     cachorro();

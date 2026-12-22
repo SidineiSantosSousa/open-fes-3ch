@@ -18,6 +18,16 @@ typedef struct {
 typedef struct { uint8_t canal; bool saturou[2]; bool incompleto; } pulso_fim_t;
 
 uint32_t placa_us(void);
+
+/* Cristal do relógio. O valor não muda depois da partida: se o cristal parar, a placa apaga tudo e reinicia o programa. */
+typedef enum {
+    CRISTAL_BOM,
+    CRISTAL_PAROU,            /* parou, o programa reiniciou e ele voltou: é falha a reconhecer */
+    CRISTAL_FALTA             /* esta partida segue com o relógio interno, só para avisar: não pode armar nem testar */
+} cristal_t;
+cristal_t placa_cristal(void);
+void placa_cristal_reconhece(void);           /* a pessoa reconheceu a parada: outro reinício não repete o aviso */
+
 bool placa_pulso(const pulso_t *p);           /* falso: ocupado ou tarde demais */
 bool placa_pulso_livre(void);
 void placa_pulso_corta(void);                 /* apaga LIGA na hora, mesmo no meio da fase */

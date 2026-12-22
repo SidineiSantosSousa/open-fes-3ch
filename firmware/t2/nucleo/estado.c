@@ -23,6 +23,7 @@ void estado_inicia(void)
     ajuste_t j;
     memoria_ajuste(&j);
     a.p.desvio_mv = j.desvio_dif_mv > CALIBRA_MAX_MV || j.desvio_dif_mv < -CALIBRA_MAX_MV ? 0 : j.desvio_dif_mv;
+    if (placa_cristal() != CRISTAL_BOM) estado_para(M_CRISTAL, 0xFF);
 }
 
 static void vai(estado_t e) { a.p.estado = e; a.ms = 0; }
@@ -185,6 +186,8 @@ resposta_t ordem_parar(void)
 resposta_t ordem_reconhecer(void)
 {
     if (a.p.estado != ST_FALHA) return R_ESTADO;
+    if (placa_cristal() == CRISTAL_FALTA) return R_TRAVADO;      /* em falha até desligar: é o que impede armar e testar sem o cristal */
+    placa_cristal_reconhece();
     a.solta_ms = 0;
     vai(ST_ESPERA);
     return R_FEITO;

@@ -281,15 +281,14 @@
         "line_style": 0,
         "microvia_diameter": 0.3,
         "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.15,
+        "via_diameter": 0.5,
+        "via_drill": 0.3,
+        "wire_width": 6,
         "name": "Default",
-        "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 2147483647,
-        "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.15,
-        "tuning_profile": "",
-        "via_diameter": 0.5,
-        "via_drill": 0.3,
-        "wire_width": 6
+        "priority": 2147483647
       },
       {
         "bus_width": 12,
@@ -300,15 +299,14 @@
         "line_style": 0,
         "microvia_diameter": 0.3,
         "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.15,
+        "via_diameter": 0.5,
+        "via_drill": 0.3,
+        "wire_width": 6,
         "name": "CONTROLE",
-        "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 0,
-        "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.15,
-        "tuning_profile": "",
-        "via_diameter": 0.5,
-        "via_drill": 0.3,
-        "wire_width": 6
+        "priority": 0
       },
       {
         "bus_width": 12,
@@ -319,15 +317,14 @@
         "line_style": 0,
         "microvia_diameter": 0.3,
         "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.15,
+        "via_diameter": 0.5,
+        "via_drill": 0.3,
+        "wire_width": 6,
         "name": "ILHA1",
-        "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 1,
-        "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.15,
-        "tuning_profile": "",
-        "via_diameter": 0.5,
-        "via_drill": 0.3,
-        "wire_width": 6
+        "priority": 1
       },
       {
         "bus_width": 12,
@@ -338,15 +335,14 @@
         "line_style": 0,
         "microvia_diameter": 0.3,
         "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.15,
+        "via_diameter": 0.5,
+        "via_drill": 0.3,
+        "wire_width": 6,
         "name": "ILHA2",
-        "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 2,
-        "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 0.15,
-        "tuning_profile": "",
-        "via_diameter": 0.5,
-        "via_drill": 0.3,
-        "wire_width": 6
+        "priority": 2
       },
       {
         "bus_width": 12,
@@ -357,22 +353,21 @@
         "line_style": 0,
         "microvia_diameter": 0.3,
         "microvia_drill": 0.1,
-        "name": "ILHA3",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 3,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.15,
-        "tuning_profile": "",
         "via_diameter": 0.5,
         "via_drill": 0.3,
-        "wire_width": 6
+        "wire_width": 6,
+        "name": "ILHA3",
+        "priority": 3
       }
     ],
     "meta": {
       "version": 5
     },
     "net_colors": {},
-    "netclass_assignments": {},
+    "netclass_assignments": null,
     "netclass_patterns": [
       {
         "netclass": "CONTROLE",
@@ -904,6 +899,14 @@
       },
       {
         "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/J5_RX"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/J5_TX"
+      },
+      {
+        "netclass": "CONTROLE",
         "pattern": "/Controle e Bluetooth/NRST"
       },
       {
@@ -913,6 +916,14 @@
       {
         "netclass": "CONTROLE",
         "pattern": "/Controle e Bluetooth/PAR_ADC"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/PC_RX"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/PC_TX"
       },
       {
         "netclass": "CONTROLE",
@@ -929,6 +940,14 @@
       {
         "netclass": "CONTROLE",
         "pattern": "/Controle e Bluetooth/VIN_ADC"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/XTAL_IN"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "/Controle e Bluetooth/XTAL_OUT"
       },
       {
         "netclass": "CONTROLE",
@@ -1205,6 +1224,14 @@
       {
         "netclass": "CONTROLE",
         "pattern": "Net-(J1-Pin_1)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(J11-Pin_1)"
+      },
+      {
+        "netclass": "CONTROLE",
+        "pattern": "Net-(J5-Pin_4)"
       },
       {
         "netclass": "ILHA1",
@@ -1544,15 +1571,7 @@
       },
       {
         "netclass": "CONTROLE",
-        "pattern": "unconnected-(U5-PA15-Pad38)"
-      },
-      {
-        "netclass": "CONTROLE",
         "pattern": "unconnected-(U5-PB1-Pad19)"
-      },
-      {
-        "netclass": "CONTROLE",
-        "pattern": "unconnected-(U5-PB15-Pad28)"
       },
       {
         "netclass": "CONTROLE",
@@ -1561,14 +1580,6 @@
       {
         "netclass": "CONTROLE",
         "pattern": "unconnected-(U5-PC15-Pad4)"
-      },
-      {
-        "netclass": "CONTROLE",
-        "pattern": "unconnected-(U5-PF0-Pad5)"
-      },
-      {
-        "netclass": "CONTROLE",
-        "pattern": "unconnected-(U5-PF1-Pad6)"
       },
       {
         "netclass": "CONTROLE",
