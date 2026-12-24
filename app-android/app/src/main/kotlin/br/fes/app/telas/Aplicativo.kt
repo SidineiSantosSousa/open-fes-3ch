@@ -152,7 +152,8 @@ private fun Moldura(t: Tela, central: Central, demonstracao: Demonstracao, pedeP
                 if (!digitando) Column((if (deitado) Modifier.weight(1f, fill = false) else Modifier.heightIn(max = altura * if (apertado) 0.26f else 0.4f)).testTag("avisos").verticalScroll(rememberScrollState())) { Avisos(t, central, folha) }
                 HorizontalDivider(thickness = 2.dp, color = c.linha)
                 /* a nota cede o lugar ao aviso: assim ele não cobre os botões do canal */
-                if (!digitando && acao != null && (acao.faz != null || t.aviso == null)) BotaoDeAcao(acao)
+                if (!digitando && folha != Folha.CONFERENCIA && t.vista.pedeToque) Contracao(t, central)
+                else if (!digitando && acao != null && (acao.faz != null || t.aviso == null)) BotaoDeAcao(acao)
                 PararTodos(t.vista.podeParar) { central.parar() }
                 if (!digitando) Abas(if (folha == null) aba else null, vai)
             }
@@ -204,8 +205,11 @@ private fun Topo(t: Tela, apertado: Boolean, aberto: Boolean, aparelho: () -> Un
     val tinta = if (ligado) c.sobreTinta else c.tinta
     Column(Modifier.fillMaxWidth().background(if (ligado) c.tinta else c.folha).padding(16.dp, if (apertado) 4.dp else 8.dp)) {
         FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
-            Texto(titulo(t), Modifier.padding(end = 12.dp).testTag("estado").semantics { heading(); liveRegion = LiveRegionMode.Polite }, if (apertado) Letra.secao else Letra.titulo, tinta)
-            tempo(t.vista)?.takeIf { t.vista.atual || !apertado }?.let { (texto, fala) -> Texto(texto, Modifier.testTag("tempo").semantics { contentDescription = fala }, Letra.numero, tinta) }
+            val letra = if (apertado) Letra.secao else Letra.titulo
+            val titulo = @Composable { Texto(titulo(t), Modifier.padding(end = 12.dp).testTag("estado").semantics { heading(); liveRegion = LiveRegionMode.Polite }, letra, tinta) }
+            /* com o estímulo ligado, o texto que muda não pode trocar de linha: empurraria os botões da corrente */
+            if (t.vista.fase == Fase.ATIVO) LugarFixo((if (t.vista.pedeToque) ESPERANDO else EM_ZERO) + "  ", letra, texto = titulo) else titulo()
+            tempo(t.vista)?.takeIf { t.vista.atual || !apertado }?.let { (texto, fala) -> LugarFixo(if (t.vista.fase == Fase.ATIVO) "Restam 60:00" else "", Letra.numero) { Texto(texto, Modifier.testTag("tempo").semantics { contentDescription = fala }, Letra.numero, tinta) } }
         }
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("aparelho").clickable(onClickLabel = if (aberto) "fechar a tela do aparelho" else "abrir a tela do aparelho", role = Role.Button, onClick = aparelho),
@@ -242,10 +246,10 @@ private fun Avisos(t: Tela, central: Central, folha: Folha?) {
     if (a != null) Faixa(a.titulo, a.texto, a.grave, "aviso") { Botao("Entendi", Modifier.fillMaxWidth().testTag("fecha-aviso")) { if (SystemClock.uptimeMillis() - surgiu >= 700) central.fechaAviso() } }
     if (a?.grave != true) {                                     /* um aviso grave aberto já fala disto */
         if (v.semNoticia) Faixa("Não sei se o aparelho parou", "Para garantir, aperte o botão vermelho da caixa.", true, "sem-noticia") { if (t.modo == Modo.NENHUM) Botao("Já apertei", Modifier.fillMaxWidth().testTag("ja-apertei")) { central.jaApertei() } }
-        else if (v.fase == Fase.FALHA && e != null) Faixa("O aparelho parou por falha", listOfNotNull(Motivo.texto(e.motivo, e.canalMotivo), Motivo.oQueFazer(e.motivo)).joinToString(" "), true, "aviso-falha")
+        else if (v.fase == Fase.FALHA && e != null) Faixa("O aparelho parou por falha", Motivo.recado(e.motivo, e.canalMotivo), true, "aviso-falha")
     }
     v.recusa?.takeIf { folha != Folha.APARELHO }?.let { Faixa("O aparelho recusou a conexão", it.texto, tag = "aviso-recusa") }
-    if (v.atual && e?.paradaApertada == true && v.fase != Fase.TESTE) Faixa("O botão de parada está apertado", "Solte o botão da caixa para continuar.", tag = "parada-apertada")
+    if (v.atual && e?.paradaApertada == true && v.fase != Fase.TESTE) Faixa("O botão de parada está apertado", soltarOBotao(v), tag = "parada-apertada")
 }
 
 @Composable

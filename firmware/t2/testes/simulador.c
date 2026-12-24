@@ -124,11 +124,19 @@ static void pulso_anda(void)
             if (S.i[c].us_saude == 0 || (S.i[c].saude && !M.sem_trava[c] && M.us - S.i[c].us_saude < 50000)) sim_infracao("LIGA_%d só %u us depois de SAUDE", c + 1, M.us - S.i[c].us_saude);
             M.pulsos[c]++;
         }
+        if (e == 2 && M.sem_segunda) { M.sem_segunda--; S.fim.incompleto = true; e = 4; }
         if (e == 2) S.i[c].pol = !S.p.pol;
         S.etapa = e; S.amostrou = false;
     }
     if ((e == 1 || e == 3) && !S.amostrou && (e == 1 ? t : t - f - g) + 10 >= f) { S.fim.saturou[e == 3] = S.i[c].sat; S.amostrou = true; }
-    if (e == 4) { S.ativo = false; S.pronto = true; S.fim.canal = (uint8_t)c; S.fim_anterior = M.us; S.etapa = 0; }
+    if (e == 4) { S.ativo = M.liga[c] = false; S.pronto = true; S.fim.canal = (uint8_t)c; S.fim_anterior = M.us; S.etapa = 0; }
+}
+
+static uint32_t ate_borda(uint32_t d)                         /* o passo nunca atravessa o começo ou o fim de uma fase: as duas saem com a mesma largura */
+{
+    int32_t t = (int32_t)(M.us - S.t0), f = S.p.fase_us, g = S.p.intervalo_us, b[4] = { 0, f, f + g, 2 * f + g };
+    for (int i = 0; i < 4; i++) if (b[i] > t && (uint32_t)(b[i] - t) < d) d = (uint32_t)(b[i] - t);
+    return d;
 }
 
 static void passa(uint32_t us)
@@ -136,6 +144,7 @@ static void passa(uint32_t us)
     while (us) {
         bool perto = S.ativo && (int32_t)(M.us - S.t0) > -600;
         uint32_t d = perto ? 10 : 100; if (d > us) d = us;
+        if (perto) d = ate_borda(d);
         pulso_anda();
         fisica(d);
         M.us += d; us -= d;
@@ -327,7 +336,7 @@ static void confere_ms(void)
     if (S.bate_vivo && M.us - S.us_bate > 2000) S.bate_vivo = false;
 }
 
-static void meio_ms(void)
+void sim_meio(void)
 {
     if (setjmp(fora) == 0) {
         pode_sair = true;
@@ -336,5 +345,5 @@ static void meio_ms(void)
     }
     pode_sair = false;
 }
-void sim_anda(uint32_t ms) { for (uint32_t k = 0; k < ms * 2 && !M.sem_energia; k++) meio_ms(); }
+void sim_anda(uint32_t ms) { for (uint32_t k = 0; k < ms * 2 && !M.sem_energia; k++) sim_meio(); }
 void sim_atrasa(uint32_t ms) { for (uint32_t k = 0; k < ms; k++) { passa(1000); confere_tempo(); } fes_passo(ms * 2); }

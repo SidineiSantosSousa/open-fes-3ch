@@ -15,6 +15,7 @@ class AparelhoFicticio(
         val fim get() = inicio + subida + firme + descida
         /** Corrente máxima, em µA: 50 mA ou 30 µC por fase. */
         val teto get() = minOf(50_000, 30_000_000 / fase)
+        val desce get() = inicio + subida + firme               /* aqui começa a rampa de descida */
         fun envelope(t: Int): Int = when {                      /* 0 a 1000 */
             t < inicio || t >= fim -> 0
             t < inicio + subida -> (t - inicio) * 1000 / subida
@@ -22,15 +23,19 @@ class AparelhoFicticio(
             else -> (fim - t) * 1000 / descida
         }
     }
-    private class Programa(val frequencia: Int, val intervalo: Int, val ciclo: Int, val sessao: Int, val canais: List<CanalPrograma>)
+    private class Programa(val frequencia: Int, val intervalo: Int, val porToque: Boolean, val ciclo: Int, val sessao: Int, val canais: List<CanalPrograma>)
 
     /** Saída de um canal. Correntes em µA. */
     private class Saida {
         var alvo = 0; var aplicada = 0; var agora = 0; var envelope = 0
+        /** Relógio do canal, de 0 ao ciclo. Por toque, para no fim e espera. */ var cicloMs = 0
+        /** Por toque: o pulso mais forte que já saiu, desde a última vez que a pessoa baixou. */ var sentida = 0
         var provada = 0; var satura = 0; var saturado = false; var solto = false
+        var contou = 0L                                         /* primeiro ESTADO que contou que soltou */
+        var limite = 0L; var ainda = false                      /* o mesmo para o limite de tensão; e quem manda o apagou sem saber dele: o próximo ESTADO conta mesmo assim */
         var proximoUs = 0L
         fun apaga() { alvo = 0; aplicada = 0; agora = 0; envelope = 0 }
-        fun zera() { alvo = 0; aplicada = 0; provada = 0; satura = 0; saturado = false }
+        fun zera() { alvo = 0; aplicada = 0; provada = 0; sentida = 0; satura = 0; saturado = false }
     }
 
     private var relogio = agora()                               /* até onde o aparelho já andou */
@@ -73,7 +78,6 @@ class AparelhoFicticio(
     private var programa: Programa? = null
     private var resumo = 0
     private val saidas = List(CANAIS) { Saida() }
-    private var cicloMs = 0
     private var sessaoMs = 0
     private var someMs = 0
     private var someTotal = 0
@@ -154,9 +158,9 @@ class AparelhoFicticio(
 
     private fun comeca() {
         val p = programa!!
-        cicloMs = 0; sessaoMs = 0; pulsou = false
+        sessaoMs = 0; pulsou = false
         val periodo = 1_000_000L / p.frequencia
-        saidas.forEachIndexed { i, s -> s.apaga(); s.zera(); s.solto = false; s.proximoUs = relogio * 1000 + 10_000 + i * (periodo / CANAIS) }
+        saidas.forEachIndexed { i, s -> s.apaga(); s.zera(); s.solto = false; s.cicloMs = if (p.porToque) p.ciclo else 0; s.proximoUs = relogio * 1000 + 10_000 + i * (periodo / CANAIS) }
     }
 
     /** Segundos que faltam, sem contar a rampa final. */
@@ -168,7 +172,6 @@ class AparelhoFicticio(
         var acabou = false
         if (fim) someMs = maxOf(0, someMs - 1)
         else {
-            if (++cicloMs >= p.ciclo) cicloMs = 0
             if (++sessaoMs >= p.sessao) {
                 acabou = true
                 someTotal = maxOf(1, (0 until CANAIS).maxOf { if (p.canais[it].ativo && saidas[it].agora > 0) p.canais[it].descida else 0 })
@@ -177,7 +180,15 @@ class AparelhoFicticio(
         }
         for ((c, s) in p.canais.zip(saidas)) {
             if (!c.ativo) continue
-            if (!fim && !acabou) { s.envelope = c.envelope(cicloMs); s.aplicada = minOf(s.alvo, s.aplicada + SUBIDA_UA) }
+            if (!fim) { if (s.cicloMs < p.ciclo) s.cicloMs++; if (s.cicloMs >= p.ciclo && !p.porToque) s.cicloMs = 0 }
+            if (!fim && !acabou) {
+                s.envelope = c.envelope(s.cicloMs)
+                if (p.porToque && !puxando(c, s)) {             /* a subida acaba aqui, e o próximo toque não vem mais forte do que um pulso que já saiu */
+                    s.alvo = minOf(s.alvo, maxOf(s.sentida, s.agora))
+                    if (s.envelope == 0) s.aplicada = minOf(s.aplicada, s.alvo)      /* só em repouso: a rampa de descida segue da altura em que estava */
+                }
+                if (s.aplicada < s.alvo) s.aplicada = minOf(s.alvo, s.aplicada + SUBIDA_UA)
+            }
             var ua = s.aplicada * s.envelope / 1000
             if (fim) ua = ua * (someMs * 1000 / someTotal) / 1000
             s.agora = if (ua < MINIMA_UA) 0 else ua
@@ -190,7 +201,8 @@ class AparelhoFicticio(
         val p = programa!!
         for ((i, s) in saidas.withIndex()) while (s.proximoUs <= relogio * 1000) {
             s.proximoUs += 1_000_000L / p.frequencia
-            if (s.agora > 0) { pulsou = true; contato(s, eletrodoSolto[i]) }
+            val solto = eletrodoSolto[i] && s.agora > ACENDE_UA
+            if (s.agora > 0) { pulsou = true; if (!solto) s.sentida = maxOf(s.sentida, minOf(s.agora, s.alvo)); contato(s, solto) }
         }
     }
 
@@ -207,6 +219,29 @@ class AparelhoFicticio(
         s.alvo = minOf(s.alvo, seguro); s.aplicada = minOf(s.aplicada, seguro)
     }
 
+    /** Da partida do canal até a rampa de descida. */
+    private fun puxando(c: CanalPrograma, s: Saida) = s.envelope > 0 && s.cicloMs < c.desce
+
+    /** Um toque. Ou todos os canais pedidos começam, ou nada muda. Quem está ligado e não foi pedido solta. */
+    private fun disparar(quais: Int): Resultado {
+        val p = programa
+        if (fase != Fase.ATIVO) return foraDaEspera()
+        if (!p!!.porToque) return Resultado.ESTADO
+        if (quais shr CANAIS != 0 || (0 until CANAIS).any { quais shr it and 1 == 1 && !p.canais[it].ativo }) return Resultado.CANAL
+        if ((0 until CANAIS).any { quais shr it and 1 == 1 && saidas[it].cicloMs < p.ciclo }) return Resultado.DESCANSO
+        for ((i, s) in saidas.withIndex()) { val c = p.canais[i]; if (quais shr i and 1 == 1) s.cicloMs = 0 else if (c.ativo && s.cicloMs < c.desce) s.cicloMs = c.desce + c.descida - c.descida * s.envelope / 1000 }
+        return Resultado.FEITO
+    }
+
+    /** Segundos até a próxima contração do ciclo ou, por toque, até poder tocar de novo. */
+    private fun faltaS(i: Int): Int {
+        val p = programa; val c = p?.canais?.get(i)
+        if (fase != Fase.ATIVO || c == null || !c.ativo) return 0
+        val t = saidas[i].cicloMs
+        val ms = when { p.porToque -> p.ciclo - t; t < c.inicio -> c.inicio - t; t < c.fim -> 0; else -> p.ciclo - t + c.inicio }
+        return minOf(255, (ms + 999) / 1000)
+    }
+
     /* ---- ordens ---- */
 
     private fun foraDaEspera() = if (fase == Fase.FALHA) Resultado.TRAVADO else Resultado.ESTADO
@@ -219,14 +254,14 @@ class AparelhoFicticio(
     }
 
     private fun programar(d: ByteArray): Pair<Resultado, Long> {
-        if (d.size != 6 + 10 * CANAIS) return Resultado.FORMATO to 0
+        if (d.size != 7 + 10 * CANAIS || d.u8(2) > 1) return Resultado.FORMATO to 0
         val canais = List(CANAIS) { i ->
-            val k = 6 + 10 * i
+            val k = 7 + 10 * i
             if (d.u8(k) > 1) return Resultado.FORMATO to 0
             CanalPrograma(d.u8(k) == 1, d.u8(k + 1), d.u16(k + 2), d.u16(k + 4) * 100, d.u8(k + 6) * 100, d.u16(k + 7) * 100, d.u8(k + 9) * 100)
         }
         if (fase != Fase.ESPERA) return foraDaEspera() to 0xFF00
-        val p = Programa(d.u8(0), d.u8(1), d.u16(2) * 100, d.u16(4) * 1000, canais)
+        val p = Programa(d.u8(0), d.u8(1), d.u8(2) == 1, d.u16(3) * 100, d.u16(5) * 1000, canais)
         programa = null
         val (campo, canal) = erro(p) ?: run { programa = p; resumo = crc16(d); return Resultado.FEITO to resumo.toLong() }
         return Resultado.FAIXA to (campo or (canal shl 8)).toLong()
@@ -242,7 +277,7 @@ class AparelhoFicticio(
             if (!c.ativo) continue
             if (c.fase !in 120..500) return 6 to i
             if (2 * c.fase * p.frequencia > 100_000) return 7 to i
-            if (c.subida > 10_000 || c.descida > 10_000 || c.fim == c.inicio || c.fim > p.ciclo) return 8 to i
+            if (c.subida > 10_000 || c.descida > 10_000 || c.fim == c.inicio || c.fim > p.ciclo || p.porToque && (c.subida + c.firme < 500 || c.firme < 1000 / p.frequencia + 100)) return 8 to i
             if (c.area == 0) return 9 to i
         }
         return if (p.canais.none { it.ativo }) 5 to 255 else null
@@ -270,12 +305,13 @@ class AparelhoFicticio(
         val s = saidas[i]
         if (ua <= s.alvo) {                                     /* baixar vale na hora */
             if (ua < s.alvo) s.saturado = false
-            s.alvo = ua; s.aplicada = minOf(s.aplicada, ua)
+            s.alvo = ua; s.aplicada = minOf(s.aplicada, ua); s.sentida = minOf(s.sentida, ua)
             if (ua == 0) s.zera()
             return Resultado.FEITO
         }
         return when {
             fase == Fase.TERMINANDO -> Resultado.ESTADO
+            programa!!.porToque && !puxando(c, s) -> Resultado.SEM_CONTRACAO
             ua > c.teto -> Resultado.FAIXA
             ua - s.alvo > PASSO_UA -> Resultado.PASSO
             s.saturado -> Resultado.SATURADO
@@ -307,7 +343,7 @@ class AparelhoFicticio(
 
     private fun fecha() {
         if (sessao != null && fase.energizada) para(Motivo.SEM_COMUNICACAO)
-        sessao?.fill(0)
+        sessao?.fill(0); for (s in saidas) s.ainda = false
         sessao = null; proposta = null
     }
 
@@ -338,7 +374,7 @@ class AparelhoFicticio(
         val ms = idade(d.u32(0))
         if (ms == null || ms >= VIVO_MS) { responde(q.tipo, q.conta, Resultado.VELHA); return }
         caladoMs = minOf(caladoMs, ms)                          /* conta da idade, não da chegada */
-        if (q.tipo != Tipo.VIVO) ordem(q.tipo, q.conta, d.copyOfRange(4, d.size))
+        if (q.tipo != Tipo.VIVO) ordem(q.tipo, q.conta, d.u32(0), d.copyOfRange(4, d.size))
     }
 
     private fun ola(d: ByteArray) {
@@ -352,19 +388,25 @@ class AparelhoFicticio(
         fecha()
         sessao = nova
         recebido = conta; enviado = 0; caladoMs = 0; estadoMs = ESTADO_MS
-        marcas.clear()
+        marcas.clear(); for (s in saidas) { s.contou = 0; s.limite = 0 }
         responde(Tipo.CONFIRMA, conta, Resultado.FEITO)
         marca()
     }
 
-    private fun ordem(tipo: Int, conta: Long, d: ByteArray) {
+    private fun ordem(tipo: Int, conta: Long, citado: Long, d: ByteArray) {
         var extra = 0L
         val r = when {
             tipo == Tipo.TESTAR && d.size == 1 && d.u8(0) == 0xA5 -> testar()
             tipo == Tipo.PROGRAMA -> programar(d).also { extra = it.second }.first
             tipo == Tipo.ARMAR && d.size == 2 -> armar(d.u16(0))
             tipo == Tipo.INICIAR && d.isEmpty() -> iniciar()
-            tipo == Tipo.CORRENTE && d.size == 3 -> corrente(d.u8(0), d.u16(1) * 10)
+            tipo == Tipo.CORRENTE && d.size == 3 -> {
+                val s = saidas.getOrNull(d.u8(0)); if (s != null) extra = (if (s.saturado) 1L else 0L) or (if (s.solto) 2L else 0L)
+                if (s != null && s.saturado && (s.limite == 0L || citado < s.limite)) s.ainda = true
+                /* soltou e quem manda ainda não sabe: o que ele pediu para baixar chegaria aqui como subida */
+                if (s != null && s.solto && d.u16(1) != 0 && (s.contou == 0L || citado < s.contou)) Resultado.ESTADO else corrente(d.u8(0), d.u16(1) * 10)
+            }
+            tipo == Tipo.DISPARAR && d.size == 1 -> disparar(d.u8(0))
             tipo == Tipo.RECONHECER && d.isEmpty() -> reconhecer()
             tipo == Tipo.CALIBRAR && d.size == 2 -> calibrar(d.s16(0))
             else -> Resultado.FORMATO
@@ -379,10 +421,10 @@ class AparelhoFicticio(
         val par = if (paradaApertada) 0 else PAR_MV
         /* pareamento aparece fechado, como na placa depois que o celular entra */
         var d = byteArrayOf(fase.ordinal.toByte(), motivo.toByte(), (canalMotivo ?: 255).toByte(), passo.toByte(),
-            (bit(testeFeito, 0) or bit(programa != null, 1) or bit(paradaApertada, 2)).toByte(), ((travaMs + 999) / 1000).toByte()) +
+            (bit(testeFeito, 0) or bit(programa != null, 1) or bit(paradaApertada, 2) or bit(programa?.porToque == true, 4)).toByte(), ((travaMs + 999) / 1000).toByte()) +
             le16(restaS()) + le16(VIN_MV) + le16(par) + le16(if (ilhas) par - QUEDA_MV else 0) + le32(recebido) + le16(0) + le16(recusadas + leitor.ruins)
-        for (s in saidas) d += le16(s.alvo / 10) + le16(s.agora / 10) + (bit(s.saturado, 0) or bit(s.solto, 1) or bit(s.envelope > 0, 2) or bit(ilhas, 3)).toByte()
-        enviado++
+        for ((i, s) in saidas.withIndex()) d += le16(s.alvo / 10) + le16(s.agora / 10) + (bit(s.saturado || s.ainda, 0) or bit(s.solto, 1) or bit(s.envelope > 0, 2) or bit(ilhas, 3) or bit(fase == Fase.ATIVO && programa!!.canais[i].ativo && puxando(programa!!.canais[i], s), 4)).toByte() + faltaS(i).toByte()
+        enviado++; for (s in saidas) { s.contou = if (!s.solto) 0 else if (s.contou > 0) s.contou else enviado; s.limite = if (!s.saturado) 0 else if (s.limite > 0) s.limite else enviado; s.ainda = false }
         marca()
         manda(k, Tipo.ESTADO, enviado, d + le16(correcao))
     }
@@ -401,8 +443,9 @@ class AparelhoFicticio(
         const val SUBIDA_UA = 5                                 /* por ms */
         const val PASSO_UA = 2000
         const val MINIMA_UA = 1000
-        const val SATUROU_MIN_UA = 7000
+        const val SATUROU_MIN_UA = 10 * Controle.PERCEBE_SOLTO
         const val SATUROU_PULSOS = 5
+        const val ACENDE_UA = 6000                              /* na simulação da placa, com menos que isto o circuito nem acusa o eletrodo solto */
         const val BOTAO_MS = 60_000
         const val TRAVA_CANAL = 24
         const val PULO_MS = 60_000L

@@ -6,6 +6,9 @@ import br.fes.nucleo.Chave
 import br.fes.nucleo.Fase
 import br.fes.nucleo.Ligacao
 import br.fes.nucleo.Parada
+import br.fes.app.telas.EM_ZERO
+import br.fes.app.telas.ESPERANDO
+import br.fes.app.telas.titulo
 import java.util.PriorityQueue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -92,6 +95,63 @@ class CentralTeste {
         s.anda(5000); assertEquals("nada recomeça", Fase.ESPERA, t.vista.fase)
     }
 
+    private val correntes get() = t.registro.map { it.texto }.filter { "corrente pedida" in it }
+
+    @Test fun arrastarABarraSobeAosPoucosEAnotaUmaVez() {
+        ativa(); assertFalse("sem pegar a barra, nada", c.leva(0, 2000)); val n = correntes.size
+        assertTrue(c.pega(0)); assertTrue(c.leva(0, 900)); assertTrue(c.leva(0, 1000)); c.larga(0); assertEquals(1000, t.vista.ponto(0)); assertTrue(t.vista.corrente[0] < 200)
+        var antes = t.vista.corrente[0]; val fim = s.t + 60_000
+        while (t.vista.corrente[0] < 1000) { s.anda(50); val a = t.vista.corrente[0]; assertTrue("$antes, $a", a - antes in 0..100); antes = a; assertTrue(s.t < fim) }
+        s.anda(300); assertNull(t.vista.destino[0]); assertEquals(listOf("Canal 1: corrente pedida 10,0 mA."), correntes.drop(n)); assertEquals(emptyList<Aviso>(), s.avisos)
+        assertTrue(c.pega(0)); assertTrue(c.leva(0, 300)); c.larga(0); ate("descer", 200) { t.vista.corrente[0] == 300 }
+        assertFalse(c.pega(-1)); assertFalse(c.pega(7)); assertFalse(c.leva(7, 100)); c.larga(9); c.desiste(-2)
+    }
+
+    /** Tela fora da frente, eletrodo solto, "Parar todos" e queda: a corrente não sobe mais, nem quando tudo volta. */
+    @Test fun nadaSobeDepois() {
+        ativa(); fun sobe() { assertTrue(c.pega(0)); assertTrue(c.leva(0, 4000)); ate("8 mA") { t.vista.corrente[0] >= 800 } }
+        sobe(); c.paraDeSubir(); s.anda(200); val v = t.vista.corrente[0]; assertFalse(c.leva(0, 4000)); s.anda(30_000); assertEquals(v, t.vista.corrente[0]); assertNull(t.vista.destino[0])
+        val caixa = s.caminho!!.caixa
+        sobe(); caixa.eletrodoSolto(0, true); ate("soltar") { t.vista.estado!!.canais[0].solto }; assertNull(t.vista.destino[0]); caixa.eletrodoSolto(0, false); s.anda(30_000); assertEquals(0, t.vista.corrente[0]); assertTrue("o aviso continua", t.vista.estado!!.canais[0].solto)
+        sobe(); c.parar(); assertFalse(c.leva(0, 4000)); ate("parar") { t.vista.parada == Parada.NENHUMA && t.vista.podeArmar }; assertFalse(c.pega(0))
+        assertTrue(c.armar()); ate("armar") { t.vista.podeIniciar }; assertTrue(c.iniciar()); ate("iniciar") { t.vista.podeSubir(0) }; s.anda(30_000); assertEquals(0, t.vista.corrente[0])
+        sobe(); s.caminho!!.cai(); s.anda(100); assertNull(t.vista.destino[0]); assertFalse(c.pega(0)); c.paraDeSubir()
+    }
+
+    /** O sistema tomou o toque no meio do arrasto: não é largar, e nada mais sobe. */
+    @Test fun perderOToqueAcabaASubida() {
+        ativa(); assertTrue(c.pega(0)); assertTrue(c.leva(0, 4000)); ate("8 mA") { t.vista.corrente[0] >= 800 }; c.desiste(0); s.anda(200)
+        val v = t.vista.corrente[0]; assertNull(t.vista.destino[0]); s.anda(30_000); assertEquals(v, t.vista.corrente[0]); assertFalse(c.leva(0, 4000))
+    }
+
+    /** Por toque, o título só convida a tocar quando algum botão aceita. */
+    @Test fun tituloPorToque() {
+        conecta(); assertTrue(c.escolhe("cauraugh")); assertTrue(c.leituraDaFase(200)); val a = t.escolha!!.ajustes; assertTrue(c.muda(a.copy(canais = a.canais.map { if (it.ativo) it.copy(areaCm2 = 16) else it }))); assertEquals(emptyList<String>(), t.escolha!!.ajustes.problemas())
+        testa { s.caminho!!.caixa.botaoParada(it) }; assertTrue(c.armar()); ate("armar") { t.vista.podeIniciar }; assertTrue(c.iniciar()); ate("iniciar") { t.vista.podeContrair(0) }
+        val ditos = mutableListOf(titulo(t)); fun nota() { val x = titulo(t); if (x != ditos.last()) ditos += x; assertEquals("$ditos", x == ESPERANDO, t.vista.podeContrair(0)) }
+        assertTrue(c.contrai(0)); s.anda(500); repeat(700) { s.anda(50); nota() }
+        assertEquals(listOf(ESPERANDO, EM_ZERO, "Descanso", ESPERANDO), ditos)
+    }
+
+    /** Dois botões, um em descanso e o outro pronto: ainda dá para tocar. */
+    @Test fun tituloComDoisBotoes() {
+        conecta(); assertTrue(c.escolhe("ramirez")); assertTrue(c.destrava(true)); val a = t.escolha!!.ajustes; assertTrue(c.muda(a.copy(fase = 300, ligado = 40, repouso = 100, canais = a.canais.map { if (it.ativo) it.copy(areaCm2 = 16) else it }))); assertEquals(emptyList<String>(), t.escolha!!.ajustes.problemas())
+        testa { s.caminho!!.caixa.botaoParada(it) }; assertTrue(c.armar()); ate("armar") { t.vista.podeIniciar }; assertTrue(c.iniciar()); ate("iniciar") { t.vista.podeContrair(0) && t.vista.podeContrair(1) }
+        assertTrue(c.contrai(0)); s.anda(500); ate("acabar a contração", 20_000) { (0 until 3).none(t.vista::contraindo) }
+        assertTrue(t.vista.faltaBotao(0) > 0); assertEquals(0, t.vista.faltaBotao(1)); assertEquals(ESPERANDO, titulo(t))
+        assertTrue(c.contrai(1)); s.anda(500); assertEquals(EM_ZERO, titulo(t))
+        /* o primeiro fica com 8 mA guardados e descansa: tocar no segundo, ainda em zero, não estimula ninguém */
+        ate("pronto", 30_000) { t.vista.podeContrair(0) }; assertTrue(c.contrai(0)); ate("contrair") { t.vista.podeSubir(0) }; assertTrue(c.pega(0)); assertTrue(c.leva(0, 800)); c.larga(0); ate("8 mA saindo", 5_000) { t.vista.estado!!.canais[0].agora == 800 }; assertEquals("Estimulando", titulo(t))
+        ate("acabar", 20_000) { (0 until 3).none(t.vista::contraindo) }; ate("pronto", 30_000) { t.vista.podeContrair(1) }; assertEquals(800, t.vista.corrente[0]); assertTrue(c.contrai(1)); s.anda(600); assertTrue(t.vista.contraindo(2)); assertFalse(t.vista.contraindo(0)); assertEquals(EM_ZERO, titulo(t))
+    }
+
+    /** Zerada, a corrente ainda leva um instante para sumir: até lá o título não diz zero. */
+    @Test fun tituloAindaSaindo() {
+        ativa(); assertTrue(c.pega(0)); assertTrue(c.leva(0, 500)); c.larga(0); ate("5 mA saindo", 20_000) { t.vista.estado!!.canais[0].agora == 500 }; assertTrue(c.zera(0)); var viu = false
+        repeat(200) { s.anda(5); val v = t.vista; val sai = v.estado!!.canais.any { it.agora > 0 }; if (v.corrente.all { it == 0 }) { viu = viu || sai; assertEquals("saindo: $sai", if (sai) "Estimulando" else EM_ZERO, titulo(t)) } }
+        assertTrue("o caso não aconteceu", viu)
+    }
+
     @Test fun quedaEmUsoAvisaUmaVezENaoReconecta() {
         ativa(); s.caminho!!.cai(); s.anda(100)
         assertEquals(Ligacao.DESLIGADA, t.vista.ligacao); assertEquals(Modo.NENHUM, t.modo)
@@ -145,6 +205,27 @@ class CentralTeste {
         assertTrue(c.escolhe("sentandreu35", 2)); assertTrue(t.travado); assertEquals("o que foi digitado volta", 50, t.escolha!!.ajustes.frequencia)
         assertFalse(c.voltaAoEstudo()); c.destrava(true); assertTrue(c.voltaAoEstudo()); assertEquals(35, t.escolha!!.ajustes.frequencia); assertEquals(16, t.escolha!!.ajustes.canais[0].areaCm2); assertNull(t.escolha!!.faseEscolhida)
         assertFalse(c.escolhe("nada"))
+    }
+
+    /** Trancado, nem o modo nem o botão de um canal mudam. Destravado, a mudança fica marcada. */
+    @Test fun travaTambemGuardaOModo() {
+        assertTrue(c.escolhe("sentandreu35")); val a = t.escolha!!.ajustes
+        assertFalse(c.muda(a.copy(porToque = true))); assertFalse(c.muda(a.comCanal(1, a.canais[1].copy(ativo = true)))); assertFalse(c.muda(a.comCanal(0, a.canais[0].copy(botao = 1, areaCm2 = 16)))); assertEquals(a, t.escolha!!.ajustes)
+        c.destrava(true); assertTrue(c.muda(a.copy(porToque = true))); assertTrue(t.escolha!!.alterada); assertNotNull(t.escolha!!.mudouNoModo())
+    }
+
+    /** Por toque, com dois botões: nada sai sem toque, a corrente só sobe durante a contração, soltar vale na hora e o descanso segura o botão. */
+    @Test fun porToqueContraiSoltaEDescansa() {
+        conecta(); assertTrue(c.escolhe("livre")); assertTrue(c.destrava(true)); val canal = br.fes.nucleo.AjusteCanal(true, 25)
+        assertTrue(c.muda(br.fes.nucleo.Ajustes(40, 200, 80, 10, 10, 60, 30, 10, listOf(canal, canal.copy(botao = 1), canal.copy(botao = 1, inicio = 5)), porToque = true)))
+        assertFalse("nada para contrair", c.contrai(0) || c.solta())
+        testa { s.caminho!!.caixa.botaoParada(it) }; assertTrue(c.armar()); ate("armar") { t.vista.podeIniciar }; assertFalse("armado não contrai", c.contrai(0)); assertTrue(c.iniciar()); ate("iniciar") { t.vista.fase == Fase.ATIVO && t.vista.podeContrair(0) }
+        s.anda(4000); assertFalse(t.vista.contraindo(0) || t.vista.podeSubir(0)); assertFalse(c.sobe(0)); assertFalse(c.solta()); assertFalse(c.contrai(2) || c.contrai(-1))
+        assertTrue(c.contrai(0)); assertFalse("um toque de cada vez", c.contrai(0)); ate("contrair", 1500) { t.vista.podeSubir(0) }
+        assertTrue(c.sobe(0)); ate("subir", 1500) { t.vista.corrente[0] > 0 && t.vista.esperando == null }; assertFalse("o outro botão não contraiu", t.vista.podeSubir(1))
+        assertTrue(c.solta()); ate("soltar", 2500) { !t.vista.contraindo(0) }; assertFalse("ainda no descanso", c.contrai(0)); assertTrue(t.vista.faltaBotao(0) in 1..4)
+        assertTrue("o outro botão está livre", c.contrai(1)); ate("contrair o 2 e o 3", 2500) { t.vista.podeSubir(1) && t.vista.podeSubir(2) }
+        c.parar(); ate("parar") { t.vista.parada == Parada.NENHUMA && t.vista.fase == Fase.ESPERA }; assertFalse(c.contrai(0) || c.solta()); assertEquals(emptyList<Aviso>(), s.avisos)
     }
 
     @Test fun tudoVoltaDepoisDeFechar() {

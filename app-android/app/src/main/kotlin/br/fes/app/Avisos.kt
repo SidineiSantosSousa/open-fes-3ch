@@ -7,6 +7,7 @@ import br.fes.nucleo.Ligacao
 import br.fes.nucleo.Motivo
 import br.fes.nucleo.Ordem
 import br.fes.nucleo.Parada
+import br.fes.nucleo.Programas
 import br.fes.nucleo.Resultado
 import br.fes.nucleo.mostraCorrente
 
@@ -16,7 +17,7 @@ private const val BOTAO = "Aperte o botão vermelho da caixa."
 
 private fun nome(o: Ordem) = when (o) {
     Ordem.TESTAR -> "fazer o teste de partida"; Ordem.PROGRAMA -> "usar o programa"; Ordem.ARMAR -> "armar"; Ordem.INICIAR -> "iniciar"
-    Ordem.CORRENTE -> "mudar a corrente"; Ordem.RECONHECER -> "reconhecer a falha"; Ordem.CALIBRAR -> "calibrar"
+    Ordem.CORRENTE -> "mudar a corrente"; Ordem.RECONHECER -> "reconhecer a falha"; Ordem.CALIBRAR -> "calibrar"; Ordem.CONTRAIR -> "começar a contração"; Ordem.SOLTAR -> "soltar"
 }
 
 /** Campo recusado em PROGRAMA, pelos números de protocolo/README.md. */
@@ -30,7 +31,8 @@ private fun negada(e: Evento.Negada): String {
     return e.resultado.texto + if (c == null) "" else " Confira: $c" + (if (e.canal != null && e.campo >= 6) ", canal ${e.canal!! + 1}." else ".")
 }
 
-private fun comConselho(motivo: Int, canal: Int?) = listOfNotNull(Motivo.texto(motivo, canal), Motivo.oQueFazer(motivo)).joinToString(" ")
+/** Um toque dado no instante em que a contração acabava ou o descanso ainda não tinha passado: a tela já mostra, não é notícia. */
+private val Evento.Negada.passouDaHora get() = resultado == Resultado.SEM_CONTRACAO || resultado == Resultado.DESCANSO
 
 /** Linha do registro. Nulo: não vale uma linha, ou outro acontecimento já conta. */
 fun fraseDe(e: Evento, escolha: Escolha?): Linha? {
@@ -52,7 +54,9 @@ fun fraseDe(e: Evento, escolha: Escolha?): Linha? {
         is Evento.Soltou -> l("Canal ${e.canal + 1}: o aparelho avisou eletrodo solto e zerou a corrente pedida.", true)
         is Evento.Saturou -> l("Canal ${e.canal + 1}: a saída chegou ao limite de tensão. A corrente pedida baixou.", true)
         is Evento.Corrente -> l("Canal ${e.canal + 1}: corrente pedida ${mostraCorrente(e.valor)}.")
-        is Evento.Negada -> l("O aparelho não aceitou ${nome(e.ordem)}. ${negada(e)}")
+        is Evento.Ficou -> l("Canal ${e.canal + 1}: nesta contração a corrente só chegou a ${mostraCorrente(e.valor)}. O próximo toque começa daí.")
+        is Evento.Contracoes -> l("Contrações pedidas na sessão: " + (escolha?.registro ?: Programas.LIVRE).let { p -> e.ajustes.botoes.indices.joinToString("; ") { b -> "${p.movimento(e.ajustes, b).lowercase()}, ${e.vezes[b]}" } } + ".")
+        is Evento.Negada -> if (e.passouDaHora) null else l("O aparelho não aceitou ${nome(e.ordem)}. ${negada(e)}")
         is Evento.SemResposta -> l("O aparelho não respondeu ao pedido de ${nome(e.ordem)}.")
         is Evento.ParadaMudou -> when (e.parada) {
             Parada.PEDINDO -> l("Parar todos: pedido mandado.")
@@ -71,18 +75,18 @@ fun fraseDe(e: Evento, escolha: Escolha?): Linha? {
 
 /** Aviso na tela, com som e vibração. Nulo para o que é esperado, como a parada pedida e o teste que passou. */
 fun avisoDe(e: Evento): Aviso? = when (e) {
-    is Evento.Caiu -> if (e.emUso) Aviso("A conexão caiu", "O aparelho deve parar sozinho em até 2 segundos. Se ainda sentir o estímulo, aperte o botão vermelho da caixa. Nada volta sozinho.", true) else null
-    is Evento.Mudou -> if (e.para.fase == Fase.FALHA) Aviso("O aparelho parou por falha", comConselho(e.para.motivo, e.para.canalMotivo), true) else null
+    is Evento.Caiu -> if (e.emUso) Aviso("A conexão caiu", "O aparelho deve parar sozinho em até 2 segundos. Na dúvida, aperte o botão vermelho da caixa. Nada volta sozinho.", true) else null
+    is Evento.Mudou -> if (e.para.fase == Fase.FALHA) Aviso("O aparelho parou por falha", Motivo.recado(e.para.motivo, e.para.canalMotivo), true) else null
     is Evento.Parou -> if (e.estado.fase == Fase.FALHA) null else when (val m = e.estado.motivo) {
         Motivo.PEDIDO_APP, Motivo.FIM_SESSAO, Motivo.TESTE_OK -> null
-        Motivo.PARADA_FISICA, Motivo.SEM_COMUNICACAO, Motivo.ARMADO_SEM_USO -> Aviso("O aparelho parou", comConselho(m, e.estado.canalMotivo), false)
-        Motivo.SEM_PARADA_NO_TESTE -> Aviso("O teste não passou", comConselho(m, e.estado.canalMotivo), true)
+        Motivo.PARADA_FISICA, Motivo.SEM_COMUNICACAO, Motivo.ARMADO_SEM_USO -> Aviso("O aparelho parou", Motivo.recado(m, e.estado.canalMotivo), false)
+        Motivo.SEM_PARADA_NO_TESTE -> Aviso("O teste não passou", Motivo.recado(m, e.estado.canalMotivo), true)
         Motivo.NENHUM -> Aviso("O aparelho parou", "Ele não disse o motivo. Pode ter ficado sem energia e ligado de novo.", true)
-        else -> Aviso("O aparelho parou", comConselho(m, e.estado.canalMotivo), true)
+        else -> Aviso("O aparelho parou", Motivo.recado(m, e.estado.canalMotivo), true)
     }
     is Evento.Soltou -> Aviso("Canal ${e.canal + 1}: eletrodo solto", "O aparelho zerou a corrente deste canal. Pare tudo antes de mexer no eletrodo ou no cabo.", false)
     is Evento.Saturou -> saturado(e.canal)
-    is Evento.Negada -> if (e.ordem == Ordem.CORRENTE && e.resultado == Resultado.SATURADO) saturado(e.canal) else Aviso("O aparelho não aceitou ${nome(e.ordem)}", negada(e), false)
+    is Evento.Negada -> if (e.passouDaHora) null else if (e.ordem == Ordem.CORRENTE && e.resultado == Resultado.SATURADO) saturado(e.canal) else Aviso("O aparelho não aceitou ${nome(e.ordem)}", negada(e), false)
     is Evento.SemResposta -> Aviso("Sem resposta do aparelho", "Você pediu para ${nome(e.ordem)} e ele não respondeu. Veja na tela o estado dele antes de tentar de novo. Na dúvida, toque em Parar todos.", false)
     is Evento.ParadaMudou -> when (e.parada) {
         Parada.DEMORANDO -> Aviso("A parada não foi confirmada", "$BOTAO O app continua pedindo.", true)
@@ -90,12 +94,15 @@ fun avisoDe(e: Evento): Aviso? = when (e) {
         Parada.SEM_CONFIRMACAO -> Aviso("A parada não foi confirmada", "A conexão caiu antes da resposta. $BOTAO", true)
         Parada.NENHUMA, Parada.PEDINDO -> null
     }
-    Evento.Conectou, is Evento.Recusou, is Evento.Corrente, is Evento.Armando -> null
+    Evento.Conectou, is Evento.Recusou, is Evento.Corrente, is Evento.Ficou, is Evento.Armando, is Evento.Contracoes -> null
 }
+
+/** O arrasto em que o limite chegou não sobe mais: quem está com o dedo na barra tem de pegar de novo. "Soltar" já é um botão. */
+const val DEPOIS_DO_LIMITE = "Para tentar subir de novo, baixe um pouco antes. Na barra, depois de baixar, tire o dedo e pegue a alça outra vez."
 
 private fun saturado(canal: Int?) = Aviso(
     if (canal == null) "Limite de tensão" else "Canal ${canal + 1}: limite de tensão",
-    "O aparelho não consegue entregar a corrente escolhida e não compensa. Para tentar subir de novo, baixe um pouco antes. Se acontecer sempre, pare e confira os eletrodos.", false)
+    "O aparelho não consegue entregar a corrente escolhida e não compensa. $DEPOIS_DO_LIMITE Se acontecer sempre, pare e confira os eletrodos.", false)
 
 /** O estado em uma frase, para a notificação. Sem números que mudam a toda hora. */
 fun emPalavras(t: Tela): String {

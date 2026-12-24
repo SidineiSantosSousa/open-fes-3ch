@@ -5,7 +5,7 @@ import java.util.Base64
 /** Tipos de mensagem; descrição em protocolo/README.md. */
 object Tipo {
     const val OLA = 1; const val CONFIRMA = 2; const val VIVO = 3; const val TESTAR = 4; const val PROGRAMA = 5; const val ARMAR = 6
-    const val INICIAR = 7; const val CORRENTE = 8; const val PARAR = 9; const val RECONHECER = 10; const val CALIBRAR = 11
+    const val INICIAR = 7; const val CORRENTE = 8; const val PARAR = 9; const val RECONHECER = 10; const val CALIBRAR = 11; const val DISPARAR = 13
     const val DESAFIO = 0x81; const val RECUSA = 0x82; const val RESPOSTA = 0x90; const val ESTADO = 0x91
 }
 

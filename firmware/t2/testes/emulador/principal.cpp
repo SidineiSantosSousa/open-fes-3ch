@@ -79,17 +79,22 @@ static bool testa(Mundo &w)
     espera(w, [&] { return est(w) != 2; }, 60000); w.anda(300);
     bool ok = est(w) == 1 && w.cel.estado[1] == 6; CONFERE(ok, "teste de partida: estado %d motivo %d canal %d passo %d", est(w), w.cel.estado[1], w.cel.estado[2], w.cel.estado[3]); return ok;
 }
-struct Prog { int hz = 35, intervalo = 80, fase[3] = { 300, 250, 0 }; double ma[3] = { 10, 8, 0 }; };
+struct Prog { int hz = 35, intervalo = 80, fase[3] = { 300, 250, 0 }; double ma[3] = { 10, 8, 0 }; int toque = 0, sobe = 1, firme = 2990, desce = 1, ciclo = 3000; };      // tempos em décimos de segundo
+static T ultimo_on(const Mundo &w) { return std::max({ w.ult_on[0], w.ult_on[1], w.ult_on[2] }); }
 static bool ativa(Mundo &w, const Prog &p)
 {
     for (auto &x : w.carga_ohm) x = 500;
-    std::vector<uint8_t> d = { (uint8_t)p.hz, (uint8_t)p.intervalo, 3000 & 255, 3000 >> 8, 3600 & 255, 3600 >> 8 };
-    for (int c = 0; c < 3; c++) { uint8_t a = p.fase[c] ? 1 : 0; d.insert(d.end(), { a, 16, (uint8_t)p.fase[c], (uint8_t)(p.fase[c] >> 8), 0, 0, 1, 2990 & 255, 2990 >> 8, 1 }); w.fase_us[c] = p.fase[c]; }
+    std::vector<uint8_t> d = { (uint8_t)p.hz, (uint8_t)p.intervalo, (uint8_t)p.toque, (uint8_t)p.ciclo, (uint8_t)(p.ciclo >> 8), 3600 & 255, 3600 >> 8 }; uint8_t quem = 0;
+    for (int c = 0; c < 3; c++) { uint8_t a = p.fase[c] ? 1 : 0; d.insert(d.end(), { a, 16, (uint8_t)p.fase[c], (uint8_t)(p.fase[c] >> 8), 0, 0, (uint8_t)p.sobe, (uint8_t)p.firme, (uint8_t)(p.firme >> 8), (uint8_t)p.desce }); w.fase_us[c] = p.fase[c]; quem |= (uint8_t)(a << c); }
     w.freq = p.hz;
     int r = pede(w, 5, d); CONFERE(r == 0, "programa deu %d", r); uint32_t x = w.cel.extra;
     r = pede(w, 6, { (uint8_t)x, (uint8_t)(x >> 8) }); CONFERE(r == 1, "armar deu %d", r);
     bool ok = espera(w, [&] { return est(w) == 4; }, 3000); CONFERE(ok, "não armou: estado %d motivo %d", est(w), w.cel.estado[1]); if (!ok) return false;
     r = pede(w, 7); CONFERE(r == 0, "iniciar deu %d", r);
+    if (p.toque) {                                                   // nada antes do primeiro toque, e a corrente só sobe contraindo
+        r = pede(w, 8, { 0, 100, 0 }); CONFERE(r == 18, "subir sem contração deu %d", r); T on = ultimo_on(w); w.anda(1000); CONFERE(ultimo_on(w) == on, "pulso antes do toque");
+        r = pede(w, 13, { quem }); CONFERE(r == 0, "tocar deu %d", r);
+    }
     for (int c = 0; c < 3; c++) for (double k = 2; k <= p.ma[c]; k += 2) { r = pede(w, 8, { (uint8_t)c, (uint8_t)((int)(k * 100)), (uint8_t)((int)(k * 100) >> 8) }); CONFERE(r == 0, "corrente deu %d", r); }
     w.anda(*std::max_element(p.ma, p.ma + 3) * 200 + 1500); CONFERE(est(w) == 5, "não ficou ativo: estado %d motivo %d", est(w), w.cel.estado[1]);
     return est(w) == 5;
@@ -169,7 +174,7 @@ static void c_partida(const char *elf)
     const Porta &pa = w.g[0]; bool tx = (pa.moder >> 4 & 3) == 2 && !(pa.otyper >> 2 & 1), rx = (pa.moder >> 30 & 3) == 2 && (pa.pupdr >> 30 & 3) == 1; int baixos = 0; for (auto &o : w.ondas) if (o.s == PC_TX && o.n == BAIXO) baixos++;
     CONFERE(w.prio(16 + 28) == w.prio(16 + 27) && w.prio(16 + 28) > w.prio(16 + 13) && w.prio(16 + 28) > w.prio(16 + 14), "prioridade da USART2: %d", w.prio(16 + 28));
     CONFERE(tx && rx && !baixos && !w.do_pc, "porta do PC: TX %d, RX %d, %d vezes em zero na partida, %u bytes sem ninguém pedir", tx, rx, baixos, w.do_pc);
-    w.diz_pc(Celular::solto(12), w.t); w.anda(30); CONFERE(w.olho.avisos == 1 && w.olho.aviso.size() == 48 && w.olho.aviso[39] == 0, "OLHAR sem sessão: %u avisos", w.olho.avisos);
+    w.diz_pc(Celular::solto(12), w.t); w.anda(30); CONFERE(w.olho.avisos == 1 && w.olho.aviso.size() == 51 && w.olho.aviso[42] == 0, "OLHAR sem sessão: %u avisos", w.olho.avisos);
     uint32_t b = w.do_pc; w.anda(500); CONFERE(w.do_pc == b, "a placa falou sozinha pelo cabo");
     printf("  porta do PC: TX em nível alto desde o começo, calada até o OLHAR, que teve um AVISO\n");
     static const Fio ECO[3] = { { 0, 0, -1, 0, 0 }, { 0, 1, -1, 0, 0 }, { 1, 15, -1, 0, 0 } }; for (int c = 0; c < 3; c++) CONFERE(!(w.g[ECO[c].porta].moder >> 2 * ECO[c].pino & 3), "ECO_%d não está como entrada", c + 1);
@@ -198,7 +203,7 @@ static void c_sessao(const char *elf)
 // quadros do celular e SysTick contra as interrupções do pulso, em todas as fases
 static void c_varre(const char *elf)
 {
-    Prog p; p.hz = (int)opc("hz", 100); p.intervalo = (int)opc("intervalo", 80); for (int c = 0; c < 3; c++) { p.fase[c] = (int)opc("fase", 500); p.ma[c] = 4; }
+    Prog p; p.hz = (int)opc("hz", 100); p.intervalo = (int)opc("intervalo", 80); p.toque = (int)opc("toque", 0); for (int c = 0; c < 3; c++) { p.fase[c] = (int)opc("fase", 500); p.ma[c] = 4; }
     Mundo &b = base(elf, p); int n = (int)opc("n", 2000), tipo = (int)opc("quadro", 1); double ms = opc("ms", 120);
     Medidas tudo; std::map<std::string, int> q; int perde = 0, piores = 0; uint32_t sp = ~0u, rx = 0; uint64_t voltas = 0; Faixa erro; int p0 = perdidos(b);
     cada(b, n, [&](Mundo &w, int k) {
@@ -208,7 +213,7 @@ static void c_varre(const char *elf)
         // tipo 1: quadro mais longo, assinado, um atrás do outro; 2: assinatura errada; 3: um só; 4: rádio quieto
         while (w.t < fim) {
             if (tipo != 4 && w.fio_livre() < w.t + MS) {
-                std::vector<uint8_t> d((size_t)opc("dados", 56), 0x5A); Celular copia = w.cel; std::string s = w.cel.ordem((uint8_t)opc("tipo", 0x20), d);
+                std::vector<uint8_t> d((size_t)opc("dados", 56), (uint8_t)opc("valor", 0x5A)); Celular copia = w.cel; std::string s = w.cel.ordem((uint8_t)opc("tipo", 0x20), d);
                 if (tipo == 2) { w.cel.conta = copia.conta; cifra::B16 z{}; s = Celular::texto(w.cel.monta(z, 'A', 5, 1, d)); }
                 w.manda(s, w.t); w.anda(0.05); if (tipo == 3) { w.roda(fim); break; }
             } else w.anda(0.25);
@@ -219,6 +224,41 @@ static void c_varre(const char *elf)
     printf("  %d começos diferentes, %g ms cada, %d Hz x 3 canais, fase %d us, intervalo %d us, quadro tipo %d\n", n, ms, p.hz, p.fase[0], p.intervalo, tipo); mostra(tudo, 0);
     printf("  rodadas com pulso perdido: %d (até %d pulsos)   pilha: %u   bytes perdidos: %u   relógio: %llu voltas, erro %s\n", perde, piores, 0x20002000u - sp, rx, (unsigned long long)voltas, erro.txt().c_str());
     for (auto &x : q) printf("  reclamação (%d vezes): %s\n", x.second, x.first.c_str()); ruins += (int)q.size();
+}
+// por toque: um toque, uma contração; soltar; PARAR colado ao toque. O toque cai em qualquer ponto do período dos pulsos
+static void c_toque(const char *elf)
+{
+    Prog p; p.hz = 100; p.toque = 1; p.sobe = 5; p.firme = 20; p.desce = 5; p.ciclo = 40; for (int c = 0; c < 3; c++) { p.fase[c] = 500; p.ma[c] = 4; }
+    Mundo &b = base(elf, p); b.anda(2500); int n = (int)opc("n", 200); const double S3 = 3000, RAMPA = 500;      // a contração inteira e a rampa de descida, em ms
+    auto fala = [](Mundo &w, int traf, double ms) { T f = w.t + (T)(ms * MS); while (w.t < f) { if (traf && w.fio_livre() < w.t + MS) w.manda(w.cel.ordem(traf == 1 ? 13 : 8, traf == 1 ? std::vector<uint8_t>{ 7 } : std::vector<uint8_t>{ 0, 400 & 255, 400 >> 8 }), w.t); w.anda(0.25); } };
+    for (int traf = 0; traf < 3; traf++) {
+        Medidas tudo; std::map<std::string, int> q; Faixa pulsos, dura; int p0 = perdidos(b);
+        cada(b, n, [&](Mundo &w, int k) {
+            std::map<std::string, int> f; T on = ultimo_on(w); w.anda(1 + k * 10.0 / n); if (ultimo_on(w) != on || w.t - on < 500 * MS) f["pulso sem toque"]++;
+            w.comeca_medida(); w.do_ar.clear(); w.roda(std::max(w.t, w.fio_livre())); w.manda(w.cel.ordem(13, { 7 }), w.t); w.anda(0.01); T z = w.fio_livre(); fala(w, traf, S3 + 200); w.medindo = false; T fim = ultimo_on(w); w.anda(2500);
+            if (ultimo_on(w) != fim) f["pulsou depois da contração"]++; if (est(w) != 5) f["saiu da sessão: motivo " + std::to_string(w.cel.estado[1])]++; if (perdidos(w) != p0) f["pulso perdido"]++; if (w.med.incompletos) f["pulso sem a segunda fase"]++;
+            std::lock_guard<std::mutex> l(trinco); pulsos.poe((double)w.med.pulsos); dura.poe((double)(fim - z) / MS); tudo.junta(w.med); junta_queixas(q, w); for (auto &x : f) q[x.first] += x.second;
+        });
+        printf("  %d toques, %s\n    pulsos por contração, nos três canais: %s\n    do toque ao último pulso: %s\n    erro da largura da fase: %s   intervalo: %s\n", n, traf == 0 ? "sem outras ordens" : traf == 1 ? "com toques sem parar no meio, todos recusados" : "com ordens de corrente sem parar no meio", pulsos.txt("pulsos").c_str(), dura.txt("ms").c_str(), tudo.largura.txt().c_str(), tudo.intervalo.txt().c_str());
+        CONFERE(pulsos.min >= 822 && pulsos.max <= 828, "pulsos demais ou de menos"); CONFERE(dura.min > S3 - 180 && dura.max < S3 - 90, "a contração não durou o que foi pedido");      // abaixo de 1 mA não há pulso: com 4 mA e rampa de 0,5 s, os últimos 125 ms ficam em zero
+        for (auto &x : q) printf("    reclamação (%d vezes): %s\n", x.second, x.first.c_str()); ruins += (int)q.size();
+    }
+    const char *N[] = { "soltar no meio", "toque e PARAR colados", "PARAR e toque colados", "PARAR no meio, com outro toque atrás" };
+    for (int tipo = 0; tipo < 4; tipo++) {
+        std::map<std::string, int> q; Faixa apagou, armar;
+        cada(b, n, [&](Mundo &w, int k) {
+            std::map<std::string, int> f; w.anda(1 + k * 10.0 / n); T antes = w.armar_caiu, z = 0;
+            if (tipo == 0 || tipo == 3) { w.manda(w.cel.ordem(13, { 7 }), w.t); w.anda(150 + k * 2800.0 / n); }
+            w.do_ar.clear(); w.roda(std::max(w.t, w.fio_livre()));
+            if (tipo == 0) { w.manda(w.cel.ordem(13, { 0 }), w.t); w.anda(0.01); z = w.fio_livre(); }
+            else { if (tipo == 1) w.manda(w.cel.ordem(13, { 7 }), w.t); w.manda(w.cel.ordem(9), w.t); w.anda(0.01); z = w.fio_livre(); if (tipo > 1) w.manda(w.cel.ordem(13, { 7 }), w.t); }
+            w.anda(tipo ? 60 : RAMPA + 60); T on = ultimo_on(w); w.anda(3500);
+            if (ultimo_on(w) != on) f["pulsou depois"]++; if (est(w) != (tipo ? 1 : 5)) f["estado " + std::to_string(est(w)) + ", motivo " + std::to_string(w.cel.estado[1])]++; if (tipo && (w.armar_caiu == antes || w.nivel[ARMAR] != BAIXO)) f["ARMAR não caiu"]++;
+            std::lock_guard<std::mutex> l(trinco); apagou.poe(w.ultimo_liga_apagou > z ? (double)(w.ultimo_liga_apagou - z) / MS : 0); if (tipo) armar.poe((double)(w.armar_caiu - z) / MS); junta_queixas(q, w); for (auto &x : f) q[x.first] += x.second;
+        });
+        printf("  %s, %d vezes\n    último LIGA apagou: %s\n", N[tipo], n, apagou.txt("ms").c_str()); if (tipo) printf("    ARMAR em zero:      %s\n", armar.txt("ms").c_str());
+        CONFERE(apagou.max < (tipo ? 1.5 : RAMPA + 20), "demorou a apagar"); if (tipo) CONFERE(armar.max < 1.5, "ARMAR demorou a cair"); for (auto &x : q) printf("    reclamação (%d vezes): %s\n", x.second, x.first.c_str()); ruins += (int)q.size();
+    }
 }
 static void c_paradas(const char *elf)
 {
@@ -241,7 +281,7 @@ static void c_paradas(const char *elf)
             std::lock_guard<std::mutex> l(trinco); if (w.armar_caiu == antes || w.nivel[ARMAR] != BAIXO) vivos++; else { armar.poe(((double)cai - (double)z) / MS); liga.poe(w.ultimo_liga_apagou > z ? (double)(w.ultimo_liga_apagou - z) / MS : 0); }
             if (std::max({ w.ult_on[0], w.ult_on[1], w.ult_on[2] }) > on || w.armar_caiu != cai) depois++; junta_queixas(q, w);
         });
-        printf("  %s\n    último LIGA apagou: %s\n    ARMAR em zero:      %s\n", x.nome, liga.txt("ms").c_str(), armar.txt("ms").c_str()); CONFERE(!vivos, "%d não pararam", vivos); CONFERE(!depois, "%d voltaram", depois);
+        printf("  %s\n    último LIGA apagou: %s\n    ARMAR em zero:      %s\n", x.nome, liga.txt("ms").c_str(), armar.txt("ms").c_str()); const double LIMITE = x.tipo == 3 ? 1500 : 1.5; CONFERE(liga.max < LIMITE && armar.max < LIMITE, "demorou a parar"); CONFERE(!vivos, "%d não pararam", vivos); CONFERE(!depois, "%d voltaram", depois);
         for (auto &y : q) printf("    reclamação (%d vezes): %s\n", y.second, y.first.c_str()); ruins += (int)q.size();
     }
 }
@@ -353,7 +393,7 @@ static void so_avisa(Mundo &w, bool voltou, Erros &e)       // voltou: o cristal
     int ar = w.armadas; T on = std::max({ w.ult_on[0], w.ult_on[1], w.ult_on[2] });
     quer(w.roda_no_cristal() == voltou && (w.rcc_cr >> 19 & 1) == voltou, "relógio ou CSS errado");
     quer(est(w) == 7 && w.cel.estado[1] == 29, "o celular viu estado " + std::to_string(est(w)) + " motivo " + std::to_string(w.cel.estado.empty() ? -1 : w.cel.estado[1]));
-    const std::vector<uint8_t> D[] = { { 0xA5 }, std::vector<uint8_t>(36, 0), { 0, 0 }, {}, { 0, 100, 0 } };
+    const std::vector<uint8_t> D[] = { { 0xA5 }, std::vector<uint8_t>(37, 0), { 0, 0 }, {}, { 0, 100, 0 } };
     for (uint8_t t = 4; t <= 8; t++) { int r = pede(w, t, D[t - 4]); quer(r == 4, "ordem " + std::to_string(t) + " deu " + std::to_string(r)); }
     int r = pede(w, 10); quer(r == (voltou ? 0 : 4), "reconhecer deu " + std::to_string(r)); w.anda(300); quer(est(w) == (voltou ? 1 : 7), "estado depois de reconhecer");
     r = pede(w, 6, { 0, 0 }); quer(r == (voltou ? 5 : 4), "armar depois de reconhecer deu " + std::to_string(r));
@@ -519,8 +559,8 @@ static void c_cristal_bancada(const char *elf)              // 12 piscadas, e na
 
 int main(int argc, char **argv)
 {
-    static const struct { const char *n; void (*f)(const char *); } C[] = { { "cpu", c_cpu }, { "partida", c_partida }, { "sessao", c_sessao }, { "varre", c_varre }, { "paradas", c_paradas }, { "travas", c_travas }, { "relogio", c_relogio }, { "testes", c_testes }, { "eco", c_eco }, { "pisca", c_pisca }, { "memoria", c_memoria }, { "corte", c_corte }, { "cristal", c_cristal }, { "cristal_bancada", c_cristal_bancada } };
-    if (argc < 3) { printf("uso: emulador <fes_t2.elf> <cpu|partida|sessao|varre|paradas|travas|relogio|memoria|testes|eco|pisca|corte|cristal|cristal_bancada> [opção=valor]\n"); return 2; }
+    static const struct { const char *n; void (*f)(const char *); } C[] = { { "cpu", c_cpu }, { "partida", c_partida }, { "sessao", c_sessao }, { "varre", c_varre }, { "toque", c_toque }, { "paradas", c_paradas }, { "travas", c_travas }, { "relogio", c_relogio }, { "testes", c_testes }, { "eco", c_eco }, { "pisca", c_pisca }, { "memoria", c_memoria }, { "corte", c_corte }, { "cristal", c_cristal }, { "cristal_bancada", c_cristal_bancada } };
+    if (argc < 3) { printf("uso: emulador <fes_t2.elf> <cpu|partida|sessao|varre|toque|paradas|travas|relogio|memoria|testes|eco|pisca|corte|cristal|cristal_bancada> [opção=valor]\n"); return 2; }
     for (int i = 3; i < argc; i++) { std::string s = argv[i]; size_t k = s.find('='); if (k != std::string::npos) OPC[s.substr(0, k)] = atof(s.c_str() + k + 1); }
     for (auto &c : C) if (!strcmp(c.n, argv[2])) { printf("== %s", c.n); for (int i = 3; i < argc; i++) printf(" %s", argv[i]); printf("\n"); c.f(argv[1]); printf("%s: %s\n", c.n, ruins ? "HÁ PROBLEMAS" : "passou"); return ruins != 0; }
     printf("cenário desconhecido\n"); return 2;

@@ -3,7 +3,7 @@
 # O programa tem de estar compilado antes (../../testar.sh). Nada fica nesta pasta: o executável vai para uma pasta temporária.
 # Exemplos: ./rodar.sh sessao hz=50 s=5 vcd=1      ./rodar.sh varre quadro=1 hz=100 n=200      ./rodar.sh travas lsi=40000
 # cabo=1: o PC no comando, pela J5. outro=1 a 5: a outra ligação cheia de mensagens que não valem.
-# varre: quadro=4 sem ordens, 3 uma ordem por rodada, 1 ordens sem parar, 2 assinatura errada; tipo= e dados= escolhem a ordem.
+# varre: quadro=4 sem ordens, 3 uma ordem por rodada, 1 ordens sem parar, 2 assinatura errada; tipo=, dados= e valor= escolhem a ordem; toque=1 usa um programa por toque.
 # cristal: não parte, parte tarde, parte e logo para, e para em uso. A demora do CSS em perceber (css, em us) é suposição: não está nas folhas da ST.
 # Os tempos são os do STM32 emulado: não dependem da velocidade do computador.
 set -uo pipefail
@@ -21,6 +21,8 @@ um "$elf" travas n=200
 um "$elf" cristal n=200
 um "$elf" testes n=200 quadro=1
 um "$elf" testes n=200
+um "$elf" toque n=200                               # um toque, uma contração; soltar; PARAR colado ao toque
+um "$elf" toque n=100 cabo=1
 um "$banc" cristal_bancada
 um "$banc" corte
 for c in cpu partida relogio memoria sessao; do um "$elf" $c; done
@@ -29,6 +31,7 @@ um "$elf" varre quadro=3 tipo=8 dados=3 ms=60 n=400  # uma ordem de corrente em 
 um "$elf" varre quadro=3 ms=60 n=400                 # um quadro do maior tamanho
 um "$elf" varre quadro=1 n=200                       # o maior quadro, um atrás do outro
 um "$elf" varre quadro=1 n=200 cabo=1                # o mesmo, com o PC no comando
+um "$elf" varre quadro=1 tipo=13 dados=1 valor=7 toque=1 n=200      # toques sem parar durante uma contração
 for o in 1 2 3 4 5; do for cabo in 0 1; do           # a outra ligação cheia: assinatura errada, OLHAR, lixo sem fim, PARAR comprido demais, OLÁ válido
     um "$elf" varre quadro=1 n=200 cabo=$cabo outro=$o
 done; done

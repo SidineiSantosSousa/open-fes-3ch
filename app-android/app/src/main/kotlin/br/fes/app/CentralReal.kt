@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Liga as telas, o [Controle], o rádio e os arquivos. Uma por processo, sempre na linha principal.
-    Nada aqui arma, inicia, sobe corrente ou reconecta por conta própria. */
+    Nada aqui arma, inicia ou reconecta por conta própria. A corrente só sobe até onde a pessoa pediu, com a tela à vista: ver [Controle.leva]. */
 class CentralReal(private val sistema: Sistema, private val guarda: Guarda) : Central, Demonstracao {
     private val celular = guarda.celular(sistema::sorteia)
     private var prefs = guarda.preferencias()
@@ -275,6 +275,13 @@ class CentralReal(private val sistema: Sistema, private val guarda: Guarda) : Ce
     override fun sobe(canal: Int) = ordem { canal in 0 until CANAIS && sobe(canal) }
     override fun baixa(canal: Int) = ordem { canal in 0 until CANAIS && baixa(canal) }
     override fun zera(canal: Int) = ordem { canal in 0 until CANAIS && zera(canal) }
+    override fun pega(canal: Int) = ordem { canal in 0 until CANAIS && pega(canal) }
+    override fun leva(canal: Int, corrente: Int) = ordem { canal in 0 until CANAIS && leva(canal, corrente) }
+    override fun larga(canal: Int) { if (canal in 0 until CANAIS) ordem { larga(canal); true } }
+    override fun desiste(canal: Int) { if (canal in 0 until CANAIS) ordem { desiste(canal); true } }
+    override fun paraDeSubir() { ordem { paraDeSubir(); true } }
+    override fun contrai(botao: Int) = ordem { contrai(botao) }
+    override fun solta() = ordem { solta() }
     override fun calibra(mv: Int) = ordem { calibrar(mv) }
 
     override fun botaoParada(apertado: Boolean) { (transporte as? TransporteDemo)?.aparelho?.botaoParada(apertado) }

@@ -35,6 +35,7 @@ static void mostra_estado(void)
     printf(" pulsos=%u,%u,%u entregue=%u,%u,%u", M.pulsos[0], M.pulsos[1], M.pulsos[2], entregue[0], entregue[1], entregue[2]);
     canal_estado_t c[3]; for (uint8_t i = 0; i < 3; i++) c[i] = saida_canal(i);
     printf(" alvo=%u,%u,%u agora=%u,%u,%u", c[0].alvo_ua, c[1].alvo_ua, c[2].alvo_ua, c[0].agora_ua, c[1].agora_ua, c[2].agora_ua);
+    printf(" avisos=%d,%d,%d", c[0].saturado | c[0].sem_contato << 1 | c[0].puxa << 2, c[1].saturado | c[1].sem_contato << 1 | c[1].puxa << 2, c[2].saturado | c[2].sem_contato << 1 | c[2].puxa << 2);
     printf(" primeira=%s\n", M.primeira);
     fflush(stdout);
 }
@@ -65,7 +66,7 @@ static void mostra_chave(void)
 static void mostra_programa(void)
 {
     const programa_t *p = estado_programa();
-    printf("programa vale=%d freq=%u intervalo=%u ciclo=%u sessao=%u", estado_painel()->programa_ok, p->freq_hz, p->intervalo_us, p->ciclo_ds, p->sessao_s);
+    printf("programa vale=%d freq=%u intervalo=%u toque=%d ciclo=%u sessao=%u", estado_painel()->programa_ok, p->freq_hz, p->intervalo_us, p->por_toque, p->ciclo_ds, p->sessao_s);
     for (int i = 0; i < 3; i++) { const canal_prog_t *c = &p->canal[i]; printf(" canal%d=%d,%u,%u,%u,%u,%u,%u", i + 1, c->ativo, c->area_cm2, c->fase_us, c->inicio_ds, c->subida_ds, c->firme_ds, c->descida_ds); }
     putchar('\n'); fflush(stdout);
 }

@@ -47,9 +47,11 @@ fun TelaConferencia(t: Tela, central: Central, armou: () -> Unit, programas: () 
         }
     }
     cicloEmPalavras(a)?.let { Espaco(6.dp); Texto(it, estilo = Letra.botao) }
+    if (a.porToque && a.botoes.isNotEmpty()) { Espaco(6.dp); Texto("Botões na sessão: " + a.botoes.withIndex().joinToString("; ") { (b, c) -> "${e.registro.movimento(a, b)}, ${if (c.size == 1) "canal" else "canais"} ${c.joinToString(" e ") { "${it + 1}" }}" } + ".", Modifier.testTag("conferir-botoes")) }
+    e.mudouNoModo()?.let { Miudo(it, Modifier.testTag("conferir-modo-mudou")) }
 
     Secao("Valores para todos os canais")
-    for (c in Campo.entries) Valor(c.nome, a[c]?.let(c::comUnidade) ?: "vazio", origemDoValor(e, c), "conferir-" + c.name.lowercase(), a[c] == null)
+    for (c in Campo.entries) Valor(a.nome(c), a[c]?.let(c::comUnidade) ?: "vazio", origemDoValor(e, c), "conferir-" + c.name.lowercase(), a[c] == null)
     Espaco()
     Texto("A corrente começa em zero. Armar ainda não liga o estímulo.")
     Espaco()

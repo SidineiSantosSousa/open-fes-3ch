@@ -42,7 +42,7 @@ class TelaPrincipal : ComponentActivity() {
 
     /* a permissão ou o Bluetooth podem ter mudado com o app fora da tela */
     override fun onStart() { super.onStart(); app.visivel = true; app.central.confereRadio() }
-    override fun onStop() { app.visivel = false; super.onStop() }
+    override fun onStop() { app.visivel = false; app.central.paraDeSubir(); super.onStop() }
 
     private fun pedePermissoes() {
         val faltam = Permissoes.faltam(this)

@@ -25,6 +25,9 @@ static struct {
     uint32_t recebido, enviado, calado_ms, estado_ms;
     struct { uint32_t conta, ms; } marca[8];                        /* quando saíram as últimas mensagens; cobre 2 s */
     uint8_t marca_n;
+    uint32_t contou[CANAIS];                /* contador do primeiro ESTADO que contou que o canal perdeu o contato; 0: ainda nenhum */
+    uint32_t limite[CANAIS];                /* o mesmo para o limite de tensão */
+    bool ainda[CANAIS];                     /* quem manda baixou, e apagou o aviso do limite, sem saber dele: o próximo ESTADO conta mesmo assim */
     uint32_t botao_ms, janela_ms;
     uint16_t crc_programa, recusadas;
     uint32_t agora_ms, ruido, aviso_ms;
@@ -109,7 +112,7 @@ static void fecha(void)
         if (e != ST_FALHA && e != ST_INICIO) estado_para(p.via == VIA_PC ? M_SEM_PC : M_SEM_COMUNICACAO, 0xFF);
     }
     p.aberta = p.proposta = false;
-    memset(p.chave, 0, 16);
+    memset(p.chave, 0, 16); memset(p.ainda, 0, sizeof p.ainda);
     cifra_esquece();
 }
 
@@ -164,18 +167,18 @@ static void confirma(uint32_t conta)
     memcpy(p.chave, p.chave_prop, 16);
     p.aberta = true; p.janela_ms = 0;
     p.recebido = conta; p.enviado = 0; p.calado_ms = 0; p.estado_ms = ESTADO_MS;
-    memset(p.marca, 0, sizeof p.marca);
+    memset(p.marca, 0, sizeof p.marca); memset(p.contou, 0, sizeof p.contou); memset(p.limite, 0, sizeof p.limite);
     responde(T_CONFIRMA, conta, R_FEITO, 0);
     marca();
 }
 
 static resposta_t programa(const uint8_t *d, uint8_t n, uint32_t *extra)
 {
-    /* frequência, intervalo, ciclo(2), sessão(2); por canal: ativo, área, fase(2), início(2), subida, firme(2), descida */
-    if (n != 6 + 10 * CANAIS) return R_FORMATO;
-    programa_t g = { .freq_hz = d[0], .intervalo_us = d[1], .ciclo_ds = u16(d + 2), .sessao_s = u16(d + 4) };
+    /* frequência, intervalo, por toque, ciclo(2), sessão(2); por canal: ativo, área, fase(2), início(2), subida, firme(2), descida */
+    if (n != 7 + 10 * CANAIS || d[2] > 1) return R_FORMATO;
+    programa_t g = { .freq_hz = d[0], .intervalo_us = d[1], .por_toque = d[2] == 1, .ciclo_ds = u16(d + 3), .sessao_s = u16(d + 5) };
     for (uint8_t i = 0; i < CANAIS; i++) {
-        const uint8_t *c = d + 6 + 10 * i;
+        const uint8_t *c = d + 7 + 10 * i;
         if (c[0] > 1) return R_FORMATO;
         g.canal[i] = (canal_prog_t){ c[0] == 1, c[1], u16(c + 2), u16(c + 4), c[6], u16(c + 7), c[9] };
     }
@@ -186,7 +189,7 @@ static resposta_t programa(const uint8_t *d, uint8_t n, uint32_t *extra)
     return r;
 }
 
-static void ordem(uint8_t tipo, uint32_t conta, const uint8_t *d, uint8_t n)
+static void ordem(uint8_t tipo, uint32_t conta, uint32_t citado, const uint8_t *d, uint8_t n)
 {
     resposta_t r = R_FORMATO;
     uint32_t extra = 0;
@@ -199,8 +202,15 @@ static void ordem(uint8_t tipo, uint32_t conta, const uint8_t *d, uint8_t n)
     case T_INICIAR:    if (n == 0) r = ordem_iniciar(); break;
     case T_CORRENTE:                                                 /* unidade: 10 uA */
         if (n != 3) break;
-        if (d[0] < CANAIS) { canal_estado_t c = saida_canal(d[0]); extra = (uint32_t)(c.saturado | c.sem_contato << 1); }      /* baixar apaga o aviso: quem manda fica sabendo dele aqui */
+        if (d[0] < CANAIS) {
+            canal_estado_t c = saida_canal(d[0]);
+            extra = (uint32_t)(c.saturado | c.sem_contato << 1);     /* baixar apaga o aviso: quem manda fica sabendo dele aqui */
+            if (c.saturado && (!p.limite[d[0]] || citado < p.limite[d[0]])) p.ainda[d[0]] = true;       /* e no próximo ESTADO, porque esta resposta pode se perder */
+            /* o canal soltou e está em zero, mas quem manda ainda não sabe: o que ele pediu para baixar chegaria aqui como subida */
+            if (c.sem_contato && u16(d + 1) && (!p.contou[d[0]] || citado < p.contou[d[0]])) { r = R_ESTADO; break; }
+        }
         r = ordem_corrente(d[0], u16(d + 1) * 10u); break;
+    case T_DISPARAR:   if (n == 1) r = ordem_disparar(d[0]); break;
     case T_RECONHECER: if (n == 0) r = ordem_reconhecer(); break;
     case T_CALIBRAR:   if (n == 2) r = ordem_calibrar((int16_t)u16(d)); break;
     default: break;
@@ -281,7 +291,7 @@ void protocolo_recebe(via_t via, const uint8_t *q, size_t n)
     uint32_t ms = idade(u32(d));
     if (ms >= VIVO_MS) { responde(tipo, conta, R_VELHA, 0); return; }
     if (ms < p.calado_ms) p.calado_ms = ms;                          /* só isto mantém a sessão; conta da idade, não da chegada */
-    if (tipo != T_VIVO) ordem(tipo, conta, d + 4, (uint8_t)(tam - 4));
+    if (tipo != T_VIVO) ordem(tipo, conta, u32(d), d + 4, (uint8_t)(tam - 4));
 }
 
 static uint8_t poe_estado(uint8_t *d, uint32_t ultimo)
@@ -289,7 +299,7 @@ static uint8_t poe_estado(uint8_t *d, uint32_t ultimo)
     const painel_t *e = estado_painel();
     uint8_t *q = d;
     *q++ = (uint8_t)e->estado; *q++ = (uint8_t)e->motivo; *q++ = e->canal; *q++ = e->passo_teste;
-    *q++ = (uint8_t)(e->teste_ok | e->programa_ok << 1 | e->parada_aberta << 2 | (p.janela_ms != 0) << 3);
+    *q++ = (uint8_t)(e->teste_ok | e->programa_ok << 1 | e->parada_aberta << 2 | (p.janela_ms != 0) << 3 | (e->programa_ok && estado_programa()->por_toque) << 4);
     *q++ = (uint8_t)e->espera_s;
     q = poe16(q, saida_resta_s());
     q = poe16(q, (uint32_t)e->leitura.vin_mv); q = poe16(q, (uint32_t)e->leitura.par_mv); q = poe16(q, (uint32_t)e->leitura.sai_mv);
@@ -298,7 +308,8 @@ static uint8_t poe_estado(uint8_t *d, uint32_t ultimo)
     for (uint8_t i = 0; i < CANAIS; i++) {
         canal_estado_t c = saida_canal(i);
         q = poe16(q, c.alvo_ua / 10u); q = poe16(q, c.agora_ua / 10u);
-        *q++ = (uint8_t)(c.saturado | c.sem_contato << 1 | c.no_tempo << 2 | e->leitura.saude[i] << 3);
+        *q++ = (uint8_t)((c.saturado || p.ainda[i]) | c.sem_contato << 1 | c.no_tempo << 2 | e->leitura.saude[i] << 3 | c.puxa << 4);
+        *q++ = c.falta_s;
     }
     q = poe16(q, (uint16_t)e->desvio_mv);
     return (uint8_t)(q - d);
@@ -308,6 +319,12 @@ static void manda_estado(void)
 {
     uint8_t d[DADOS_MAX], k = poe_estado(d, p.recebido);
     p.enviado++;
+    for (uint8_t i = 0; i < CANAIS; i++) {
+        canal_estado_t c = saida_canal(i);
+        p.contou[i] = !c.sem_contato ? 0 : p.contou[i] ? p.contou[i] : p.enviado;
+        p.limite[i] = !c.saturado ? 0 : p.limite[i] ? p.limite[i] : p.enviado;
+        p.ainda[i] = false;
+    }
     marca();
     (void)manda(p.via, p.chave, T_ESTADO, p.enviado, d, k);
 }

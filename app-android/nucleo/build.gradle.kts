@@ -5,6 +5,8 @@ plugins {
 kotlin {
     compilerOptions { allWarningsAsErrors.set(true); jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
+/* Os programas e o desenho do braço são os mesmos arquivos do PC e da documentação. */
+sourceSets.main { resources { srcDir("../../programas"); include("*.json") } }
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 dependencies {
     implementation(libs.json)
@@ -26,9 +28,10 @@ val compilaPlacaViva by tasks.registering(Exec::class) {
 }
 tasks.test {
     dependsOn(compilaPlacaViva)
-    inputs.file(placaViva)
+    inputs.files(placaViva, "../../programas/LISTA.md")
     systemProperty("placa.viva", placaViva.path)
     systemProperty("acaso.minutos", providers.gradleProperty("acaso").getOrElse("5"))
+    maxParallelForks = 4                                       /* cada classe de teste abre a sua placa simulada */
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 tasks.register<JavaExec>("placaNaRede") {

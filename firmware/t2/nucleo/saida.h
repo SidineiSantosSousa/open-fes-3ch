@@ -14,7 +14,8 @@ typedef struct {
 
 typedef struct {
     uint8_t  freq_hz, intervalo_us;
-    uint16_t ciclo_ds;                                   /* ligado mais repouso; todos os canais seguem o mesmo ciclo */
+    bool     por_toque;                                  /* falso: o ciclo se repete sozinho. Verdadeiro: cada contração espera uma ordem da pessoa */
+    uint16_t ciclo_ds;                                   /* ligado mais repouso; todos os canais têm a mesma duração. Por toque, é a contração inteira mais o descanso que ninguém pula */
     uint16_t sessao_s;
     canal_prog_t canal[CANAIS];
 } programa_t;
@@ -23,15 +24,17 @@ enum { P_OK, P_FREQ, P_INTERVALO, P_CICLO, P_SESSAO, P_NENHUM_CANAL, P_FASE, P_T
 uint8_t programa_erro(const programa_t *p, uint8_t *canal);       /* P_OK ou o que está fora da faixa */
 uint32_t canal_teto_ua(const canal_prog_t *c);                    /* corrente máxima aceita, pela carga por fase */
 
-typedef struct { uint32_t alvo_ua, agora_ua; bool saturado, sem_contato, no_tempo; } canal_estado_t;
+typedef struct { uint32_t alvo_ua, agora_ua; bool saturado, sem_contato, no_tempo, puxa; uint8_t falta_s; } canal_estado_t;     /* puxa: no tempo ligado e antes da rampa de descida, quando a pessoa sente uma subida. falta_s: ver saida_canal */
 
-typedef enum { C_OK, C_CANAL, C_FAIXA, C_PASSO, C_SATURADO, C_TERMINANDO } corrente_resp_t;
+typedef enum { C_OK, C_CANAL, C_FAIXA, C_PASSO, C_SATURADO, C_TERMINANDO, C_SEM_CONTRACAO } corrente_resp_t;
+typedef enum { D_OK, D_ESTADO, D_CANAL, D_DESCANSO } dispara_resp_t;
 
 void saida_inicia(void);
 void saida_comeca(const programa_t *p);                           /* todas as correntes em zero */
 void saida_para(void);
 void saida_termina(void);                                         /* rampa de descida e fim */
 corrente_resp_t saida_corrente(uint8_t canal, uint32_t ua);
+dispara_resp_t saida_dispara(uint8_t quais);                      /* por toque: bit 0 é o canal 1. Zero: só solta */
 bool saida_1ms(void);                                             /* verdadeiro: acabou a sessão, já sem pulsos */
 void saida_agenda(void);                                          /* a cada passo do laço */
 bool saida_defeito(void);                                         /* pulsos incompletos seguidos */

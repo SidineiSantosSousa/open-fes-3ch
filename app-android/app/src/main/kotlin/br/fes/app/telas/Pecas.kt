@@ -231,8 +231,8 @@ private fun Digita(nome: String, antes: String, faixa: String, tag: String, tecl
 }
 
 @Composable
-fun NumeroDe(c: Campo, valor: Int?, nota: String?, muda: (Int) -> Unit) =
-    Numero(c.nome, c.unidade, valor, c.min, c.max, c.passo, c.faixa, tagDe(c), c::mostra, c::le, nota, c.escala == 1, muda = muda)
+fun NumeroDe(c: Campo, valor: Int?, nota: String?, nome: String = c.nome, muda: (Int) -> Unit) =
+    Numero(nome, c.unidade, valor, c.min, c.max, c.passo, c.faixa, tagDe(c), c::mostra, c::le, nota, c.escala == 1, muda = muda)
 fun tagDe(c: Campo) = "campo-" + c.name.lowercase()
 
 /** Pergunta antes de apagar algo, no próprio lugar: nenhuma janela cobre o "Parar todos". */

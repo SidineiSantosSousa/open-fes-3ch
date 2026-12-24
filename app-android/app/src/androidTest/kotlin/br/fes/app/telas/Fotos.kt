@@ -16,13 +16,17 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import br.fes.app.Modo
 import br.fes.app.Tela
+import br.fes.nucleo.Programas
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
-/** Fotografa as telas. Só roda quando pedido: am instrument -e fotos sim -e class br.fes.app.telas.Fotos */
+/** Fotografa as telas. Só roda quando pedido: am instrument -e fotos sim -e class br.fes.app.telas.Fotos
+    Para tirar só algumas: -e so 4,50 (começos dos nomes). */
 @RunWith(AndroidJUnit4::class)
 class Fotos {
     @get:Rule val regra = createAndroidComposeRule<ComponentActivity>()
@@ -32,8 +36,10 @@ class Fotos {
     private var letra by mutableStateOf(1f)
     private var escuro by mutableStateOf(false)
     private var prefixo = ""
+    private val so = InstrumentationRegistry.getArguments().getString("so")?.split(",")
 
     private fun foto(nome: String, t: Tela, vararg toques: String, ate: String? = null, espera: Long = 0) {
+        if (so != null && so.none(nome::startsWith)) return
         central = FakeCentral(t); vez++
         regra.waitForIdle()
         for (q in toques) { val n = regra.onNodeWithTag(q); runCatching { n.performScrollTo() }; n.performClick(); regra.waitForIdle() }
@@ -41,6 +47,10 @@ class Fotos {
         regra.waitForIdle()
         if (espera > 0) { Thread.sleep(espera); regra.waitForIdle() }
         instrumentos.uiAutomation.waitForIdle(150, 3000)
+        /* espera o quadro chegar à tela: sem isto a foto às vezes mostra o quadro anterior */
+        val pronto = CountDownLatch(1)
+        regra.runOnUiThread { regra.activity.window.decorView.run { viewTreeObserver.registerFrameCommitCallback(pronto::countDown); invalidate() } }
+        pronto.await(2, TimeUnit.SECONDS)
         val pasta = File(instrumentos.targetContext.filesDir, "fotos").apply { mkdirs() }
         File(pasta, "$prefixo-$nome.png").outputStream().use { instrumentos.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -67,6 +77,8 @@ class Fotos {
         foto("17-sessao-ativo", Cena.ativo)
         foto("18-sessao-ativo-fim", Cena.ativo, ate = "canal-2-zerar")
         foto("19-sessao-saturado-solto", Cena.saturado)
+        foto("1a-sessao-subindo", Cena.subindo)
+        foto("1b-sessao-subindo-fim", Cena.subindo, ate = "como-subir")
         foto("20-sessao-mao-direita", Cena.ativo.copy(esquerda = false))
         foto("21-parando", Cena.parando)
         foto("22-demorando", Cena.demorando)
@@ -83,6 +95,12 @@ class Fotos {
         foto("34-ajustar-sessao", Cena.ativo, "aba-ajustar")
         foto("35-programas", Cena.semConexao.copy(escolha = null), "aba-programas")
         foto("36-programa-aberto", Cena.parado, "aba-programas", ate = "ver-ajustes")
+        for ((i, p) in Programas.todos.withIndex()) if (p.eletrodos != null) foto("4${'a' + i}-eletrodos-${p.codigo}", Cena.semConexao.copy(escolha = null), "aba-programas", "programa-${p.codigo}", ate = "eletrodos-troca")
+        foto("50-toque-pronto", Cena.toquePronto)
+        foto("51-toque-contraindo", Cena.toqueContraindo)
+        foto("54-toque-escolhido", Cena.toqueEscolhido)
+        foto("52-toque-descanso", Cena.toqueDescanso)
+        foto("53-toque-ajustar", Cena.toqueParado.copy(travado = false), "aba-ajustar", ate = "modo-toque")
         foto("37-registro", Cena.registro, "aba-registro")
         foto("38-ajustar-digitar", Cena.livre, "aba-ajustar", "campo-frequencia-valor", espera = 1500)   /* por último: deixa o teclado aberto */
     }
@@ -91,9 +109,12 @@ class Fotos {
         foto("11-sessao-parado", Cena.parado)
         foto("12-conferencia", Cena.parado, "acao")
         foto("17-sessao-ativo", Cena.ativo)
+        foto("1a-sessao-subindo", Cena.subindo)
         foto("20-sessao-mao-direita", Cena.ativo.copy(esquerda = false))
         foto("23-nao-chegou", Cena.naoChegou)
         foto("35-programas", Cena.parado, "aba-programas")
+        foto("36-programa-aberto", Cena.parado, "aba-programas", ate = "eletrodos-precisao")
+        foto("50-toque-pronto", Cena.toquePronto)
     }
 
     private fun tira(qual: String, letra: Float, escuro: Boolean, fotos: () -> Unit = ::todas) {

@@ -6,9 +6,13 @@ import java.util.concurrent.TimeUnit
     [entregue]: maior corrente do último trecho, em décimos de mA. [alvo] e [agora]: corrente escolhida e pedida, em µA. */
 class Retrato(
     val ms: Long, val fase: Fase, val motivo: Int, val passo: Int, val ilhas: Boolean, val conectado: Boolean, val armadas: Int, val infracoes: Int, val primeira: String,
-    val pulsos: List<Long>, val entregue: List<Int>, val alvo: List<Int>, val agora: List<Int>,
+    val pulsos: List<Long>, val entregue: List<Int>, val alvo: List<Int>, val agora: List<Int>, private val avisos: List<Int>,
     /** Bytes mandados ao celular, com a hora de cada grupo. */ val radio: List<Pair<Long, ByteArray>>,
-)
+) {
+    fun saturado(c: Int) = avisos[c] and 1 != 0
+    fun solto(c: Int) = avisos[c] and 2 != 0
+    /** No tempo ligado, antes da rampa de descida. */ fun puxa(c: Int) = avisos[c] and 4 != 0
+}
 
 /** O programa real da placa T2, compilado para o computador, com a placa simulada em volta: firmware/t2/testes/placa_viva.c. */
 class PlacaViva : AutoCloseable {
@@ -47,7 +51,7 @@ class PlacaViva : AutoCloseable {
         fun n(k: String) = c.getValue(k).toInt()
         fun tres(k: String) = c.getValue(k).split(',').map { it.toInt() }
         return Retrato(c.getValue("ms").toLong(), Fase.entries[n("fase")], n("motivo"), n("passo"), n("ilhas") == 1, n("conectado") == 1, n("armadas"), n("infracoes"),
-            l.substringAfter(" primeira="), c.getValue("pulsos").split(',').map { it.toLong() }, tres("entregue"), tres("alvo"), tres("agora"), radio)
+            l.substringAfter(" primeira="), c.getValue("pulsos").split(',').map { it.toLong() }, tres("entregue"), tres("alvo"), tres("agora"), tres("avisos"), radio)
     }
 
     override fun close() {

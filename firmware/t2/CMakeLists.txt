@@ -27,10 +27,10 @@ else()
   add_executable(placa_viva ${NUCLEO} testes/simulador.c testes/placa_viva.c)      # comandada por texto; usada pelos testes do aplicativo
   target_include_directories(placa_viva PRIVATE nucleo testes)
   target_compile_options(placa_viva PRIVATE ${AVISOS} -O2 -g)
-  foreach(t cifra programa memoria autoteste defeitos sessao corrente paradas trava_espera regras eletrodo sem_tensao protocolo ordem_errada radio intermediario lixo giro cristal olhar parar_cabo um_por_vez parear_pc)
+  foreach(t cifra programa memoria autoteste defeitos sessao corrente paradas trava_espera regras eletrodo sem_tensao pulso_ruim simulador protocolo ordem_errada radio intermediario lixo giro cristal toque toque_solta toque_acaso toque_firme olhar parar_cabo um_por_vez parear_pc)
     add_test(NAME ${t} COMMAND testes ${t})
   endforeach()
-  foreach(t autoteste defeitos sessao corrente paradas trava_espera regras protocolo ordem_errada intermediario lixo giro cristal)      # os mesmos, com o PC no comando
+  foreach(t autoteste defeitos sessao corrente paradas trava_espera regras eletrodo protocolo ordem_errada intermediario lixo giro cristal toque toque_solta toque_acaso)      # os mesmos, com o PC no comando
     add_test(NAME cabo_${t} COMMAND testes ${t} pc)
   endforeach()
   set(SEM_FES ${NUCLEO})

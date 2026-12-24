@@ -16,6 +16,7 @@ typedef enum { VIA_RADIO, VIA_PC } via_t;       /* por onde a mensagem anda */
 enum {  /* do aplicativo */
     T_OLA = 1, T_CONFIRMA = 2, T_VIVO = 3, T_TESTAR = 4, T_PROGRAMA = 5, T_ARMAR = 6, T_INICIAR = 7, T_CORRENTE = 8, T_PARAR = 9, T_RECONHECER = 10, T_CALIBRAR = 11,
     T_OLHAR = 12,         /* só pelo cabo, sem assinatura: pede um AVISO */
+    T_DISPARAR = 13,      /* programa por toque: começa ou solta uma contração */
         /* do aparelho */
     T_DESAFIO = 0x81, T_RECUSA = 0x82, T_RESPOSTA = 0x90, T_ESTADO = 0x91, T_AVISO = 0x92 };
 enum { RC_SEM_CHAVE = 1, RC_APERTE_PAREAR = 2, RC_OCUPADO = 3, RC_MEMORIA = 4, RC_OUTRO = 5 };   /* dados de T_RECUSA */

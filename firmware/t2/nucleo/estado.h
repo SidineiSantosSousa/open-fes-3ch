@@ -10,7 +10,8 @@ typedef enum { ST_INICIO, ST_ESPERA, ST_TESTE, ST_ARMANDO, ST_ARMADO, ST_ATIVO, 
 /* Respostas às ordens. Os números vão no protocolo. */
 typedef enum {
     R_FEITO = 0, R_COMECOU = 1, R_ESTADO = 2, R_FAIXA = 3, R_TRAVADO = 4, R_FALTA_TESTE = 5, R_FALTA_PROGRAMA = 6, R_PARADA_ABERTA = 7,
-    R_TENSAO = 8, R_ESPERE = 9, R_SATURADO = 10, R_CANAL = 11, R_MEMORIA = 12, R_CONTADOR = 13, R_FORMATO = 14, R_PASSO = 15, R_VELHA = 16
+    R_TENSAO = 8, R_ESPERE = 9, R_SATURADO = 10, R_CANAL = 11, R_MEMORIA = 12, R_CONTADOR = 13, R_FORMATO = 14, R_PASSO = 15, R_VELHA = 16, R_DESCANSO = 17,
+    R_SEM_CONTRACAO = 18
 } resposta_t;
 
 typedef struct {
@@ -35,6 +36,7 @@ resposta_t ordem_programa(const programa_t *p, uint8_t *campo, uint8_t *canal);
 resposta_t ordem_armar(void);
 resposta_t ordem_iniciar(void);
 resposta_t ordem_corrente(uint8_t canal, uint32_t ua);
+resposta_t ordem_disparar(uint8_t quais);                   /* um toque, uma contração */
 resposta_t ordem_parar(motivo_t quem);                      /* M_PEDIDO_APP ou M_PEDIDO_PC */
 void estado_segura(uint32_t ms);                             /* sem armar nem testar por este tempo; nunca encurta uma espera maior */
 resposta_t ordem_reconhecer(void);

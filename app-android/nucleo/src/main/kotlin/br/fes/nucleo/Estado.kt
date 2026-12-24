@@ -9,7 +9,9 @@ enum class Fase { INICIO, ESPERA, TESTE, ARMANDO, ARMADO, ATIVO, TERMINANDO, FAL
 }
 
 /** Correntes em centésimos de mA. São as **pedidas**: a placa T2 não mede a corrente. */
-data class CanalEstado(val escolhida: Int, val agora: Int, val saturado: Boolean, val solto: Boolean, val noTempoLigado: Boolean, val saude: Boolean)
+data class CanalEstado(val escolhida: Int, val agora: Int, val saturado: Boolean, val solto: Boolean, val noTempoLigado: Boolean, val saude: Boolean,
+    /** Segundos até a próxima contração do ciclo ou, por toque, até poder tocar de novo. */ val faltaS: Int = 0,
+    /** No tempo ligado e antes da rampa de descida: é quando a pessoa sente uma subida. */ val puxa: Boolean = noTempoLigado)
 
 /** O que o aparelho informou sobre si mesmo. */
 data class Estado(
@@ -17,21 +19,22 @@ data class Estado(
     val testeFeito: Boolean, val programaAceito: Boolean, val paradaApertada: Boolean, val pareamentoAberto: Boolean,
     val esperaS: Int, val restaS: Int, val entradaMv: Int, val parMv: Int, val saiMv: Int,
     val ultimoContador: Long, val pulsosPulados: Int, val quadrosRecusados: Int,
-    val canais: List<CanalEstado>, val correcaoMv: Int,
+    val canais: List<CanalEstado>, val correcaoMv: Int, val porToque: Boolean = false,
 ) {
     companion object {
         fun le(d: ByteArray): Estado? {
-            if (d.size != 39) return null
+            if (d.size != TAMANHO) return null
             val bits = d.u8(4)
             fun bit(v: Int, n: Int) = v shr n and 1 == 1
             return Estado(
                 Fase.entries.getOrElse(d.u8(0)) { Fase.DESCONHECIDA }, d.u8(1), d.u8(2).takeIf { it < CANAIS }, d.u8(3),
                 bit(bits, 0), bit(bits, 1), bit(bits, 2), bit(bits, 3),
                 d.u8(5), d.u16(6), d.u16(8), d.u16(10), d.u16(12), d.u32(14), d.u16(18), d.u16(20),
-                List(CANAIS) { i -> val k = 22 + 5 * i; val b = d.u8(k + 4); CanalEstado(d.u16(k), d.u16(k + 2), bit(b, 0), bit(b, 1), bit(b, 2), bit(b, 3)) },
-                d.s16(37),
+                List(CANAIS) { i -> val k = 22 + 6 * i; val b = d.u8(k + 4); CanalEstado(d.u16(k), d.u16(k + 2), bit(b, 0), bit(b, 1), bit(b, 2), bit(b, 3), d.u8(k + 5), bit(b, 4)) },
+                d.s16(40), bit(bits, 4),
             )
         }
+        const val TAMANHO = 42
     }
 }
 
@@ -41,10 +44,11 @@ enum class Resultado(val texto: String) {
     FAIXA("Um valor está fora do que o aparelho aceita."), TRAVADO("O aparelho está bloqueado por falha."),
     FALTA_TESTE("Falta o teste de partida."), FALTA_PROGRAMA("O programa não confere com o que está no aparelho. Arme de novo."),
     PARADA("O botão de parada está apertado. Solte para continuar."), TENSAO("A fonte está fora de 10,5 a 13,5 V. Confira a fonte."),
-    ESPERE("Espere o aparelho descarregar e tente de novo."), SATURADO("A saída chegou ao limite de tensão. A corrente não sobe mais."),
+    ESPERE("Espere o aparelho descarregar e tente de novo."), SATURADO("A saída chegou ao limite de tensão. Para tentar subir de novo, baixe um pouco antes."),
     CANAL("Este canal está fora da sessão."), MEMORIA("A memória do aparelho está com defeito."),
     CONTADOR("A mensagem chegou repetida e não valeu. Tente de novo."), FORMATO("O aparelho não entendeu a mensagem. O app e o aparelho podem ser de versões diferentes."),
     PASSO("A subida foi grande demais de uma vez."), VELHA("A ordem chegou tarde e não valeu. Tente de novo."),
+    DESCANSO("O canal ainda está no descanso. Espere a contagem."), SEM_CONTRACAO("A corrente só sobe durante a contração."),
     DESCONHECIDO("O aparelho respondeu algo que este app não conhece.");
     val ok get() = this == FEITO || this == COMECOU
     companion object { fun de(n: Int) = entries.getOrElse(n) { DESCONHECIDO }.let { if (n >= DESCONHECIDO.ordinal) DESCONHECIDO else it } }
@@ -98,17 +102,27 @@ object Motivo {
         }
     }
 
+    /** Falhas em que o botão fica apertado até tirar os 12 V, mesmo depois de reconhecidas: soltar pode devolver a energia aos canais, ou o botão não corta. */
+    fun tiraOs12V(n: Int) = n == BATE || n == 28 || n == 41 || n == 42 || n == 44
+
+    /** Pode haver energia guardada nas saídas: quem vai mexer num cabo corta antes, espera e só solta o botão depois de reconhecer a falha. */
+    private const val CORTE_ANTES = "Aperte o botão de parada e deixe apertado. Espere 15 s,"
+    private const val REFAZ = "Depois solte o botão e refaça o teste."
+
     /** O que a pessoa faz agora. Nulo quando não há nada especial. */
     fun oQueFazer(n: Int): String? = when {
-        n == BATE || n == 28 || n == 41 || n == 42 -> "Aperte o botão de parada da caixa e tire os 12 V. Desarmar pelo app pode não desligar os canais."
         n == 44 -> "Tire os 12 V. Não use o aparelho: o botão de parada não está funcionando."
+        tiraOs12V(n) -> "Aperte o botão de parada da caixa e tire os 12 V. Desarmar pelo app pode não desligar os canais."
         /* o aparelho não distingue quem não apertou de um botão que não abre: primeiro o caso perigoso */
         n == SEM_PARADA_NO_TESTE -> "Se você apertou e soltou, tire os 12 V e não use o aparelho: o botão pode não estar funcionando. Se não deu tempo, refaça o teste."
-        n == 48 -> "Aperte o botão de parada e deixe apertado. Espere 15 s, tire tudo das saídas, reconheça a falha e refaça o teste."
-        n == 24 -> "Solte os cabos, confira a ligação e refaça o teste."
+        n == 48 -> "$CORTE_ANTES tire tudo das saídas e reconheça a falha. $REFAZ"
+        n == 24 -> "$CORTE_ANTES solte os cabos das saídas, confira a ligação e reconheça a falha. $REFAZ Se repetir, não use o aparelho."
         /* sem o cristal o aparelho não aceita reconhecer: só sai desligando */
-        n == 29 -> "Solte os cabos das saídas. Depois reconheça a falha e refaça o teste. Se o aparelho não aceitar, desligue e ligue. Se repetir, não use o aparelho."
-        falha(n) -> "Solte os cabos das saídas. Depois reconheça a falha e refaça o teste. Se repetir, não use o aparelho."
+        n == 29 -> "$CORTE_ANTES solte os cabos das saídas e reconheça a falha. Se o aparelho não aceitar, desligue e ligue. $REFAZ Se repetir, não use o aparelho."
+        falha(n) -> "$CORTE_ANTES solte os cabos das saídas e reconheça a falha. $REFAZ Se repetir, não use o aparelho."
         else -> null
     }
+
+    /** O motivo e o que fazer, juntos. Na falha o que fazer vem primeiro: com a letra grande do Android só o começo cabe na tela. */
+    fun recado(n: Int, canal: Int? = null): String = listOfNotNull(texto(n, canal), oQueFazer(n)).let { if (falha(n)) it.reversed() else it }.joinToString(" ")
 }

@@ -10,13 +10,15 @@
 static struct {
     programa_t p;
     bool ativa, terminando, acabou;
-    uint32_t ciclo_ms, sessao_ms, some_ms, some_total;
+    uint32_t sessao_ms, some_ms, some_total;
     uint32_t periodo_us, pulsos, perdidos;
     uint8_t incompletos;
     struct {
+        uint32_t ciclo_ms;                       /* relógio do canal, de 0 ao ciclo. Por toque, para no fim e espera */
         uint32_t proximo_us, ultimo_us, alvo, aplicada, agora;
         int32_t  f1, f2;                         /* imita os dois filtros de 10 ms entre o pedido e VSET */
         uint32_t provada;                        /* maior corrente já entregue sem saturar */
+        uint32_t sentida, deste;                 /* por toque: o pulso mais forte que já saiu, desde a última vez que a pessoa baixou; e o que está saindo */
         uint16_t envelope, fracao;
         uint8_t  satura, regula;
         bool saturado, sem_contato, ja_pulsou;
@@ -46,6 +48,8 @@ uint8_t programa_erro(const programa_t *p, uint8_t *canal)
         if (c->subida_ds > RAMPA_MAX_DS || c->descida_ds > RAMPA_MAX_DS) return P_TEMPOS;
         uint32_t ligado = (uint32_t)c->subida_ds + c->firme_ds + c->descida_ds;
         if (ligado < 1 || c->inicio_ds + ligado > p->ciclo_ds) return P_TEMPOS;
+        /* por toque: 0,5 s antes da descida, para a corrente poder sair do zero; e tempo firme para um pulso no alto em toda contração, senão um toque sai mais fraco que o outro */
+        if (p->por_toque && (c->subida_ds + c->firme_ds < 5 || c->firme_ds * 100u < 1000u / p->freq_hz + 100u)) return P_TEMPOS;
         if (c->area_cm2 == 0) return P_AREA;
     }
     *canal = 0xFF;
@@ -69,7 +73,10 @@ void saida_comeca(const programa_t *p)
     s.ativa = true;
     s.periodo_us = 1000000u / s.p.freq_hz;
     uint32_t base = placa_us() + 10000u;
-    for (uint8_t i = 0; i < CANAIS; i++) s.c[i].proximo_us = base + i * (s.periodo_us / CANAIS);   /* canais nunca coincidem */
+    for (uint8_t i = 0; i < CANAIS; i++) {
+        s.c[i].proximo_us = base + i * (s.periodo_us / CANAIS);  /* canais nunca coincidem */
+        if (s.p.por_toque) s.c[i].ciclo_ms = s.p.ciclo_ds * 100u;
+    }
 }
 
 void saida_para(void)
@@ -94,7 +101,14 @@ void saida_termina(void)
     s.some_ms = s.some_total;
 }
 
-static void zera_canal(uint8_t i) { s.c[i].alvo = s.c[i].aplicada = s.c[i].provada = 0; s.c[i].satura = s.c[i].regula = 0; s.c[i].saturado = false; }
+static void zera_canal(uint8_t i) { s.c[i].alvo = s.c[i].aplicada = s.c[i].agora = s.c[i].provada = s.c[i].sentida = s.c[i].deste = 0; s.c[i].satura = s.c[i].regula = 0; s.c[i].saturado = false; }
+
+/* Da partida do canal até a rampa de descida. */
+static bool puxando(uint8_t i)
+{
+    const canal_prog_t *c = &s.p.canal[i];
+    return s.c[i].envelope && s.c[i].ciclo_ms < (uint32_t)(c->inicio_ds + c->subida_ds + c->firme_ds) * 100u;
+}
 
 corrente_resp_t saida_corrente(uint8_t i, uint32_t ua)
 {
@@ -103,10 +117,14 @@ corrente_resp_t saida_corrente(uint8_t i, uint32_t ua)
         if (ua < s.c[i].alvo) s.c[i].saturado = false;
         s.c[i].alvo = ua;
         if (s.c[i].aplicada > ua) s.c[i].aplicada = ua;
+        if (s.c[i].agora > ua) s.c[i].agora = ua;                /* o próximo pulso pode ser marcado antes do próximo milissegundo, e não pode contar com a força de antes */
+        if (s.c[i].sentida > ua) s.c[i].sentida = ua;
+        if (s.c[i].deste > ua) s.c[i].deste = ua;
         if (ua == 0) zera_canal(i);
         return C_OK;
     }
     if (s.terminando) return C_TERMINANDO;                       /* na rampa final só se baixa */
+    if (s.p.por_toque && !puxando(i)) return C_SEM_CONTRACAO;    /* a pessoa sente cada passo: o próximo toque não traz surpresa */
     if (ua > canal_teto_ua(&s.p.canal[i])) return C_FAIXA;
     if (ua - s.c[i].alvo > PASSO_MAX_UA) return C_PASSO;
     if (s.c[i].saturado) return C_SATURADO;                      /* sem tensão sobrando: avisa, não compensa */
@@ -124,18 +142,47 @@ static uint16_t envelope(const canal_prog_t *c, uint32_t t)      /* 0 a 1000 */
     return (uint16_t)((f - t) * 1000u / (f - d));
 }
 
+/* Vai para a rampa de descida, na altura em que o canal já está. Sem rampa, ou antes de começar, o repouso começa na hora. */
+static void solta(uint8_t i)
+{
+    const canal_prog_t *c = &s.p.canal[i];
+    uint32_t desce = (uint32_t)(c->inicio_ds + c->subida_ds + c->firme_ds) * 100u, rampa = c->descida_ds * 100u;
+    if (s.c[i].ciclo_ms < desce) s.c[i].ciclo_ms = desce + rampa - rampa * s.c[i].envelope / 1000u;
+}
+
+/* Um toque da pessoa. Ou todos os canais pedidos começam, ou nada muda. Quem está ligado e não foi pedido solta. */
+dispara_resp_t saida_dispara(uint8_t quais)
+{
+    if (!s.ativa || s.terminando || !s.p.por_toque) return D_ESTADO;
+    if (quais >> CANAIS) return D_CANAL;
+    for (uint8_t i = 0; i < CANAIS; i++) if (quais >> i & 1u && !s.p.canal[i].ativo) return D_CANAL;
+    for (uint8_t i = 0; i < CANAIS; i++) if (quais >> i & 1u && s.c[i].ciclo_ms < s.p.ciclo_ds * 100u) return D_DESCANSO;
+    for (uint8_t i = 0; i < CANAIS; i++) if (quais >> i & 1u) s.c[i].ciclo_ms = 0; else if (s.p.canal[i].ativo) solta(i);
+    return D_OK;
+}
+
 bool saida_1ms(void)
 {
     if (!s.ativa) return false;
     if (s.terminando) {
         if (s.some_ms) s.some_ms--;
     } else {
-        if (++s.ciclo_ms >= s.p.ciclo_ds * 100u) s.ciclo_ms = 0;
         if (++s.sessao_ms >= s.p.sessao_s * 1000u) saida_termina();
     }
     for (uint8_t i = 0; i < CANAIS; i++) {
         if (!s.p.canal[i].ativo) continue;
-        if (!s.terminando) s.c[i].envelope = envelope(&s.p.canal[i], s.ciclo_ms);
+        if (!s.terminando) {
+            uint32_t fim = s.p.ciclo_ds * 100u;
+            if (s.c[i].ciclo_ms < fim) s.c[i].ciclo_ms++;
+            if (s.c[i].ciclo_ms >= fim && !s.p.por_toque) s.c[i].ciclo_ms = 0;
+            s.c[i].envelope = envelope(&s.p.canal[i], s.c[i].ciclo_ms);
+            if (s.p.por_toque && !puxando(i)) {                  /* a subida acaba aqui, e o próximo toque não vem mais forte do que um pulso que já saiu */
+                uint32_t fica = s.c[i].sentida > s.c[i].agora ? s.c[i].sentida : s.c[i].agora;
+                if (fica < CORRENTE_MIN_UA) fica = 0;            /* menos que isto não sai no próximo toque: ficar com 0,3 mA mostraria uma contração sem pulso nenhum */
+                if (s.c[i].alvo > fica) s.c[i].alvo = fica;
+                if (!s.c[i].envelope && s.c[i].aplicada > s.c[i].alvo) s.c[i].aplicada = s.c[i].alvo;      /* só em repouso: a rampa de descida segue da altura em que estava */
+            }
+        }
         if (!s.terminando && s.c[i].aplicada < s.c[i].alvo) {
             s.c[i].aplicada += SUBIDA_UA_POR_MS;
             if (s.c[i].aplicada > s.c[i].alvo) s.c[i].aplicada = s.c[i].alvo;
@@ -151,6 +198,13 @@ bool saida_1ms(void)
     }
     if (s.terminando && s.some_ms == 0 && placa_pulso_livre()) { saida_para(); return true; }
     return false;
+}
+
+/* O que o próximo pulso leva. Enquanto o pedido sobe, o circuito anda atrasado dele. */
+static uint32_t forca(uint8_t i)
+{
+    int32_t ua = (int32_t)s.c[i].agora, circuito = s.c[i].f2;
+    return (uint32_t)(circuito + 120 >= ua ? ua : circuito > 0 ? circuito : 0);      /* 120 uA: o atraso a 5 mA por segundo, mais o arredondamento */
 }
 
 /* SATUROU acende quando a corrente pedida não é alcançada. O circuito não diz se falta tensão ou se o eletrodo soltou.
@@ -190,7 +244,12 @@ void saida_agenda(void)
     if (placa_pulso_fim(&r) && r.canal < CANAIS && s.ativa) {
         s.pulsos++;
         if (r.incompleto) { if (s.incompletos < 255) s.incompletos++; }
-        else { s.incompletos = 0; contato(r.canal, r.saturou[0] || r.saturou[1]); }
+        else {
+            bool saturou = r.saturou[0] || r.saturou[1];
+            s.incompletos = 0;
+            if (!saturou && s.c[r.canal].deste > s.c[r.canal].sentida) s.c[r.canal].sentida = s.c[r.canal].deste;
+            contato(r.canal, saturou);
+        }
     }
     if (!s.ativa) return;
     uint32_t agora = placa_us();
@@ -209,7 +268,7 @@ void saida_agenda(void)
         /* guarda independente da conta do programa: as duas fases somam no máximo 10% do tempo desde o pulso anterior */
         bool folgado = !s.c[qual].ja_pulsou || quando - s.c[qual].ultimo_us + 20u >= 20u * c->fase_us;
         pulso_t p = { .canal = qual, .pol = true, .duas = true, .fase_us = c->fase_us, .intervalo_us = s.p.intervalo_us, .inicio_us = quando };
-        if (c->fase_us <= FASE_MAX_US && folgado && placa_pulso(&p)) { s.c[qual].ultimo_us = quando; s.c[qual].ja_pulsou = true; }
+        if (c->fase_us <= FASE_MAX_US && folgado && placa_pulso(&p)) { s.c[qual].ultimo_us = quando; s.c[qual].ja_pulsou = true; s.c[qual].deste = forca(qual); }
         else s.perdidos++;
     }
     s.c[qual].proximo_us += s.periodo_us;
@@ -221,7 +280,21 @@ uint32_t saida_pulsos(void) { return s.pulsos; }
 uint32_t saida_perdidos(void) { return s.perdidos; }
 uint16_t saida_resta_s(void) { return s.ativa && !s.terminando ? (uint16_t)(s.p.sessao_s - s.sessao_ms / 1000u) : 0; }
 
+/* Segundos até a próxima contração, em ciclo, ou até poder tocar de novo, por toque. Zero: ligado agora, no caso do ciclo; pronto para o toque, no outro. */
+static uint8_t falta_s(uint8_t i)
+{
+    const canal_prog_t *c = &s.p.canal[i];
+    uint32_t t = s.c[i].ciclo_ms, fim = s.p.ciclo_ds * 100u, a = c->inicio_ds * 100u, ms;
+    if (!s.ativa || s.terminando || !c->ativo) return 0;
+    if (s.p.por_toque) ms = fim - t;
+    else if (t < a) ms = a - t;
+    else if (t < a + (uint32_t)(c->subida_ds + c->firme_ds + c->descida_ds) * 100u) ms = 0;
+    else ms = fim - t + a;
+    ms = (ms + 999u) / 1000u;
+    return ms > 255u ? 255u : (uint8_t)ms;
+}
+
 canal_estado_t saida_canal(uint8_t i)
 {
-    return (canal_estado_t){ s.c[i].alvo, s.c[i].agora, s.c[i].saturado, s.c[i].sem_contato, s.c[i].envelope > 0 };
+    return (canal_estado_t){ s.c[i].alvo, s.c[i].agora, s.c[i].saturado, s.c[i].sem_contato, s.c[i].envelope > 0, s.ativa && !s.terminando && puxando(i), falta_s(i) };
 }

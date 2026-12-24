@@ -79,6 +79,20 @@ interface Central {
     fun sobe(canal: Int): Boolean
     fun baixa(canal: Int): Boolean
     fun zera(canal: Int): Boolean
+    /** O dedo pegou a barra do canal. Falso: agora ela não anda. */
+    fun pega(canal: Int): Boolean
+    /** Novo ponto da barra, em centésimos de mA. Falso: a barra saiu da mão, e o dedo tem de pegar de novo. */
+    fun leva(canal: Int, corrente: Int): Boolean
+    /** O dedo saiu: a corrente continua até o ponto. */
+    fun larga(canal: Int)
+    /** O toque se perdeu: a corrente fica onde está. */
+    fun desiste(canal: Int)
+    /** A tela saiu da frente: nenhuma corrente continua subindo. */
+    fun paraDeSubir()
+    /** Por toque: uma contração dos canais deste botão, na ordem de [Ajustes.botoes]. */
+    fun contrai(botao: Int): Boolean
+    /** Acaba a contração antes da hora, pela rampa. */
+    fun solta(): Boolean
     fun calibra(mv: Int): Boolean
 
     /* tela */

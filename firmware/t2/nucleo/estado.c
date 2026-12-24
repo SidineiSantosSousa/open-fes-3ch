@@ -172,7 +172,19 @@ resposta_t ordem_corrente(uint8_t canal, uint32_t ua)
     case C_PASSO: return R_PASSO;
     case C_SATURADO: return R_SATURADO;
     case C_TERMINANDO: return R_ESTADO;
+    case C_SEM_CONTRACAO: return R_SEM_CONTRACAO;
     default: return R_FAIXA;
+    }
+}
+
+resposta_t ordem_disparar(uint8_t quais)
+{
+    if (a.p.estado != ST_ATIVO) return a.p.estado == ST_FALHA ? R_TRAVADO : R_ESTADO;
+    switch (saida_dispara(quais)) {
+    case D_OK: return R_FEITO;
+    case D_CANAL: return R_CANAL;
+    case D_DESCANSO: return R_DESCANSO;
+    default: return R_ESTADO;
     }
 }
 

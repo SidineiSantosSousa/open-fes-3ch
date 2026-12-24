@@ -43,6 +43,8 @@ Números do programa real num STM32 emulado, com a placa simplificada. **Não s�
 | Diferença entre as duas fases | nenhuma; quem marca é o temporizador |
 | Intervalo entre as fases, pedindo 80 µs | 82,6 a 83,4 µs |
 | Pulsos perdidos a 100 Hz nos três canais, com ordens chegando | nenhum, nem com as maiores mensagens uma atrás da outra sem parar, no celular ou no PC, e a outra ligação cheia de lixo (200 rodadas de cada caso) |
+| Por toque, três canais a 100 Hz, com contração de 3 s | um toque dá uma contração do tamanho pedido, com 824 a 826 pulsos ao todo, conforme a hora do toque; nenhum pulso é pulado, nem com toques ou ordens de corrente chegando sem parar; soltar termina na rampa de descida |
+| PARAR colado ao toque, antes ou depois dele | sem pulso depois do PARAR; ARMAR cai em até 0,8 ms |
 | Parada física até desarmar | até 1,1 ms; até 1,4 ms com uma ou com as duas ligações cheias de mensagens |
 | PARAR do celular ou do PC até desarmar, depois que a mensagem chega ao STM32 | até 0,8 ms; até 1,3 ms com uma ou com as duas ligações cheias |
 | PARAR pelo cabo, sem chave, com o celular no comando | até 1,1 ms |
@@ -52,23 +54,29 @@ Números do programa real num STM32 emulado, com a placa simplificada. **Não s�
 | Cristal que para em sessão, depois que o chip percebe | LIGA apaga na hora, pelo próprio chip; ARMAR cai 4 µs depois; reinício em 79 a 133 ms, com o motivo 29. Nada religa sozinho |
 | SAUDE aceso até o primeiro pulso | 55 ms ou mais (a regra pede 50) |
 | Sinal de volta (ECO) preso num canal | o teste de partida para com o motivo 46, no canal certo |
-| Processador ocupado em sessão | cerca de 15% |
+| Processador ocupado em sessão | cerca de 16% |
 
 ## Como funciona
 
 1. **Ligar.** Tudo apagado por 200 ms. Nada é armado sozinho. O primeiro teste só é aceito 10 s depois, porque pode ter havido uma trava antes de desligar.
 2. **Teste de partida**, por ordem da pessoa e sem nada ligado nas saídas. Faz os 9 passos de [regras-do-programa.md](../../hardware/placa-t2/regras-do-programa.md). No passo 4 a pessoa aperta e solta a parada.
-3. **Programa**: frequência, fases, rampas, ciclo e canais. Fora da faixa, é recusado inteiro.
+3. **Programa**: frequência, fases, rampas, ciclo, canais, e se cada contração vem sozinha ou espera um toque. Fora da faixa, é recusado inteiro.
 4. **Armar**, depois **iniciar**. As correntes começam em zero e a pessoa sobe uma a uma, até 2 mA por ordem e 5 mA por segundo.
 5. **Parar**: pelo aplicativo, pelo PC, pela parada física, por perda de quem comanda ou por falha. Corta na hora, sem rampa. Só o fim normal da sessão desce com rampa.
 6. Depois de falha: reconhecer e refazer o teste de partida.
 7. **Sem o cristal**, o aparelho só avisa: fica em falha (motivo 29) e não testa nem arma até ser desligado. Se o cristal para em uso, tudo apaga e o programa reinicia em falha. As regras estão em [regras-do-programa.md](../../hardware/placa-t2/regras-do-programa.md#cristal). No programa de bancada, a luz treme e pisca 12 vezes.
 
+**Programa por toque:** iniciar não solta nenhum pulso. Cada toque da pessoa, no celular ou no PC, faz uma contração com a forma do programa. Depois vem um descanso que ninguém pula. O canal que estava contraindo e não foi pedido solta pela rampa. A corrente só sobe durante a contração. Se a contração acaba, ou é solta, no meio de uma subida, fica a corrente do pulso mais forte que saiu desde a última vez que a pessoa baixou, ou zero se nem 1 mA saiu. O próximo toque começa nela, e só sobe com ordem nova do celular ou do PC.
+
+Contração curta demais é recusada com o programa. Subida e tempo firme precisam somar 0,5 s, senão a corrente não teria tempo de sair do zero. E o relógio dos pulsos não recomeça com o toque: para sempre haver um pulso com a força inteira, o tempo firme precisa ser de pelo menos 1 segundo dividido pela frequência, mais 0,1 s. Sem isso, dois toques iguais podiam sair com força diferente. Está conferido na placa simulada, com programas ao acaso de 1 a 100 Hz.
+
+Os [programas dos estudos](../../programas) ficam no aplicativo e no PC. A placa recebe só os números, confere todos e não sabe de que estudo vieram.
+
 Os três canais nunca pulsam juntos. Um pulso que atrasa é pulado, nunca acumulado.
 
-**Eletrodo solto:** se o canal satura numa corrente que antes era entregue, ou nunca entregou nada, ele é zerado e só volta com nova subida da pessoa. Mau contato que vai e volta também zera. Se falta tensão numa corrente nova, a corrente escolhida volta para 95% do maior valor já entregue, o canal avisa e não deixa subir; nada é compensado.
+**Eletrodo solto:** se o canal satura numa corrente que antes era entregue, ou nunca entregou nada, ele é zerado e só volta com nova subida da pessoa, pedida depois que a placa contou o aviso ao celular ou ao PC. Uma ordem de baixar que já vinha a caminho não religa o canal. Mau contato que vai e volta também zera. Se falta tensão numa corrente nova, a corrente escolhida volta para 95% do maior valor já entregue, o canal avisa e não deixa subir; nada é compensado.
 
-Com pouquíssimos pulsos por ciclo (1 a 5 Hz ligado por até 2 s) isso pode demorar muito ou não acontecer. Abaixo de 7 mA o circuito não avisa com certeza que o eletrodo soltou.
+Com pouquíssimos pulsos por ciclo (1 a 5 Hz ligado por até 2 s) isso pode demorar muito ou não acontecer. Nenhum programa de estudo usa menos de 20 Hz. Abaixo de 7 mA o circuito não avisa com certeza que o eletrodo soltou.
 
 **Celular ou PC:** toda ordem, menos parar, prova que é recente. Sem prova nova por 1,5 s, para. Só um comanda por vez. O PC entra pela porta J5, só na bancada, com a mesma chave e o botão PAREAR; a permissão dele some ao desligar. PARAR pelo cabo vale sempre. A luz do Bluetooth fica acesa com o celular no comando, e acesa com um apagão curto por segundo com o PC.
 

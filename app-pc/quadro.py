@@ -70,7 +70,7 @@ def cmac(chave, d):
 # ---- quadro: versão, tipo, contador, tamanho, dados, assinatura, CRC ----
 
 VERSAO, SEM_ASSINATURA = 1, bytes(8)
-OLA, CONFIRMA, VIVO, TESTAR, PROGRAMA, ARMAR, INICIAR, CORRENTE, PARAR, RECONHECER, CALIBRAR, OLHAR = range(1, 13)
+OLA, CONFIRMA, VIVO, TESTAR, PROGRAMA, ARMAR, INICIAR, CORRENTE, PARAR, RECONHECER, CALIBRAR, OLHAR, DISPARAR = range(1, 14)
 DESAFIO, RECUSA, RESPOSTA, ESTADO, AVISO = 0x81, 0x82, 0x90, 0x91, 0x92
 
 def crc16(d): return binascii.crc_hqx(d, 0xFFFF)

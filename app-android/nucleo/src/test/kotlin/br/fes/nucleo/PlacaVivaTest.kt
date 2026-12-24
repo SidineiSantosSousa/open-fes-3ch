@@ -9,15 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** O app de verdade contra o programa de verdade da placa. As regras permanentes estão em Bancada.confere. */
-class PlacaVivaTest {
-    private fun bancada(ida: Int = 15, volta: Int = 15, f: Bancada.() -> Unit) = Bancada(1, ida, volta).use { it.f() }
-    private inline fun <reified E : Evento> Bancada.ultimo() = eventos.filterIsInstance<E>().lastOrNull()
-    /** Nada volta sozinho. */
-    private fun Bancada.desligada(ms: Int = 15000) {
-        val a = agora.armadas; val p = agora.pulsos
-        anda(ms); assertFalse(agora.ilhas); assertEquals(a, agora.armadas); assertEquals(p, agora.pulsos)
-    }
-
+class PlacaVivaTest : ComPlaca() {
     /* ---- abrir a sessão ---- */
 
     @Test fun `parear precisa do botão`() = bancada {
@@ -77,11 +69,74 @@ class PlacaVivaTest {
         ativo(1); anda(300); assertEquals("a corrente recomeça do zero", 100, vista.corrente[0]); assertTrue(parar()); anda(300); desligada(1000)
     }
 
+    @Test fun `por toque só contrai quando a pessoa pede`() = bancada {
+        val a = Bancada.AJUSTES.copy(porToque = true, canais = listOf(AjusteCanal(true, 16), AjusteCanal(true, 16, botao = 1), AjusteCanal()))
+        testado(); ativo(0, a); val p0 = agora.pulsos; anda(15000); assertEquals("nada antes do toque", p0, agora.pulsos); assertFalse("fora da contração não sobe", sobe(0)); assertFalse(solta()); assertFalse("botão que não existe", contrai(2))
+        check(contrai(0)); assertFalse("toque duplo", contrai(0)); ate(500, "contrair") { vista.contraindo(0) }; repeat(9) { toca(0) }; ate(200, "resposta") { vista.corrente[0] == 500 }; assertFalse(vista.contraindo(1)); assertFalse(contrai(0))
+        ate(7000, "acabar") { !vista.contraindo(0) }; assertTrue("${vista.faltaBotao(0)}", vista.faltaBotao(0) in 3..4); assertTrue("o outro botão está livre", vista.podeContrair(1)); assertFalse(contrai(0)); check(baixa(0)); ate(500, "baixar no descanso") { agora.alvo[0] == 4500 }
+        ate(5000, "descansar") { vista.podeContrair(0) }; val p1 = agora.pulsos; assertTrue(p1[0] > p0[0] + 100); assertEquals(p0[1], p1[1]); anda(20000); assertEquals("não repete sozinho", p1, agora.pulsos)
+        check(contrai(0)); anda(2500); assertEquals(4500, agora.agora[0]); check(solta()); ate(1200, "soltar") { agora.agora[0] == 0 }; val p2 = agora.pulsos; anda(1000); assertEquals(p2, agora.pulsos); assertTrue("${vista.faltaBotao(0)}", vista.faltaBotao(0) in 3..4); assertEquals("a corrente escolhida fica", 450, vista.corrente[0])
+        ate(5000, "descansar") { vista.podeContrair(0) }; check(contrai(0)); anda(2500); check(contrai(1)); ate(1200, "um solta para o outro contrair") { agora.agora[0] == 0 }; ate(700, "a tela saber, depois do fim da rampa") { !vista.contraindo(0) }; assertTrue(vista.contraindo(1))
+        assertEquals(listOf(3, 1, 0), vista.contracoes); assertTrue(eventos.none { it is Evento.Negada || it is Evento.SemResposta }); assertTrue(parar()); ate(600, "parar") { vista.fase == Fase.ESPERA }
+        assertEquals(listOf(Evento.Contracoes(a, listOf(3, 1, 0))), eventos.filterIsInstance<Evento.Contracoes>()); desligada()
+    }
+
+    @Test fun `por toque com um canal depois do outro e tempo de sessão`() = bancada {
+        val a = Bancada.AJUSTES.copy(porToque = true, sessao = 1, canais = listOf(AjusteCanal(true, 16), AjusteCanal(true, 16, 30), AjusteCanal()))
+        testado(); ativo(0, a); check(contrai(0)); toca(0); assertTrue("o segundo canal ainda vai começar", vista.contraindo(1)); assertFalse(vista.podeSubir(1)); val p = agora.pulsos
+        ate(4000, "o segundo canal começar") { vista.podeSubir(1) }; toca(1); ate(1000, "sair corrente") { agora.pulsos[1] > p[1] }; ate(9000, "acabar os dois") { !vista.contraindo(0) && !vista.contraindo(1) }
+        ate(5000, "descansar") { vista.podeContrair(0) }; check(contrai(0)); anda(1500); check(solta()); val q = agora.pulsos[1]; anda(6000); assertEquals("solto antes de começar, o segundo não contrai", q, agora.pulsos[1])
+        ate(60000, "fim da sessão") { vista.fase == Fase.ESPERA }; assertEquals(Motivo.FIM_SESSAO, ultimo<Evento.Parou>()!!.estado.motivo); assertEquals(Evento.Contracoes(a, listOf(2, 0, 0)), ultimo<Evento.Contracoes>()); desligada()
+    }
+
+    /** Soltar no meio da subida: o toque seguinte não vem mais forte do que um pulso que já saiu. */
+    @Test fun `soltar no meio da subida não guarda o que não foi sentido`() = bancada {
+        testado(); ativo(0, Bancada.AJUSTES.copy(porToque = true, subida = 30, ligado = 80, canais = listOf(AjusteCanal(true, 16), AjusteCanal(), AjusteCanal()))); check(contrai(0)); var forte = 0; val t0 = t
+        ate(300, "contrair") { vista.podeSubir(0) }; arrasta(0, 3000); while (t - t0 < 1800) { passo(); forte = maxOf(forte, agora.agora[0]) }
+        val pedida = agora.alvo[0]; check(solta()); ate(1500, "soltar") { forte = maxOf(forte, agora.agora[0]); agora.agora[0] == 0 }; anda(400)
+        val ficou = agora.alvo[0]; assertTrue("pediu $pedida, sentiu $forte, ficou $ficou", forte in 3000..pedida - 2000 && ficou <= forte); assertEquals(ficou / 10, vista.corrente[0])
+        ate(5000, "descansar") { vista.podeContrair(0) }; check(contrai(0)); val t1 = t; ate(10000, "acabar") { if (agora.agora[0] > forte) falha("${agora.agora[0]} µA, e o mais forte tinha sido $forte"); t - t1 > 8000 && !vista.contraindo(0) }; assertTrue(eventos.none { it is Evento.Negada })
+    }
+
+    /** O botão de dois canais só acende quando os dois descansaram, e um segundo toque antes de a tela mostrar o primeiro não sai. */
+    @Test fun `botão de dois canais e toques colados`() {
+        bancada {
+            testado(); ativo(0, Bancada.AJUSTES.copy(porToque = true, descida = 30, ligado = 100, repouso = 20, canais = listOf(AjusteCanal(true, 16), AjusteCanal(true, 16, 20), AjusteCanal())))
+            check(contrai(0)); anda(1700); check(solta()); ate(20000, "pronto") { vista.podeContrair(0) }; check(contrai(0)); anda(300); assertTrue("$eventos", eventos.none { it is Evento.Negada })
+        }
+        bancada { testado(); ativo(0, umBotaoCada); check(contrai(0)); ate(200, "resposta") { vista.contracoes[0] == 1 }; assertFalse(vista.contraindo(0)); assertFalse("outro movimento logo em seguida", contrai(1)) }
+        /* a queda também fecha a conta da sessão */
+        bancada { testado(); ativo(0, umBotaoCada); check(contrai(0)); anda(2000); cai(); anda(500); assertEquals(listOf(Evento.Contracoes(umBotaoCada, listOf(1, 0, 0))), eventos.filterIsInstance<Evento.Contracoes>()) }
+    }
+
+    /** A contração acabou com a ordem da barra no caminho: ela espera o ESTADO, e não insiste a cada resposta. */
+    @Test fun `subida recusada fora da contração espera o ESTADO`() = bancada {
+        testado(); ativo(0, umBotaoCada.copy(subida = 5, descida = 20, ligado = 40)); check(contrai(0)); ate(3000, "contrair") { vista.estado!!.canais[0].puxa }; arrasta(0, 4500); ate(9000, "acabar") { !agora.puxa(0) }
+        val l = linhas; ate(400, "a tela saber") { !vista.estado!!.canais[0].puxa }; assertTrue("${linhas - l} linhas", linhas - l <= 2)
+    }
+
+    /** Soltou no meio da subida, e a placa guardou menos do que a tela ainda mostra. A pessoa baixa para um valor entre os dois: a recusa já corrige a tela, a ordem não fica indo de novo, e nada sobe depois. */
+    @Test fun `baixar para mais do que a placa guardou não sobe nada`() { for (barra in listOf(true, false)) bancada {
+        testado(); ativo(0, umBotaoCada.copy(subida = 30, ligado = 80)); check(contrai(0)); ate(300, "contrair") { vista.podeSubir(0) }; arrasta(0, 3000); anda(1800); val e = vista.estado; ate(300, "um ESTADO") { vista.estado !== e }
+        val pediu = vista.corrente[0]; check(solta()); anda(50); val ficou = agora.alvo[0] / 10; assertEquals("a tela ainda não sabe", pediu, vista.corrente[0]); val meio = (ficou + pediu) / 100 * 50; assertTrue("$ficou, $meio, $pediu", meio in ficou + 100..pediu - 100)
+        val l = linhas; if (barra) { check(pega(0)); check(leva(0, meio)) } else check(baixa(0)); anda(70); assertEquals(if (barra) meio else pediu - 50, vista.corrente[0]); anda(70); assertTrue("${linhas - l} linhas", linhas - l <= 2); larga(0); anda(300); assertEquals(ficou, vista.corrente[0]); assertNull(vista.destino[0])
+        ate(15000, "descansar") { vista.podeContrair(0) }; assertEquals(listOf(Evento.Ficou(0, ficou)), eventos.filterIsInstance<Evento.Ficou>()); check(contrai(0)); anda(6000); assertEquals(ficou, agora.alvo[0] / 10); assertTrue(eventos.none { it is Evento.Negada })
+    } }
+
+    /** Subir no instante em que a contração acaba é recusado, sem mudar nada e sem aviso. */
+    @Test fun `subir na rampa de descida não vale`() = bancada {
+        val a = Bancada.AJUSTES.copy(porToque = true, descida = 30, canais = listOf(AjusteCanal(true, 16), AjusteCanal(), AjusteCanal()))
+        testado(); ativo(0, a); check(contrai(0)); val t0 = t; repeat(5) { toca(0) }; ate(200, "resposta") { vista.corrente[0] == 300 }; val antes = vista.corrente[0]; anda(3150 - (t - t0).toInt()); assertTrue(vista.contraindo(0)); check(sobe(0)); anda(400)
+        assertEquals(Evento.Negada(Ordem.CORRENTE, Resultado.SEM_CONTRACAO, 0, 0), ultimo<Evento.Negada>()); assertEquals(antes, vista.corrente[0]); assertEquals(antes * 10, agora.alvo[0]); assertEquals(Fase.ATIVO, vista.fase)
+    }
+
     @Test fun `corrente vai até o teto do programa e não passa`() = bancada {
         testado(); ativo()
         repeat(99) { toca(0) }
         anda(15000); assertEquals(50000, agora.alvo[0]); assertFalse(vista.podeSubir(0)); assertFalse(sobe(0)); assertTrue(eventos.none { it is Evento.Negada })
     }
+
+    /* ---- a barra de corrente ---- */
 
     @Test fun `sessão acaba sozinha com rampa`() = bancada {
         testado(); ativo(10, Bancada.AJUSTES.copy(sessao = 1))
@@ -252,6 +307,36 @@ class PlacaVivaTest {
         check(baixa(0)); anda(400); assertTrue("baixar libera", vista.podeSubir(0))
         /* o valor ficou quebrado: descendo, nunca pode sobrar na tela uma corrente pequena demais para virar pulso */
         while (vista.corrente[0] > 0) { check(baixa(0)); anda(200); assertTrue("${vista.corrente[0]}", vista.corrente[0] == 0 || vista.corrente[0] >= Controle.MINIMA) }
+    }
+
+    /** O que a tela manda fazer na falha funciona: apertar, esperar, reconhecer com o botão apertado, soltar e refazer o teste. Onde ela manda tirar os 12 V, o motivo fica até eles saírem. */
+    @Test fun `o conselho da falha leva de volta ao teste`() {
+        fun Bancada.falha(motivo: Int) { check(testar()); ate(130_000, "a falha $motivo") { vista.fase == Fase.FALHA }; assertEquals(motivo, vista.estado!!.motivo); placa.manda("parada 1"); anda(15_000); check(vista.podeReconhecer) }
+        fun Bancada.reconhece() { check(controle.reconhecer()); ate(800, "a espera") { vista.fase == Fase.ESPERA }; anda(600); check(vista.estado!!.paradaApertada) }
+        fun Bancada.refaz() { placa.manda("parada 0"); anda(600); check(testar()); ate(60_000, "passar no teste") { vista.podeArmar } }
+        bancada { pareia(); ate(12_000, "poder testar") { vista.podeTestar }; ohms(500); falha(48); ohms(0); reconhece(); assertFalse(Motivo.tiraOs12V(vista.estado!!.motivo)); refaz() }
+        bancada {
+            pareia(); ate(12_000, "poder testar") { vista.podeTestar }; chaveRuim = true; placa.manda("defeito q1_curto 1"); falha(41); reconhece(); anda(20_000); assertTrue("ainda pede para tirar os 12 V", Motivo.tiraOs12V(vista.estado!!.motivo))
+            placa.manda("defeito q1_curto 0"); chaveRuim = false; religa(); anda(3000); pareia(); ate(12_000, "voltar") { vista.fase == Fase.ESPERA && vista.estado!!.esperaS == 0 }; assertFalse(Motivo.tiraOs12V(vista.estado!!.motivo)); refaz()
+        }
+    }
+
+    /** Só a resposta de testar, armar, iniciar ou reconhecer se perde: a fase nova já responde por ela, e não há aviso. Se foi a ordem que se perdeu, o aviso vem. */
+    @Test fun `a fase nova responde pela ordem sem resposta`() {
+        fun Bancada.pede(ordem: Ordem, tipo: Int, para: Fase, chega: Boolean, faz: () -> Boolean) {
+            val n = eventos.size; semResposta(tipo); cortaIda = !chega; check(faz()); anda(500); cortaIda = false; anda(2000); desvia = null
+            assertEquals("$ordem", chega, vista.fase == para); assertNull(vista.esperando)
+            assertEquals("$ordem", if (chega) emptyList() else listOf(Evento.SemResposta(ordem)), eventos.drop(n).filterIsInstance<Evento.SemResposta>())
+        }
+        for (chega in listOf(true, false)) {
+            bancada { pareia(); ate(12000, "poder testar") { vista.podeTestar }; pede(Ordem.TESTAR, Tipo.TESTAR, Fase.TESTE, chega) { testar() } }
+            if (chega) bancada { testado(); pede(Ordem.ARMAR, Tipo.ARMAR, Fase.ARMADO, true) { armar() } }
+            bancada { testado(); armado(); pede(Ordem.INICIAR, Tipo.INICIAR, Fase.ATIVO, chega) { iniciar() } }
+            bancada {
+                testado(); ativo(); placa.manda("defeito apaga_saude 1 2"); ate(400, "falha") { vista.fase == Fase.FALHA }; placa.manda("defeito apaga_saude 0 2"); ate(20000, "poder reconhecer") { vista.podeReconhecer }
+                pede(Ordem.RECONHECER, Tipo.RECONHECER, Fase.ESPERA, chega) { controle.reconhecer() }
+            }
+        }
     }
 
     @Test fun `falha pede reconhecer e teste novo`() = bancada {

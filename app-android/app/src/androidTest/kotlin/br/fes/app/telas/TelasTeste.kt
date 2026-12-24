@@ -6,9 +6,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.assertCountEquals
@@ -37,6 +48,7 @@ import br.fes.app.Tela
 import br.fes.nucleo.Fase
 import br.fes.nucleo.Ordem
 import br.fes.nucleo.Parada
+import br.fes.nucleo.Programas
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -103,8 +115,77 @@ class TelasTeste {
     @Test fun maisNaoFogeDoDedo() {
         monta(Cena.zero)
         val antes = no("canal-1-mais").getUnclippedBoundsInRoot()
-        poe(Cena.ativo)
-        assertEquals(antes, no("canal-1-mais").getUnclippedBoundsInRoot())
+        for (t in listOf(Cena.ativo, Cena.subindo, Cena.saturado, Cena.zero)) { poe(t); assertEquals(antes, no("canal-1-mais").getUnclippedBoundsInRoot()) }
+    }
+
+    /* ---- a barra de corrente ---- */
+
+    private fun dp(x: Float) = with(regra.density) { x.dp.toPx() }
+    /** Centro da alça, em pontos da barra. */
+    private fun TouchInjectionScope.alca(corrente: Int, teto: Int = 5000) = Offset(dp(18f) + (width - dp(36f)) * corrente / teto, height / 2f)
+    /** Quanto o dedo anda para mudar tanto de corrente. */
+    private fun TouchInjectionScope.anda(corrente: Int) = Offset((width - dp(36f)) * corrente / 5000f, 0f)
+    private fun levados(c: Int) = central.pedidos.filter { it.startsWith("leva $c ") }.map { it.substringAfterLast(' ').toInt() }
+
+    @Test fun arrastarAAlcaEscolheACorrente() {
+        monta(Cena.ativo)
+        no("canal-1-barra").performScrollTo().performTouchInput { down(alca(1250)); repeat(20) { moveBy(anda(50)) }; repeat(4) { moveBy(Offset(0f, dp(12f))) }; repeat(10) { moveBy(anda(50)) }; up() }
+        assertEquals("pega 0", central.pedidos.first()); assertEquals("larga 0", central.pedidos.last()); assertEquals(1, central.pedidos.count { it == "pega 0" })
+        val v = levados(0); assertEquals("$v", v.sorted(), v)
+        val folga = (regra.activity.let { android.view.ViewConfiguration.get(it).scaledTouchSlop } / dp(1f) / 300 * 5000).toInt()       /* o que o dedo anda antes de o Android contar como arrasto */
+        assertTrue("o que conta é quanto o dedo andou: $v", v.last() in 1250 + 1500 - folga - 60..1250 + 1500 + 10)
+        regra.onAllNodesWithText("até 2", substring = true, useUnmergedTree = true).assertCountEquals(1); no("canal-1-valor").assertContentDescriptionContains("Vai subir até", substring = true)
+        /* para baixo, e além do começo da barra */
+        poe(Cena.ativo); central.pedidos.clear()
+        no("canal-2-barra").performScrollTo().performTouchInput { down(alca(900)); repeat(30) { moveBy(anda(-50)) }; up() }
+        assertEquals(0, levados(1).last()); assertEquals("larga 1", central.pedidos.last()); assertTrue(levados(1).all { it in 0..900 })
+    }
+
+    /** Só começando na alça, e só arrastando de lado. */
+    @Test fun tocarNaBarraNaoMudaNada() {
+        monta(Cena.ativo); val barra = no("canal-1-barra").performScrollTo()
+        barra.performTouchInput { click(alca(4000)) }; barra.performTouchInput { click(alca(1250)) }; barra.performTouchInput { longClick(alca(1250), 900) }
+        barra.performTouchInput { down(alca(4000)); repeat(10) { moveBy(anda(-200)) }; up() }
+        barra.performTouchInput { down(alca(100)); repeat(20) { moveBy(anda(200)) }; up() }
+        assertEquals(emptyList<String>(), central.pedidos)
+        /* o dedo que rola a página pode começar na alça */
+        val antes = barra.getUnclippedBoundsInRoot().top
+        barra.performTouchInput { down(alca(1250)); repeat(20) { moveBy(Offset(1f, -dp(8f))) }; up() }; regra.waitForIdle()
+        assertTrue("não rolou", barra.getUnclippedBoundsInRoot().top < antes - 60.dp); assertEquals(emptyList<String>(), central.pedidos)
+        /* também meio torto e depressa: 30 graus a 500 dp/s, 15 graus a 2000 dp/s */
+        for ((dx, dy, n) in listOf(Triple(4f, 7f, 20), Triple(8.3f, 31f, 5))) for (sinal in listOf(1, -1)) {
+            barra.performScrollTo(); val topo = barra.getUnclippedBoundsInRoot().top
+            barra.performTouchInput { down(alca(1250)); repeat(n) { moveBy(Offset(sinal * dp(dx), -dp(dy))) }; up() }; regra.waitForIdle()
+            assertTrue("não rolou com $dx, $dy", barra.getUnclippedBoundsInRoot().top < topo - 60.dp); assertEquals("$dx, $dy", emptyList<String>(), central.pedidos)
+        }
+        /* outro dedo, que não começou na alça, não assume a barra */
+        barra.performScrollTo().performTouchInput { down(1, alca(1250)); down(2, alca(4000)); up(1); repeat(10) { moveBy(2, anda(-100)) }; up(2) }; assertEquals(emptyList<String>(), central.pedidos)
+    }
+
+    /** Toque perdido, barra que o app tirou da mão, "Parar todos" com outro dedo, canal que sumiu da tela. */
+    @Test fun barraQueSaiDaMao() {
+        monta(Cena.ativo); no("canal-1-barra").performScrollTo().performTouchInput { down(alca(1250)); repeat(10) { moveBy(anda(50)) }; cancel() }
+        assertEquals("desiste 0", central.pedidos.last()); assertTrue("larga 0" !in central.pedidos)
+        poe(Cena.ativo); central.pedidos.clear(); central.segura = false
+        no("canal-1-barra").performTouchInput { down(alca(1250)); repeat(10) { moveBy(anda(50)) }; up() }
+        assertEquals("depois do não, o dedo não manda mais nada", 1, levados(0).size); assertEquals(2, central.pedidos.size)
+        central.segura = true; poe(Cena.ativo); central.pedidos.clear()
+        val b = no("canal-1-barra").fetchSemanticsNode().boundsInRoot; val p = no("parar").fetchSemanticsNode().boundsInRoot.center
+        val x = b.left + dp(18f) + (b.width - dp(36f)) * 1250 / 5000
+        regra.onRoot().performTouchInput { down(0, Offset(x, b.center.y)); repeat(8) { moveBy(0, Offset(dp(6f), 0f)) }; down(1, p); advanceEventTime(60); up(1); repeat(3) { moveBy(0, Offset(dp(6f), 0f)) }; up(0) }
+        assertTrue("${central.pedidos}", "parar" in central.pedidos && "pega 0" in central.pedidos)
+        poe(Cena.ativo); central.pedidos.clear()
+        no("canal-1-barra").performTouchInput { down(alca(1250)); repeat(10) { moveBy(anda(50)) } }; poe(Cena.falha); some("canal-1-barra"); assertEquals("desiste 0", central.pedidos.last())
+    }
+
+    /** Parado, armado ou parando a barra não anda; no limite de tensão e na rampa final ela ainda desce, e quem decide é o [br.fes.nucleo.Controle]. */
+    @Test fun barraSoAndaQuandoVale() {
+        monta(Cena.armado)
+        for ((t, vale) in listOf(Cena.parado to false, Cena.armado to false, Cena.parando to false, Cena.conferindo to false, Cena.saturado to true, Cena.terminando to true, Cena.zero to true, Cena.toquePronto to true)) {
+            poe(t); central.pedidos.clear(); val c = t.vista.corrente[0]
+            no("canal-1-barra").performScrollTo().performTouchInput { down(alca(c)); repeat(10) { moveBy(anda(60)) }; up() }
+            assertEquals("$c, ${t.vista.fase}", vale, levados(0).isNotEmpty()); assertEquals(vale, "larga 0" in central.pedidos)
+        }
     }
 
     /** Um aviso no meio da sessão não troca o canal que está embaixo do dedo, e o toque que já vinha não o fecha. */
@@ -135,6 +216,7 @@ class TelasTeste {
         central = FakeCentral(Cena.avisado)
         regra.setContent { DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(384.dp, 853.dp))) { Montado(central) } }
         for (b in listOf("menos", "mais", "zerar")) { val n = no("canal-1-$b").fetchSemanticsNode(); assertEquals(b, n.size.height.toFloat(), n.boundsInRoot.height, 1f) }
+        val folga = no("avisos").getUnclippedBoundsInRoot().top - no("canal-1-mais").getUnclippedBoundsInRoot().bottom; assertTrue("sobra só $folga", folga >= 12.dp)      /* a barra de cima muda de altura de um celular para outro */
         some("nota-corrente"); poe(Cena.ativo); no("nota-corrente").assertIsDisplayed()
     }
 
@@ -198,7 +280,7 @@ class TelasTeste {
         no("canal-1-porque").assertTextContains("Canal 1: a corrente só muda com o estímulo ligado.")
         poe(Cena.saturado)
         no("canal-1-mais").assertIsNotEnabled(); no("canal-1-menos").assertIsEnabled(); no("canal-1-zerar").assertIsEnabled()
-        no("canal-1-porque").assertTextContains("Canal 1: a saída chegou ao limite de tensão. Para tentar subir de novo, baixe um pouco antes.")
+        no("canal-1-porque").assertTextContains("Canal 1: a saída chegou ao limite de tensão. Para tentar subir de novo, baixe um pouco antes. Na barra, depois de baixar, tire o dedo e pegue a alça outra vez.")
         no("canal-2-estado").assertTextContains("Eletrodo solto: canal zerado")
         poe(Cena.terminando)
         no("canal-1-mais").assertIsNotEnabled(); no("canal-1-menos").assertIsEnabled()
@@ -218,6 +300,14 @@ class TelasTeste {
         poe(Cena.ativo.copy(vista = Cena.ativo.vista.copy(esperando = Ordem.CORRENTE)))
         no("canal-1-mais").assertIsEnabled(); some("canal-1-porque")
         regra.onAllNodesWithTag("nota-corrente").assertCountEquals(1)
+    }
+
+    /** Ligado sem corrente não é "Estimulando", e abaixo de 7 mA o silêncio do aparelho não quer dizer eletrodo preso. Nada disso tira o "+" do lugar. */
+    @Test fun ligadoEmZero() {
+        fun com(corrente: Int) = br.fes.app.telas.tela(vista(estado(Fase.ATIVO, resta = 1800, canais = listOf(canal(corrente, corrente, ligado = true), canal(), canal())), pronta.ajustes))
+        monta(Cena.zero); no("estado").assertTextContains("Ligado, em zero"); some("pouco-para-saber"); val mais = no("canal-1-mais").getUnclippedBoundsInRoot()
+        poe(com(100)); no("estado").assertTextContains("Estimulando"); no("canal-1-estado").assertTextContains("Contraindo"); no("pouco-para-saber").assertExists(); assertEquals(mais, no("canal-1-mais").getUnclippedBoundsInRoot())
+        poe(com(700)); no("estado").assertTextContains("Estimulando"); some("pouco-para-saber"); assertEquals(mais, no("canal-1-mais").getUnclippedBoundsInRoot())
     }
 
     @Test fun estadoDesconhecidoNaoMostraValores() {
@@ -268,6 +358,15 @@ class TelasTeste {
         assertEquals(45, central.tela.value.escolha!!.ajustes.frequencia)
     }
 
+    /** Os pulsos seguem a etapa escolhida e o botão abre o estudo certo. Durante a sessão ele some: sair do app esconderia o Parar todos. */
+    @Test fun pulsosEEstudo() {
+        val abertos = mutableListOf<String>(); central = FakeCentral(Cena.parado)
+        regra.setContent { CompositionLocalProvider(LocalUriHandler provides object : UriHandler { override fun openUri(uri: String) { abertos += uri } }) { Montado(central) } }
+        toca("aba-programas"); rolaEToca("programa-knutson16"); no("pulsos").performScrollTo().assertTextContains("20 s de descanso", substring = true)
+        rolaEToca("etapa-1"); no("pulsos").assertTextContains("10 s de descanso", substring = true); rolaEToca("abrir-estudo"); assertEquals(listOf(Programas.de("knutson16").link), abertos)
+        no("palavras").performScrollTo().assertTextContains("Flexores", substring = true); poe(Cena.ativo); no("pulsos").assertExists(); some("abrir-estudo")
+    }
+
     @Test fun leituraDaFase() {
         monta(Cena.incompleto)
         toca("aba-ajustar")
@@ -303,6 +402,11 @@ class TelasTeste {
         poe(Cena.teste(4, br.fes.app.Modo.DEMONSTRACAO)); rolaEToca("demo-apertar"); rolaEToca("demo-soltar")
         assertEquals(listOf("testar", "botaoParada true", "botaoParada false"), central.pedidos)
         poe(Cena.testeFalhou); no("teste-falhou").assertExists(); no("acao").assertTextContains("Reconhecer falha")
+        /* na falha o conselho é deixar a parada apertada: nada na tela pede para soltar. Reconhecida, pede, menos quando os 12 V têm de sair antes */
+        for ((n, fase, pede) in listOf(Triple(24, Fase.FALHA, false), Triple(28, Fase.FALHA, false), Triple(48, Fase.FALHA, false), Triple(41, Fase.ESPERA, false), Triple(48, Fase.ESPERA, true))) {
+            poe(tela(vista(estado(fase, n, 1, testeFeito = false, parada = true)))); no("parada-apertada").assertExists()
+            for (t in listOf("Solte o botão", "Solte para continuar")) regra.onAllNodesWithText(t, substring = true).assertCountEquals(if (pede) 1 else 0)
+        }
         poe(Cena.paradaNaoVista); no("teste-falhou").assertExists(); regra.onNodeWithText("tire os 12 V e não use o aparelho", substring = true).assertExists()
     }
 
@@ -369,6 +473,71 @@ class TelasTeste {
         regra.onAllNodesWithText("grave", substring = true, useUnmergedTree = true).assertCountEquals(1)
         rolaEToca("apagar-registro"); assertTrue(central.pedidos.isEmpty()); rolaEToca("apagar-registro-sim")
         no("registro-vazio").assertIsDisplayed()
+    }
+
+    /** Por toque: um botão por movimento. Contraindo, o mesmo botão solta; no descanso, fica apagado e conta os segundos. */
+    @Test fun umBotaoPorMovimento() {
+        monta(Cena.toquePronto)
+        some("acao"); no("botao-1").assertIsEnabled().assertContentDescriptionContains("Canal 1"); no("botao-2").assertIsEnabled(); some("botao-3")
+        no("estado").assertTextContains("Esperando seu toque")
+        for (c in 1..2) { no("canal-$c-mais").assertIsNotEnabled(); no("canal-$c-menos").assertIsEnabled() }
+        Thread.sleep(800); toca("botao-2"); assertEquals(listOf("contrai 1"), central.pedidos)
+        poe(Cena.toqueContraindo)
+        no("botao-1").assertIsEnabled().assertContentDescriptionContains("Soltar: Canal 1"); no("canal-1-mais").assertIsEnabled(); no("canal-2-mais").assertIsNotEnabled()
+        Thread.sleep(800); toca("botao-1"); assertEquals(listOf("contrai 1", "solta"), central.pedidos)
+        poe(Cena.toqueDescanso)
+        no("botao-1").assertIsNotEnabled().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Descanso, 8 segundos")); no("botao-2").assertIsEnabled()
+        no("estado").assertTextContains("Esperando seu toque")
+        val t = Cena.toqueDescanso; val e = t.vista.estado!!
+        poe(t.copy(vista = t.vista.copy(estado = e.copy(canais = e.canais.mapIndexed { i, x -> x.copy(faltaS = if (i == 0) 1 else 5) }))))
+        no("estado").assertTextContains("Descanso"); no("botao-2").assertIsNotEnabled(); no("botao-1").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Descanso, 1 segundo"))
+        poe(Cena.toqueDescanso); no("por-toque").performScrollTo().assertTextContains("A corrente só sobe durante a contração.", substring = true)
+        toca("parar"); assertEquals("parar", central.pedidos.last())
+    }
+
+    /** O segundo de dois toques seguidos não solta o que o primeiro começou. */
+    @Test fun toqueDuploNaoSolta() {
+        monta(Cena.toquePronto); Thread.sleep(800); toca("botao-1")
+        poe(Cena.toqueContraindo); toca("botao-1"); assertEquals("cedo demais", listOf("contrai 0"), central.pedidos)
+        Thread.sleep(800); toca("botao-1"); assertEquals(listOf("contrai 0", "solta"), central.pedidos)
+    }
+
+    /** Contrair, descansar e ficar pronto não mexe em nenhum botão, em tela pequena e com letra grande. */
+    @Test fun toqueNaoMexeNosBotoes() = toqueSemMexer(411.dp, 914.dp, 1f)
+    @Test fun toqueNaoMexeNosBotoesEmTelaPequena() = toqueSemMexer(360.dp, 640.dp, 1.3f)
+    private fun toqueSemMexer(largura: Dp, altura: Dp, letra: Float) {
+        central = FakeCentral(Cena.toquePronto)
+        regra.setContent { DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(largura, altura))) { Montado(central, letra) } }
+        val onde = { listOf("botao-1", "botao-2", "parar", "canal-1-mais", "canal-2-mais").map { no(it).getUnclippedBoundsInRoot() } }
+        val antes = onde()
+        for ((nome, t) in listOf("contraindo" to Cena.toqueContraindo, "descanso" to Cena.toqueDescanso, "pronto" to Cena.toquePronto)) { poe(t); assertEquals(nome, antes, onde()) }
+    }
+
+    @Test fun trocaDoModoFicaMarcada() {
+        monta(Cena.livre); toca("aba-ajustar")
+        rolaEToca("modo-toque"); assertTrue(central.tela.value.escolha!!.ajustes.porToque); no("modo-toque").assertIsSelected()
+        no("modo-mudou").assertTextContains("No estudo: o ciclo se repetia sozinho.", substring = true)
+        rolaEToca("canal-2-botao-2"); assertEquals(1, central.tela.value.escolha!!.ajustes.canais[1].botao)
+        rolaEToca("modo-ciclo"); some("modo-mudou"); some("canal-2-botao-2")
+        poe(Cena.parado); some("modo-toque"); no("modo").performScrollTo().assertTextContains("O ciclo se repete sozinho.")
+    }
+
+    /** Cada programa de estudo mostra onde vão os eletrodos: no desenho e em palavras, para a mão direita e para a esquerda. */
+    @Test fun eletrodosDeCadaPrograma() {
+        monta(Cena.semConexao.copy(escolha = null)); toca("aba-programas")
+        for (p in Programas.todos) {
+            rolaEToca("programa-${p.codigo}")
+            val e = p.eletrodos
+            if (e == null) { some("eletrodos"); assertTrue("${p.codigo} sem desenho", p.livre) }
+            else {
+                no("eletrodos").assertExists(); no("eletrodos-mao").performScrollTo().assertTextContains("Eletrodos na mão direita")
+                for (c in e.pontos.map { it.canal }.distinct()) no("lugares-$c").performScrollTo().assertIsDisplayed().assertTextContains("Canal $c")
+                no("eletrodos-precisao").performScrollTo().assertTextContains(e.precisao.texto, substring = true)
+                rolaEToca("eletrodos-troca"); no("eletrodos-mao").assertTextContains("Eletrodos na mão esquerda")
+            }
+            rolaEToca("programa-${p.codigo}")
+        }
+        poe(Cena.semConexao.copy(escolha = null, esquerda = false)); rolaEToca("programa-stowe"); no("eletrodos-mao").performScrollTo().assertTextContains("Eletrodos na mão esquerda")
     }
 
     /** Todo alvo de toque tem 48 dp ou mais, e os do rodapé e dos canais têm 64. Todo botão tem nome falado. */
