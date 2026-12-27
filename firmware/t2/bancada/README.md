@@ -16,7 +16,7 @@ Nunca rodou numa placa. Foi testado só no computador.
 ## Antes
 
 1. Faça a [primeira energização](../../../hardware/placa-t2/primeira-energizacao.md) inteira. Com o programa normal, o teste de partida tem de passar no mesmo dia, nessa mesma placa.
-2. Desligue os 12 V, espere 15 s, ligue o gravador e tire o botão de J2, como na etapa 5 da primeira energização. Nada nas saídas. Ligue os 12 V, com limite de 200 mA, e confira TP4: de 3,2 a 3,4 V.
+2. Desligue os 12 V, espere 15 s, ligue o gravador e tire o botão de J2, como na etapa 5 da primeira energização. Nada nas saídas. Ligue os 12 V, com limite de 200 mA, e confira o pino J8 (3V3): de 3,2 a 3,4 V.
 3. Compile com `./testar.sh` e grave, na pasta `firmware/t2`:
 
 ```powershell

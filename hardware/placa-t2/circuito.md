@@ -82,6 +82,8 @@ Botão PAREAR (SW1): fica entre o conversor e os pinos de J5. Apertar com haste 
 
 ## Regra da carga artificial
 
+**Uma carga separada para cada canal, nunca um fio comum entre duas saídas.** Os tetos são por canal, e o circuito não impede que dois canais pulsem juntos: quem evita isso é só o programa. Numa carga comum, as correntes ou as tensões podem se somar: com dois canais sem defeito, perto de 136 mA ou 54 V (calculado).
+
 Todo capacitor da carga de teste precisa de **220 ohm ou mais em série**. Com Dx12 ou Rx41 em curto, o capacitor da própria carga se descarrega pela placa: 10 ohm com 100 nF deu 128 mA na simulação; 220 ohm com 100 nF deu 61 mA.
 
 ## Tetos

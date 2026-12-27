@@ -315,6 +315,7 @@ Comece pela T2. Para a T3, leia nesta ordem: a [página da placa](https://github
 ## Cuidados na bancada
 
 - **Carga de teste:** todo capacitor precisa de 220 ohm ou mais em série.
+- **Uma carga separada para cada canal,** nunca um fio comum entre duas saídas. Os tetos são de cada canal, e o circuito não impede que dois pulsem juntos: quem evita isso é só o programa.
 - **Não ligue nem desligue a carga com pulso ativo.** Ao ligar, a simulação chega a 72 mA mesmo com pedido baixo.
 - **Osciloscópio:** meça uma ilha por vez, com ponta diferencial ou osciloscópio a bateria. Nunca ligue as garras de terra em duas ilhas, nem numa ilha e no controle: num osciloscópio comum elas são ligadas entre si e à tomada. Na ilha, a garra vai só no GND da ilha, nunca num fio da saída. Antes disso, tire os cabos de J3 e J5: eles ligam o controle ao computador, e um osciloscópio USB no mesmo computador juntaria os dois terras. Para medir com o PC no comando, com o cabo em J5: só ponta diferencial, ou osciloscópio a bateria sem nenhum cabo USB.
 - **Computador:** o gravador (J3) e o adaptador serial (J5) ligam o terra do controle ao computador. Use só na bancada, com adaptador de 3,3 V, e tire o cabo depois. A porta J5 mostra dados e recebe ordens de um PC, com as mesmas travas do celular; o botão de parada continua obrigatório.
