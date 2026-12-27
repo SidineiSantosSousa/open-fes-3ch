@@ -1,0 +1,48 @@
+{"painel":1,"t":0,"parede":1766631555,"titulo":"Placa T2: bancada pelo PC","e":[["sorteia","405081376940e86c"],["sorteia","1a8e53"],["portas",["COM3","COM7"]]],"v":{"energia":false,"defeito":false,"dialogo":null,"estudo":null,"titulo":"Placa T2: bancada pelo PC","por_cima":false,"parar":"Sem cabo: a parada é pelo botão da placa","cor_do_parar":"Cinza","nota":"","fase":{"texto":"Porta fechada","cor":"Clara"},"sobre":"Só para bancada, com carga artificial. Nunca com uma pessoa ligada à placa.","portas":{"itens":["Escolha a porta do adaptador","COM3","COM7"],"escolhido":0,"liga":true},"b_porta":{"texto":"Abrir a porta","liga":true},"t_chave":"Sem chave: dá para olhar e parar.","b_chave":{"texto":"Escolher a chave...","liga":true},"t_quem":"","b_comanda":{"texto":"Comandar por este PC","liga":false},"t_recusa":"","t_ensaio":"Digite os valores, ou copie os de um estudo.","b_programa":{"texto":"Escolher programa...","liga":true},"campos":[{"texto":"20","liga":true},{"texto":"200","liga":true},{"texto":"80","liga":true},{"texto":"300","liga":true},{"texto":"20","liga":true},{"texto":"0","liga":true},{"texto":"0","liga":true},{"texto":"0","liga":true}],"inclui":[{"sim":true,"liga":true},{"sim":false,"liga":true},{"sim":false,"liga":true}],"inicio":[{"texto":"0","liga":true},{"texto":"0","liga":true},{"texto":"0","liga":true}],"toque":{"sim":false,"liga":true},"t_sequencia":"Sem sequência: a corrente é ajustada à mão.","b_sequencia":{"texto":"Abrir sequência...","liga":true},"vazias":{"sim":false,"liga":false},"b_testa":{"texto":"Testar","liga":false},"carga":{"sim":false,"liga":false},"garra":{"sim":false,"liga":false},"b_arma":{"texto":"Armar","liga":false},"t_dica":"","b_inicia":{"texto":"Iniciar","liga":false},"b_reconhece":{"texto":"Reconhecer a falha","liga":false},"canais":[{"valor":"--","aviso":{"texto":"","cor":"Clara"},"barra":{"pode":false,"pedida":null,"agora":null,"ponto":null},"zera":false,"menos":false,"mais":false},{"valor":"--","aviso":{"texto":"","cor":"Clara"},"barra":{"pode":false,"pedida":null,"agora":null,"ponto":null},"zera":false,"menos":false,"mais":false},{"valor":"--","aviso":{"texto":"","cor":"Clara"},"barra":{"pode":false,"pedida":null,"agora":null,"ponto":null},"zera":false,"menos":false,"mais":false}],"t_toque":"Por toque: cada botão contrai uma vez","b_toque":[{"texto":"Canal 1","liga":false,"mostra":true},{"texto":"Canal 2","liga":false,"mostra":true},{"texto":"Canal 3","liga":false,"mostra":true}],"b_todos":{"texto":"Todos","liga":false},"b_solta":{"texto":"Soltar","liga":false},"t_numeros":"","leitor":null}}
+{"g":{"Frente":true}}
+{"g":{"EscolhePorta":2},"v":{"/portas/escolhido":2}}
+{"g":"AbreOuFecha","e":[["abre","COM7",0]],"diz":["23:59:15  Porta COM7 aberta. Confira se é a do cabo da J5."],"v":{"/parar":"PARAR TUDO  (sem notícia: use o botão da placa)","/cor_do_parar":"Escuro","/fase/texto":"SEM NOTÍCIA DA PLACA","/fase/cor":"Vermelho","/sobre":"Não dá para saber se há energia nas saídas. Confira a porta, o cabo e os 12 V.","/portas/liga":false,"/b_porta/texto":"Fechar a porta","/t_quem":"Só olhando."}}
+{"n":20,"e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]]}
+{"x":12,"n":20}
+{"n":20,"e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]]}
+{"n":20,"le":"~AZIAAAAAMwEA_wAACgAA4C7sEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCA8WHSQrMgAAAAAAAAAAKJo\n","v":{"/parar":"PARAR TUDO  (Esc)","/cor_do_parar":"Vermelho","/fase/texto":"Parada, pronta para ordens","/fase/cor":"Verde","/sobre":"Ninguém no comando.","/t_numeros":"Entrada 12,0 V     PAR 5,10 V     SAI 0,00 V\nPulsos pulados: 0     Mensagens recusadas: 0"}}
+{"x":11,"n":20}
+{"n":20,"e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]]}
+{"n":20,"le":"~AZIAAAAAMwEA_wAACgAA4C7sEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCA8WHSQrMgAAAAAAAAAAKJo\n"}
+{"x":2,"n":20}
+{"g":"Parar","e":[["envia","\n~AQkbjlOAAAAAAAAAAAAAb5U\n",0]],"v":{"/parar":"Parando...","/cor_do_parar":"Escuro","/b_porta/liga":false,"/b_chave/liga":false,"/b_programa/liga":false,"/campos/0/liga":false,"/campos/1/liga":false,"/campos/2/liga":false,"/campos/3/liga":false,"/campos/4/liga":false,"/campos/5/liga":false,"/campos/6/liga":false,"/campos/7/liga":false,"/inclui/0/liga":false,"/inclui/1/liga":false,"/inclui/2/liga":false,"/inicio/0/liga":false,"/inicio/1/liga":false,"/inicio/2/liga":false,"/toque/liga":false,"/b_sequencia/liga":false}}
+{"g":{"Fecha":{"veto":true}},"r":false,"e":[["envia","\n~AQkcjlOAAAAAAAAAAAAAZ18\n",0]]}
+{"x":5,"n":20}
+{"n":20,"e":[["envia","\n~AQkdjlOAAAAAAAAAAAAABBo\n",0]]}
+{"x":3,"n":20}
+{"n":20,"e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]]}
+{"x":1,"n":20}
+{"n":20,"e":[["envia","\n~AQkejlOAAAAAAAAAAAAAodU\n",0]]}
+{"x":5,"n":20}
+{"n":20,"e":[["envia","\n~AQkfjlOAAAAAAAAAAAAAwpA\n",0]]}
+{"x":4,"n":20}
+{"n":20,"e":[["envia","\n~AQkgjlOAAAAAAAAAAAAATGo\n",0],["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]]}
+{"x":5,"n":20}
+{"n":20,"e":[["envia","\n~AQkhjlOAAAAAAAAAAAAALy8\n",0]]}
+{"x":4,"n":20}
+{"n":20,"e":[["envia","\n~AQkijlOAAAAAAAAAAAAAiuA\n",0]]}
+{"x":1,"n":20}
+{"n":20,"e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]]}
+{"x":3,"n":20}
+{"n":20,"e":[["envia","\n~AQkjjlOAAAAAAAAAAAAA6aU\n",0]]}
+{"x":4,"n":20}
+{"n":20,"e":[["envia","\n~AQkkjlOAAAAAAAAAAAAA4W8\n",0]]}
+{"x":1,"n":20}
+{"n":20,"v":{"/fase/texto":"SEM NOTÍCIA DA PLACA","/fase/cor":"Vermelho","/sobre":"Não dá para saber se há energia nas saídas. Confira a porta, o cabo e os 12 V.","/t_numeros":""}}
+{"x":1,"n":20}
+{"n":20,"e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]]}
+{"n":20,"e":[["envia","\n~AQkljlOAAAAAAAAAAAAAgio\n",0]],"diz":["23:59:16  Não fechei: a parada não foi confirmada. Aperte o botão de parada da placa. Depois feche de novo."],"efeitos":["Som"],"v":{"/parar":"NÃO CONFIRMADA: aperte agora o botão de parada da placa","/b_porta/liga":true}}
+{"x":5,"n":20}
+{"n":20,"e":[["envia","\n~AQkmjlOAAAAAAAAAAAAAJ-U\n",0]]}
+{"x":4,"n":20}
+{"n":20,"e":[["envia","\n~AQknjlOAAAAAAAAAAAAARKA\n",0]]}
+{"n":20,"le":"~AZAAAAAACgkAJ45TgAAAAAAAAAAAAAAAAH_C\n","e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]],"diz":["23:59:16  A placa confirmou a parada."],"v":{"/parar":"PARAR TUDO  (sem notícia: use o botão da placa)","/b_chave/liga":true,"/b_programa/liga":true,"/campos/0/liga":true,"/campos/1/liga":true,"/campos/2/liga":true,"/campos/3/liga":true,"/campos/4/liga":true,"/campos/5/liga":true,"/campos/6/liga":true,"/campos/7/liga":true,"/inclui/0/liga":true,"/inclui/1/liga":true,"/inclui/2/liga":true,"/inicio/0/liga":true,"/inicio/1/liga":true,"/inicio/2/liga":true,"/toque/liga":true,"/b_sequencia/liga":true}}
+{"n":20,"le":"~AZIAAAAAMwEA_wAACQAA4C7sEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCA8WHSQrMgAAAAAAAAAAoC4\n","v":{"/parar":"PARAR TUDO  (Esc)","/cor_do_parar":"Vermelho","/fase/texto":"Parada, pronta para ordens","/fase/cor":"Verde","/sobre":"Ninguém no comando.","/t_numeros":"Entrada 12,0 V     PAR 5,10 V     SAI 0,00 V\nPulsos pulados: 0     Mensagens recusadas: 0"}}
+{"x":11,"n":20}
+{"n":20,"e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]]}
+{"g":{"Fecha":{"veto":true}},"e":[["fecha"]],"v":{"/parar":"Sem cabo: a parada é pelo botão da placa","/cor_do_parar":"Cinza","/fase/texto":"Porta fechada","/fase/cor":"Clara","/sobre":"Só para bancada, com carga artificial. Nunca com uma pessoa ligada à placa.","/portas/liga":true,"/b_porta/texto":"Abrir a porta","/t_quem":""},"sumiu":true}

@@ -23,8 +23,10 @@ enum class Recusa(val texto: String) {
 }
 
 enum class Ordem {
-    TESTAR, PROGRAMA, ARMAR, INICIAR, CORRENTE, RECONHECER, CALIBRAR, CONTRAIR, SOLTAR;
+    TESTAR, PROGRAMA, ARMAR, INICIAR, CORRENTE, RECONHECER, CALIBRAR, CONTRAIR, SOLTAR,
+    /** Daqui em diante, só com leitor de músculo. */ ENSINAR, EXPERIMENTAR, ESCUTAR, CANCELAR;
     /** Põe energia nas ilhas. */ val liga get() = this == TESTAR || this == ARMAR
+    /** Pede uma [Janela]. */ val abre get() = this == ENSINAR || this == EXPERIMENTAR || this == ESCUTAR
 }
 
 /** O que aconteceu, uma vez cada. Serve para avisos e para o registro. */
@@ -41,12 +43,16 @@ sealed interface Evento {
     data class Corrente(val canal: Int, val valor: Int) : Evento
     /** Por toque: a contração acabou no meio da subida, e o próximo toque começa nesta corrente, menor que a pedida. */
     data class Ficou(val canal: Int, val valor: Int) : Evento
+    /** Por esforço: a corrente ainda ia subir até o ponto da barra, e a subida acabou no toque que abriu a [Janela]. */
+    data object ParouDeSubir : Evento
     /** Fim de uma sessão por toque: quantas contrações de cada botão de [ajustes]. */
     data class Contracoes(val ajustes: Ajustes, val vezes: List<Int>) : Evento
     data class Negada(val ordem: Ordem, val resultado: Resultado, val campo: Int, val canal: Int?) : Evento
     data class SemResposta(val ordem: Ordem) : Evento
     data class ParadaMudou(val parada: Parada) : Evento
     data class Armando(val ajustes: Ajustes) : Evento
+    /** Acabou uma [Janela]. Cada pedido aceito por [Controle.ensinar], [Controle.experimentar] ou [Controle.escutar] acaba uma vez só: aqui, em [Negada] ou em [SemResposta]. */
+    data class Acabou(val como: Desfecho) : Evento
 }
 
 /** Retrato do momento, para a tela. */
@@ -69,8 +75,19 @@ data class Vista(
     val conferindo: Boolean = false,
     /** A conexão acabou em uso, ou uma ordem de ligar ficou sem resposta: pode haver energia sem o app saber. Só sai com notícia nova ou com [Controle.apertou]. */
     val incerto: Boolean = false,
-    /** Por toque: contrações aceitas nesta sessão, por botão. */
+    /** Por toque: contrações desta sessão, por botão, começadas pelo toque ou pelo esforço. */
     val contracoes: List<Int> = List(CANAIS) { 0 },
+    /* daqui em diante, só com leitor de músculo: ver [temLeitor] */
+    /** A pessoa escolheu começar as contrações pelo esforço. Toda sessão começa em falso, e volta a falso com qualquer parada, queda ou fim. */
+    val porEsforco: Boolean = false,
+    /** O que foi pedido ao leitor e ainda não acabou. */
+    val janela: Janela? = null,
+    /** O que o aparelho disse da [janela] há menos de 1 s. Nulo com ela aberta: a tela diz "Espere". */
+    val leitura: Leitura? = null,
+    /** Como acabou a última [janela]. Sai quando a pessoa pede outra coisa ou o aparelho muda de estado. */
+    val desfecho: Desfecho? = null,
+    /** Um pedido que o app deu por perdido ainda pode abrir uma janela no aparelho. O app já mandou fechar, e isto dura menos de 1 s. */
+    val sobra: Boolean = false,
 ) {
     val fase: Fase? get() = estado?.fase?.takeIf { atual }
     /** O aparelho ouve, e ninguém mandou parar. */
@@ -86,7 +103,7 @@ data class Vista(
     val emUso: Ajustes? get() = emVigor?.takeIf { !podeProgramar }
     val podeTestar get() = livre && fase == Fase.ESPERA && estado!!.esperaS == 0 && !estado.paradaApertada
     val podeArmar get() = podeTestar && estado!!.testeFeito
-    val podeIniciar get() = livre && fase == Fase.ARMADO
+    val podeIniciar get() = livre && fase == Fase.ARMADO && !lendo
     val podeReconhecer get() = livre && fase == Fase.FALHA
     /** Parar está disponível sempre que há, ou pode haver, energia nas saídas. */
     val podeParar get() = parada != Parada.NENHUMA || incerto || energiaNoUltimo || esperando == Ordem.ARMAR || esperando == Ordem.PROGRAMA || esperando == Ordem.TESTAR
@@ -94,8 +111,8 @@ data class Vista(
     /** Por toque, a corrente só sobe durante a contração: a pessoa sente cada passo. */
     fun podeSubir(c: Int) = podeEscolher(c) && livre && ponto(c) < emVigor!!.tetoCorrente && (!emVigor.porToque || estado!!.canais[c].puxa)
 
-    /** Na barra, vale escolher um ponto mais alto mesmo em repouso: a corrente espera a próxima contração para subir. */
-    fun podeEscolher(c: Int) = ouve && fase == Fase.ATIVO && emVigor != null && emVigor.canais[c].ativo && !estado!!.canais[c].saturado
+    /** Na barra, vale escolher um ponto mais alto mesmo em repouso: a corrente espera a próxima contração para subir. Com a janela do esforço aberta, não: ele nunca muda a corrente. */
+    fun podeEscolher(c: Int) = ouve && fase == Fase.ATIVO && emVigor != null && emVigor.canais[c].ativo && !estado!!.canais[c].saturado && !escutando
     fun podeArrastar(c: Int) = podeEscolher(c) || podeBaixar(c)
     /** Onde a barra está. */
     fun ponto(c: Int) = destino[c] ?: corrente[c]
@@ -111,10 +128,42 @@ data class Vista(
     /** Segundos até este botão valer de novo. */
     fun faltaBotao(b: Int) = emVigor?.botoes?.getOrNull(b)?.maxOf { estado?.canais?.get(it)?.faltaS ?: 0 } ?: 0
     /** Vale também com uma ordem de corrente sem resposta: o toque espera por ela. Ver [Controle.contrai]. */
-    fun podeContrair(b: Int) = ouve && (esperando == null || esperando == Ordem.CORRENTE) && fase == Fase.ATIVO && emVigor?.botoes?.getOrNull(b) != null && faltaBotao(b) == 0
+    fun podeContrair(b: Int) = ouve && (esperando == null || esperando == Ordem.CORRENTE) && fase == Fase.ATIVO && emVigor?.botoes?.getOrNull(b) != null && faltaBotao(b) == 0 && !lendo
     /** Soltar é menos corrente: vale mesmo com outra ordem no caminho. */
     val podeSoltar get() = ouve && fase == Fase.ATIVO && emVigor?.porToque == true &&
         (esperando == Ordem.CONTRAIR || (0 until CANAIS).any(::contraindo))
+
+    /** Esta placa lê o sinal do músculo. Falso: nada do que vem abaixo existe para a pessoa. */
+    val temLeitor get() = estado?.leitor == true
+    /** O leitor aceita um pedido por vez, e com ele aberto não sai choque. */
+    private val lendo get() = janela != null || sobra
+    /** Está aberta uma janela que pode soltar uma contração. */
+    val escutando get() = janela?.pedido == Pedido.ESCUTAR
+    /** Aprender, ou experimentar sem choque, o movimento deste botão: só armado, antes de iniciar. */
+    fun podeEnsinar(b: Int) = livre && fase == Fase.ARMADO && temLeitor && !lendo && emVigor?.botoes?.getOrNull(b) != null
+    /** Mostrar a escolha entre toque e esforço. */
+    val podeEscolherEsforco get() = ouve && fase == Fase.ATIVO && temLeitor && emVigor?.porToque == true
+    /** Abrir uma janela de escuta para este botão. Ao contrário do toque, ela espera os outros canais acabarem. */
+    fun podeEscutar(b: Int) = porEsforco && temLeitor && podeContrair(b) && todosSoltos
+    /** Por toque: com certeza nenhum canal contrai nem vai contrair. [CanalEstado.faltaS] vem arredondado para cima e para em 255: na dúvida a contração ainda não acabou, e a espera a mais não passa de 1 s. */
+    val todosSoltos: Boolean get() {
+        val a = emVigor?.takeIf { it.porToque && fase == Fase.ATIVO } ?: return false
+        return estado!!.canais.zip(a.canais).none { (e, k) -> e.noTempoLigado || k.ativo && e.faltaS * 10 > minOf(FALTA_CERTA_S * 10, a.ciclo!! - k.inicio - a.ligado!!) }
+    }
+    /** A contração que sai neste botão, ou está para sair, foi o esforço que começou, e não um toque. */
+    fun peloEsforco(b: Int) = desfecho?.let { it.contraiu && it.janela.botao == b } == true && (esperando == Ordem.CONTRAIR || emVigor?.botoes?.getOrNull(b)?.any(::contraindo) == true)
+    /** Desistir da [janela], em qualquer fase dela. */
+    val podeCancelar get() = ouve && janela != null && !janela.fechando
+    /** A ordem do momento, em letra grande. Nulo: não há nada aberto. Os segundos estão em [Leitura.segundos]. */
+    val ordemDaVez: String? get() = janela?.let { leitura?.ordem ?: "Espere" }
+    /** O maior nível, neste momento, entre os canais lidos. Nulo: ainda não dá para dizer. */
+    val nivel: Int? get() = janela?.canais?.mapNotNull { leitura?.canais?.get(it)?.nivel }?.maxOrNull()
+    /** Quanto encher da barra do sinal, de 0 a 1. Escutando, o ponto de disparo fica sempre no meio dela. Aprendendo, a escala cresce com o maior sinal já visto. */
+    val barra: Float get() {
+        val fim = janela?.let { if (it.pedido == Pedido.APRENDER) maxOf(BARRA_MIN, it.maior * 5 / 4) else 2 * it.gatilho } ?: return 0f
+        return if (fim > 0) ((nivel ?: 0).toFloat() / fim).coerceIn(0f, 1f) else 0f
+    }
+    private companion object { const val BARRA_MIN = 200 /* 20 µV */; const val FALTA_CERTA_S = 254 /* com 255 podem faltar mais */ }
 }
 
 /** Conversa com o aparelho segundo protocolo/README.md. Não conhece Android, tela nem rádio.
@@ -130,11 +179,15 @@ class Controle(
 ) {
     init { require(celular.size == 8) }
 
-    private class Pendente(val ordem: Ordem, val quando: Long, val canal: Int, val valor: Int, /** Mandada pelo app, atrás do ponto da barra ou para repetir, e não por um toque. */ val daBarra: Boolean, /** Pedia menos do que a tela mostrava. */ val desce: Boolean)
+    private class Pendente(val ordem: Ordem, val quando: Long, val canal: Int, val valor: Int, /** Mandada pelo app, atrás do ponto da barra ou para repetir, e não por um toque. */ val daBarra: Boolean, /** Pedia menos do que a tela mostrava. */ val desce: Boolean, /** Saiu com o canal marcado como solto. */ val solto: Boolean)
     /** [naMao]: a pessoa está arrastando. [soDesce]: nada mais sobe até ela pegar a barra de novo; uma descida já escolhida continua indo. [desceEm] e [sobeEm]: quando pode sair a próxima ordem de cada lado.
         [andou]: último sinal de que o ponto ainda interessa. [porAnotar]: corrente aceita que ainda não virou [Evento.Corrente], ou -1. [cheia]: por toque, a corrente que o canal tinha na contração, ou a última que foi para o registro.
         [paraBaixo]: o ponto foi escolhido para baixar, e por isso nunca faz a corrente subir. [avisado]: a resposta de uma ordem já contou o limite de tensão, e o ESTADO que vem não avisa de novo. */
     private class Barra { var naMao = false; var soDesce = false; var desceEm = 0L; var sobeEm = 0L; var andou = 0L; var porAnotar = -1; var cheia = 0; var paraBaixo = false; var avisado = false }
+    /** Por botão: as janelas seguidas que acabaram pelo tempo com o mesmo [ponto]. O de outra pessoa é outro. [chegou]: em alguma o sinal foi até ele. */
+    private class Seguidas { var ponto: Ponto? = null; var vezes = 0; var chegou = false
+        fun zera(p: Ponto?) { ponto = p; vezes = 0; chegou = false }
+    }
 
     private val leitor = Linha.Leitor(::quadro)
     private var ligado = false
@@ -142,7 +195,9 @@ class Controle(
     private var proposta: ByteArray? = null                     /* chave de sessão à espera da resposta a CONFIRMA */
     private var sessao: ByteArray? = null
     private var conta = 0L
-    private var doAparelho = 0L                                 /* contador da última mensagem ouvida */
+    private var ultima = 0L                                     /* contador da última mensagem ouvida: uma repetida não passa */
+    private var faltaram = 0L                                   /* mensagens do aparelho que se perderam desde o último ESTADO: o contador dele pulou */
+    private var doAparelho = 0L                                 /* o mesmo, sem contar LEITURA: é o que as ordens citam */
     private var doEstado = 0L                                   /* contador do último ESTADO */
     private var ouvido = 0L                                     /* última mensagem boa */
     private var estadoEm = 0L                                   /* último ESTADO: uma RESPOSTA não renova o que a tela mostra */
@@ -158,6 +213,16 @@ class Controle(
     private var toque = -1                                      /* botão de contrair que espera uma descida ser confirmada, ou -1 */
     private var toqueEm = 0L
     private var tetos = List(CANAIS) { 0 }                      /* onde cada barra estava na hora do toque: a contração não começa acima disso */
+    private var escuta: ByteArray? = null                       /* o [toque] pede uma janela de escuta, com estes dados, e não uma contração */
+    private var abriuCom = 0L                                   /* conta da ordem que pediu a janela */
+    private var aberta = false                                  /* o aparelho já disse que a abriu */
+    private var fechar = false                                  /* há, ou pode haver, uma janela a fechar no aparelho: a ordem vai de novo até ele confirmar */
+    private var fechouCom = 0L                                  /* conta da primeira ordem de fechar, ou 0 */
+    private var fechouEm = 0L                                   /* quando saiu a última */
+    private var apagouEm = 0L                                   /* um ESTADO já disse que ela acabou, e falta a LEITURA que diz como */
+    private var leituraEm = 0L
+    private var atrasou = false                                 /* a janela está fechando por falta de notícia, e não a pedido da pessoa */
+    private val seguidas = List(CANAIS) { Seguidas() }
     private var armarDepois: ByteArray? = null                  /* programa à espera de aceite, para armar em seguida */
     private var aceita: Ordem? = null                           /* ordem aceita cujo efeito ainda não veio num ESTADO */
     private var paradaConta = 0L
@@ -193,19 +258,33 @@ class Controle(
         val t = agora()
         if (sessao == null) { if (t - olaEm >= OLA_MS) ola(); return }
         if (t - ouvido >= SILENCIO_MS) { perde(); vista = vista.copy(ligacao = Ligacao.ABRINDO); ola(); return }
-        if (vista.atual && t - estadoEm >= VELHO_MS) { val esperava = toque >= 0; paraDeSubir(); vista = vista.copy(atual = false); if (esperava) { caladoEm = t; avisa(Evento.SemResposta(Ordem.CONTRAIR)) } }
+        if (vista.leitura != null && t - leituraEm >= VELHO_MS) vista = vista.copy(leitura = null)
+        if (vista.atual && t - estadoEm >= VELHO_MS) {
+            val esperava = if (toque >= 0) doToque else null
+            largaToque(); if (vista.escutando && !vista.janela!!.fechando) atrasou = true
+            paraDeSubir(); vista = vista.copy(atual = false)
+            if (esperava != null) { caladoEm = t; avisa(Evento.SemResposta(esperava)) }
+        }
         if (vista.parada.pedindo) {                             /* calado de propósito: mesmo sem ouvir o PARAR, o aparelho para em 1,5 s */
             if (t - paradaEnvio >= PARAR_MS) mandaParar()
             if (t - paradaEm >= DEMORA_MS) parada(Parada.DEMORANDO)
             return
         }
-        val perdidas = pendentes.filterValues { t - it.quando >= RESPOSTA_MS && (t - estadoEm < FRESCO_MS || it.ordem != Ordem.CONTRAIR) }      /* sem notícia nova não se sabe se o toque valeu: quem diz é o próximo ESTADO */
+        val perdidas = pendentes.filterValues { t - it.quando >= RESPOSTA_MS && (t - estadoEm < FRESCO_MS || it.ordem != Ordem.CONTRAIR && !it.ordem.abre) }      /* sem notícia nova não se sabe se o toque valeu: quem diz é o próximo ESTADO */
         pendentes.keys -= perdidas.keys                         /* não se sabe o que o aparelho ouviu: nada mais sobe. Uma descida continua tentando */
         if (perdidas.isNotEmpty()) for (c in 0 until CANAIS) acabaSubida(c)
-        for (v in perdidas.values) { if (v.ordem == Ordem.PROGRAMA) armarDepois = null; if (v.ordem.liga) vista = vista.copy(incerto = true); espera(); if (!v.daBarra || t - caladoEm >= RESPOSTA_MS) { caladoEm = t; avisa(Evento.SemResposta(v.ordem)) } }      /* de um furo só no rádio, um aviso só */
+        for (v in perdidas.values) {
+            if (v.ordem == Ordem.PROGRAMA) armarDepois = null
+            if (v.ordem.liga) vista = vista.copy(incerto = true)
+            val calada = v.ordem.abre && !perdeJanela() || v.ordem == Ordem.CANCELAR && vista.janela == null
+            espera()
+            if (!calada && (!v.daBarra || t - caladoEm >= RESPOSTA_MS)) { caladoEm = t; avisa(Evento.SemResposta(v.ordem)) }      /* de um furo só no rádio, um aviso só */
+        }
         if (t - vivoEm >= VIVO_MS) { vivoEm = t; manda(Tipo.VIVO) }
         /* "Soltar" que se perdeu no rádio vai de novo, enquanto houver o que soltar. Uma contração pedida depois dele também solta os outros canais: só se ela se perder ele volta a ir */
         if (soltando && toque < 0 && vista.podeSoltar && pendentes.values.none { it.ordem == Ordem.CONTRAIR || it.ordem == Ordem.SOLTAR && noCaminho(it) }) ordem(Ordem.SOLTAR, Tipo.DISPARAR, byteArrayOf(0), daBarra = true)
+        if (apagouEm > 0 && t - apagouEm >= RESULTADO_MS) termina(Fim.DESCONHECIDO)
+        if (fechar && t - fechouEm >= PERDIDA_MS && pendentes.values.none { it.ordem == Ordem.CANCELAR && noCaminho(it) }) mandaFechar(daBarra = true)
         val primeiro = vez + 1
         for (k in 0 until CANAIS) { val c = (primeiro + k) % CANAIS; segue(c); if (!barras[c].naMao && vista.destino[c] == null) anota(c) }
         contraiJa()
@@ -237,8 +316,8 @@ class Controle(
         if (!vista.podeArmar || a.problemas().isNotEmpty()) return false
         val d = a.bytes()
         if (!ordem(Ordem.PROGRAMA, Tipo.PROGRAMA, d)) return false
-        armarDepois = d
-        vista = vista.copy(emVigor = a, contracoes = List(CANAIS) { 0 })
+        armarDepois = d; for (s in seguidas) s.zera(null)
+        vista = vista.copy(emVigor = a, contracoes = List(CANAIS) { 0 }, desfecho = null)
         avisa(Evento.Armando(a))
         return true
     }
@@ -268,19 +347,145 @@ class Controle(
     /** Por toque: uma contração dos canais deste botão. Os outros, se estiverem contraindo, soltam. */
     fun contrai(b: Int): Boolean {
         if (!vista.podeContrair(b)) return false
-        toque = b; toqueEm = agora(); tetos = List(CANAIS, vista::ponto); contraiJa()
+        vista = vista.copy(desfecho = null)
+        toca(b)
         return true
     }
-    /** Manda o toque quando o aparelho já confirmou as descidas destes canais até onde a barra estava na hora do toque: a contração não começa acima disso, e a outra mão pode continuar baixando. Sem confirmação, a contração não vem. */
+    private fun toca(b: Int) { toque = b; toqueEm = agora(); tetos = List(CANAIS, vista::ponto); contraiJa() }
+    /** Manda o toque quando o aparelho já confirmou as descidas destes canais até onde a barra estava na hora do toque: a contração não começa acima disso, e a outra mão pode continuar baixando. Sem confirmação, a contração não vem.
+        Por esforço é igual, com uma janela de escuta no lugar da contração. */
     private fun contraiJa() {
         if (toque < 0) return
         val b = toque; val canais = vista.emVigor!!.botoes[b]
-        if (canais.none { baixando(it) && pedidas(it).max() > tetos[it] }) { toque = -1; ordem(Ordem.CONTRAIR, Tipo.DISPARAR, byteArrayOf(canais.sumOf { 1 shl it }.toByte()), b) }
+        if (canais.none { baixando(it) && pedidas(it).max() > tetos[it] }) {
+            val d = escuta; toque = -1; escuta = null
+            if (d == null) ordem(Ordem.CONTRAIR, Tipo.DISPARAR, byteArrayOf(bits(canais)), b) else ordem(Ordem.ESCUTAR, Tipo.ESCUTAR, d, b)
+        }
         else if (agora() - toqueEm < RESPOSTA_MS) espera()
-        else { toque = -1; espera(); avisa(Evento.SemResposta(Ordem.CONTRAIR)) }
+        else { val o = doToque; largaToque(); espera(); avisa(Evento.SemResposta(o)) }
     }
+    private val doToque get() = if (escuta == null) Ordem.CONTRAIR else Ordem.ESCUTAR
+    /** O toque não vale mais, e nada foi mandado. */
+    private fun largaToque() { toque = -1; if (escuta != null) { escuta = null; vista = vista.copy(janela = null) } }
+    private fun bits(canais: List<Int>) = canais.sumOf { 1 shl it }.toByte()
     /** Acaba a contração antes da hora, com a rampa de descida. */
     fun solta(): Boolean { if (!vista.podeSoltar) return false; paraDeSubir(); soltando = true; soltouNa = conta; return ordem(Ordem.SOLTAR, Tipo.DISPARAR, byteArrayOf(0)) }
+
+    /* ---- o leitor de músculo: um pedido da pessoa abre uma janela, que solta no máximo uma contração. Nada aqui abre outra ---- */
+
+    /** Aprende o sinal do movimento deste botão, com descanso e esforço guiados e sem choque nenhum. O que foi aprendido vem em [Evento.Acabou]: ver [Desfecho.ponto]. */
+    fun ensinar(b: Int): Boolean {
+        if (!vista.podeEnsinar(b)) return false
+        val canais = vista.emVigor!!.botoes[b]
+        abre(Janela(Pedido.APRENDER, b, canais))
+        return ordem(Ordem.ENSINAR, Tipo.ENSINAR, byteArrayOf(bits(canais)), b)
+    }
+
+    /** Uma janela igual à da sessão, sem choque: só diz se o esforço bastou. */
+    fun experimentar(b: Int, p: Ponto, segundos: Int = Ponto.JANELA_PADRAO): Boolean {
+        if (!vista.podeEnsinar(b) || !cabe(b, p, segundos)) return false
+        if (seguidas[b].ponto != p) seguidas[b].zera(p)
+        abre(Janela(Pedido.EXPERIMENTAR, b, listOf(p.canal), p.gatilho))
+        return ordem(Ordem.EXPERIMENTAR, Tipo.ESCUTAR, pedido(emptyList(), p, segundos), b)
+    }
+
+    /** Escolhe entre o toque e o esforço. Voltar ao toque vale sempre, e fecha a janela aberta. */
+    fun porEsforco(sim: Boolean): Boolean {
+        if (sim && !vista.podeEscolherEsforco) return false
+        if (!sim && vista.escutando) fechaJanela()
+        vista = vista.copy(porEsforco = sim)
+        return true
+    }
+
+    /** Por esforço: abre uma janela para o movimento deste botão. O esforço que passar do ponto solta uma contração, com a corrente que já está pedida: uma subida da barra ainda pendente acaba aqui. */
+    fun escutar(b: Int, p: Ponto, segundos: Int = Ponto.JANELA_PADRAO): Boolean {
+        if (!vista.podeEscutar(b) || !cabe(b, p, segundos)) return false
+        if (seguidas[b].ponto != p) seguidas[b].zera(p)
+        val subia = (0 until CANAIS).any(vista::subindo)
+        for (c in 0 until CANAIS) acabaSubida(c)
+        abre(Janela(Pedido.ESCUTAR, b, listOf(p.canal), p.gatilho))
+        escuta = pedido(vista.emVigor!!.botoes[b], p, segundos)
+        toca(b)
+        if (subia) avisa(Evento.ParouDeSubir)
+        return true
+    }
+
+    /** Desiste do que foi pedido ao leitor, em qualquer fase. */
+    fun cancelar(): Boolean { if (!vista.podeCancelar) return false; fechaJanela(); return true }
+
+    private fun cabe(b: Int, p: Ponto, segundos: Int) = p.vale && p.canal in vista.emVigor!!.botoes[b] && segundos in JANELA_MIN_S..JANELA_MAX_S
+    /** Dados de ESCUTAR. Sem canais a contrair, é a prova sem choque. */
+    private fun pedido(contrai: List<Int>, p: Ponto, segundos: Int) = byteArrayOf(bits(contrai), p.canal.toByte()) + le16(p.gatilho) + segundos.toByte()
+    private fun abre(j: Janela) { aberta = false; apagouEm = 0; atrasou = false; vista = vista.copy(janela = j, leitura = null, desfecho = null) }
+
+    /** O aparelho abriu a janela pedida. */
+    private fun abriu() { aberta = true; pendentes.values.removeAll { it.ordem.abre }; espera() }
+
+    private fun fechaJanela() {
+        val j = vista.janela ?: return
+        if (toque >= 0) { toque = -1; termina(Fim.CANCELADA); return }      /* a ordem de abrir ainda não tinha saído */
+        if (j.fechando) return
+        vista = vista.copy(janela = j.copy(fechando = true), leitura = null)
+        fechar = true; fechouCom = 0; mandaFechar()
+    }
+    private fun mandaFechar(daBarra: Boolean = false) { fechouEm = agora(); ordem(Ordem.CANCELAR, if (vista.estado?.fase == Fase.ATIVO) Tipo.DISPARAR else Tipo.ENSINAR, byteArrayOf(0), daBarra = daBarra) }
+
+    /** O pedido de abrir ficou sem resposta. Atrasado no rádio, ele ainda pode valer, e uma janela que a pessoa não vê não pode ficar aberta: a ordem de fechar vai atrás dele. Falso: a pessoa já tinha desistido, e não falta aviso nenhum. */
+    private fun perdeJanela(): Boolean {
+        if (vista.janela?.fechando == true) return false
+        vista = vista.copy(janela = null, leitura = null, sobra = true)
+        fechar = true; fechouCom = 0
+        return true
+    }
+
+    /** A janela fechou no aparelho, ou nem chegou a ser pedida. O fim conta uma vez: daqui em diante as LEITURA repetidas não acham mais o que acabar. */
+    private fun termina(fim: Fim, l: Leitura? = null) {
+        val j = vista.janela ?: return
+        val s = seguidas[j.botao]
+        if (fim == Fim.TEMPO) { s.vezes++; if (l?.chegou == true) s.chegou = true } else s.zera(s.ponto)
+        val como = Desfecho(j.copy(fechando = false), fim, l, s.vezes, facil = !s.chegou && s.ponto?.maisFacil() != null, atrasou = atrasou && fim == Fim.CANCELADA)
+        pendentes.values.removeAll { it.ordem.abre || it.ordem == Ordem.CANCELAR }
+        escuta = null; aberta = false; fechar = false; apagouEm = 0
+        vista = vista.copy(janela = null, leitura = null, desfecho = como)
+        if (como.contraiu) {
+            contraiu(abriuCom, j.botao)
+            if (l != null) aceita = Ordem.CONTRAIR              /* a contração ainda não veio num ESTADO, como na que começa pelo toque */
+            if (j.fechando) { soltando = true; soltouNa = conta }      /* a pessoa desistiu no mesmo instante: a contração solta */
+        }
+        espera()
+        avisa(Evento.Acabou(como))
+    }
+
+    /** A LEITURA diz a fase e o resultado. Ela só acaba uma janela que o aparelho já tinha dito que abriu: até lá, o que chega ainda é a repetição do fim de outra. */
+    private fun leitura(l: Leitura) {
+        val j = vista.janela ?: return
+        if (toque >= 0) return
+        if (l.fase == FaseLeitura.PARADO) { if (aberta) termina(l.fim, l); return }
+        if (!aberta) abriu()
+        apagouEm = 0
+        if (j.fechando) return
+        leituraEm = agora()
+        vista = vista.copy(leitura = l)
+        vista.nivel?.let { if (it > j.maior) vista = vista.copy(janela = j.copy(maior = it)) }
+    }
+
+    /** O ESTADO diz se há janela aberta, mas não como ela acabou. */
+    private fun janela(e: Estado) {
+        val fechou = !e.lendo && fechouCom in 1..e.ultimoContador      /* a ordem de fechar passou por lá, e nada que saiu antes dela abre depois */
+        val j = vista.janela
+        if (j == null) {
+            if (e.lendo && vista.parada == Parada.NENHUMA) { if (!fechar) { fechar = true; fechouCom = 0 } } else if (fechou) fechar = false
+            if (vista.sobra != fechar) vista = vista.copy(sobra = fechar)
+            return
+        }
+        if (e.fase != if (j.pedido == Pedido.ESCUTAR) Fase.ATIVO else Fase.ARMADO) { atrasou = false; termina(Fim.CANCELADA); return }      /* a parada, a falha e o fim da sessão fecham a janela na placa */
+        if (toque >= 0) return
+        val contraiu = j.pedido == Pedido.ESCUTAR && vista.emVigor?.botoes?.getOrNull(j.botao)?.all { e.canais[it].faltaS > 0 } == true      /* a placa só abre com eles descansados: se agora falta tempo, foi o esforço */
+        if (e.lendo) { if (!aberta && abriuCom <= e.ultimoContador) abriu(); apagouEm = 0 }
+        else if (contraiu && (aberta || abriuCom <= e.ultimoContador)) termina(Fim.BASTOU)
+        else if (fechar && fechou) termina(Fim.CANCELADA)
+        else if (aberta && apagouEm == 0L) { apagouEm = agora(); vista = vista.copy(leitura = null) }
+    }
 
     private fun corrente(c: Int, v: Int, daBarra: Boolean = false) = ordem(Ordem.CORRENTE, Tipo.CORRENTE, byteArrayOf(c.toByte()) + le16(v), c, v, daBarra)
     /** O que o canal tem na tela e o que ele terá com as ordens sem resposta que passam em [quais]. */
@@ -293,8 +498,8 @@ class Controle(
     /* ---- a barra de corrente: a pessoa escolhe um ponto e a corrente vai atrás ---- */
 
     /** O dedo pegou a barra. Só então [leva] vale, e só até algo tirar a barra da mão: "−", "Zerar", "Soltar", parar, eletrodo solto, falta de notícia.
-        Quando falta tensão ou uma ordem fica sem resposta, a barra continua na mão, mas daí em diante só baixa. */
-    fun pega(c: Int): Boolean { if (vista.podeArrastar(c)) { barras[c].naMao = true; barras[c].soDesce = false }; return barras[c].naMao }
+        Quando falta tensão ou uma ordem fica sem resposta, a barra continua na mão, mas daí em diante só baixa. Pega com a janela do esforço aberta, também: nem na contração que ele soltar ela sobe. */
+    fun pega(c: Int): Boolean { if (vista.podeArrastar(c)) { barras[c].naMao = true; barras[c].soDesce = vista.escutando }; return barras[c].naMao }
 
     /** Novo ponto, em centésimos de mA. Para baixo, a corrente muda na hora. Para cima, sobe aos poucos: ver [segue]. Falso: a barra saiu da mão, e o dedo tem de pegar de novo. */
     fun leva(c: Int, valor: Int): Boolean {
@@ -312,7 +517,8 @@ class Controle(
     fun desiste(c: Int) {
         if (baixando(c)) desce(c, minOf(vista.ponto(c), menor(c)), daBarra = true) else esquece(c)
     }
-    fun paraDeSubir() { toque = -1; for (c in 0 until CANAIS) desiste(c); espera() }
+    /** Uma janela que soltaria uma contração também fecha: a pessoa não está vendo a tela. */
+    fun paraDeSubir() { if (vista.escutando) fechaJanela(); toque = -1; for (c in 0 until CANAIS) desiste(c); espera() }
     /** Baixa já, e nada mais sobe. O valor fica como ponto da barra até o aparelho confirmar: se a ordem se perder no rádio, vai de novo. Ver [segue]. */
     private fun desce(c: Int, v: Int, daBarra: Boolean = false): Boolean {
         barras[c].naMao = false; barras[c].soDesce = true; escolhe(c, v)
@@ -372,7 +578,7 @@ class Controle(
 
     /** A corrente fica onde está, e a barra volta para ela. */
     private fun esquece(c: Int) { barras[c].naMao = false; if (vista.destino[c] != null) poe(c, null); anota(c) }
-    private fun esqueceTudo() { soltando = false; toque = -1; for (c in 0 until CANAIS) esquece(c) }
+    private fun esqueceTudo() { soltando = false; toque = -1; atrasou = false; termina(Fim.CANCELADA); fechar = false; vista = vista.copy(porEsforco = false, sobra = false); for (c in 0 until CANAIS) esquece(c) }
     /** Um arrasto vira um acontecimento só, com o valor em que a corrente parou. */
     private fun anota(c: Int) { val v = barras[c].porAnotar; if (v >= 0) { barras[c].porAnotar = -1; barras[c].cheia = v; avisa(Evento.Corrente(c, v)) } }
 
@@ -380,16 +586,17 @@ class Controle(
 
     private fun ordem(o: Ordem, tipo: Int, d: ByteArray = ByteArray(0), canal: Int = 0, valor: Int = 0, daBarra: Boolean = false): Boolean {
         if (sessao == null) return false
-        pendentes[conta + 1] = Pendente(o, agora(), canal, valor, daBarra, desce = valor < vista.corrente[canal])      /* antes de enviar: a resposta pode vir dentro do envio */
+        pendentes[conta + 1] = Pendente(o, agora(), canal, valor, daBarra, desce = valor < vista.corrente[canal], solto = vista.estado?.canais?.get(canal)?.solto == true)      /* antes de enviar: a resposta pode vir dentro do envio */
+        if (o.abre) abriuCom = conta + 1 else if (o == Ordem.CANCELAR && fechouCom == 0L) fechouCom = conta + 1
         espera()
         manda(tipo, d)
         return true
     }
 
     /** "Contrair" vem primeiro: com um "−" mandado logo depois dele, ele ainda não vale de novo, e "Soltar" continua valendo. */
-    private fun espera() { vista = vista.copy(esperando = if (toque >= 0 || aceita == Ordem.CONTRAIR || pendentes.values.any { it.ordem == Ordem.CONTRAIR }) Ordem.CONTRAIR else pendentes.values.lastOrNull { !it.daBarra }?.ordem ?: aceita) }
+    private fun espera() { vista = vista.copy(esperando = if (toque >= 0) doToque else if (aceita == Ordem.CONTRAIR || pendentes.values.any { it.ordem == Ordem.CONTRAIR }) Ordem.CONTRAIR else pendentes.values.lastOrNull { !it.daBarra }?.ordem ?: aceita) }
 
-    /** Toda mensagem, menos PARAR, cita a última ouvida do aparelho: assim ele sabe a idade máxima dela.
+    /** Toda mensagem, menos PARAR, cita a última ouvida do aparelho, sem contar LEITURA: assim ele sabe a idade máxima dela.
         CORRENTE cita o último ESTADO: uma RESPOSTA que chega depois de um ESTADO perdido não prova que esta tela já sabe que o eletrodo soltou. */
     private fun manda(tipo: Int, d: ByteArray = ByteArray(0), urgente: Boolean = false) {
         val k = sessao ?: return
@@ -434,15 +641,18 @@ class Controle(
                 /* sem chave gravada o aparelho não tem como assinar; as outras só valem assinadas */
                 if ((r == Recusa.SEM_CHAVE || q.confere(chave.segredo, SENTIDO_APARELHO)) && vista.recusa != r) { vista = vista.copy(recusa = r); avisa(Evento.Recusou(r)) }
             }
-            Tipo.RESPOSTA, Tipo.ESTADO -> {
+            Tipo.RESPOSTA, Tipo.ESTADO, Tipo.LEITURA -> {
                 val c = k ?: proposta ?: return
-                if (!q.confere(c, SENTIDO_APARELHO) || q.conta <= doAparelho) return
+                if (!q.confere(c, SENTIDO_APARELHO) || q.conta <= ultima) return
                 if (k == null) {
                     if (q.tipo != Tipo.RESPOSTA || q.dados.size != 10 || q.dados.u8(0) != Tipo.CONFIRMA || q.dados.u8(1) != 0) return
                     sessao = c; proposta = null; vivoEm = agora()
                     vista = vista.copy(ligacao = Ligacao.CONECTADA, recusa = null)
                 }
-                doAparelho = q.conta; ouvido = agora()
+                faltaram += q.conta - ultima - 1; ultima = q.conta; ouvido = agora()
+                /* ela prova que o aparelho está vivo, e mais nada: citada, provaria que chegou um ESTADO de antes dela que pode ter se perdido */
+                if (q.tipo == Tipo.LEITURA) { Leitura.le(q.dados)?.let(::leitura); return }
+                doAparelho = q.conta
                 if (q.tipo == Tipo.ESTADO) Estado.le(q.dados)?.let { doEstado = q.conta; estado(it) } else if (k != null && q.dados.size == 10) resposta(q.dados)
                 contraiJa()
             }
@@ -455,7 +665,7 @@ class Controle(
         if (!iguais(q.dados.copyOfRange(16, 24), s) || !iguais(q.dados.copyOfRange(0, 8), chave.id)) return
         val nova = cmac(chave.segredo, byteArrayOf('S'.code.toByte()) + celular + s + q.dados.copyOfRange(8, 16))
         sorteado = null                                         /* um desafio por OLÁ */
-        proposta = nova; conta = 1; doAparelho = 0; doEstado = 0
+        proposta = nova; conta = 1; ultima = 0; faltaram = 0; doAparelho = 0; doEstado = 0
         envia(Linha.escreve(Quadro.monta(nova, SENTIDO_APP, Tipo.CONFIRMA, 1)), true)
     }
 
@@ -464,11 +674,13 @@ class Controle(
         if (tipo == Tipo.PARAR) { if (vista.parada.pedindo && qual >= paradaConta && r == Resultado.FEITO) { vista = vista.copy(conferindo = true); parou() }; return }
         val p = pendentes.remove(qual) ?: return                /* VIVO recusado: o problema aparece pelo silêncio */
         demora = maxOf(agora() - p.quando, demora * 7 / 8)
-        if (p.ordem == Ordem.CORRENTE || p.ordem == Ordem.SOLTAR) pendentes.entries.removeAll { it.key < qual && it.value.ordem == p.ordem && it.value.canal == p.canal }      /* perdeu-se a ordem anterior, ou só a resposta dela: esta já diz como o canal ficou */
+        if (p.ordem == Ordem.CORRENTE || p.ordem == Ordem.SOLTAR || p.ordem == Ordem.CANCELAR) pendentes.entries.removeAll { it.key < qual && it.value.ordem == p.ordem && it.value.canal == p.canal }      /* perdeu-se a ordem anterior, ou só a resposta dela: esta já diz como o canal ficou */
         /* o aparelho já tinha baixado sozinho por falta de tensão, e a tela ainda não sabia: este arrasto não sobe mais. Uma ordem aceita apagou o aviso lá, e nenhum ESTADO vai trazê-lo */
         if (p.ordem == Ordem.CORRENTE && (r == Resultado.PASSO || r.ok && extra and 1L != 0L) && vista.estado?.canais?.get(p.canal)?.saturado == false) { barras[p.canal].soDesce = true; limite(p.canal) }
         if (p.ordem == Ordem.SOLTAR) { if (r.ok || r == Resultado.ESTADO || r == Resultado.TRAVADO) soltando = false; espera(); return }      /* recusado porque a sessão acabou: o ESTADO já conta */
+        if (p.ordem == Ordem.CANCELAR) { espera(); return }      /* a janela fechou, e quem diz como é a LEITURA ou o ESTADO que vem */
         if (!r.ok) {
+            if (p.ordem.abre) { fechar = false; vista = vista.copy(janela = null, leitura = null) }      /* nada abriu: não há o que fechar, nem por que segurar os botões */
             if (p.ordem == Ordem.CORRENTE && naoValeu(p, r, solto = r == Resultado.ESTADO && extra and 2L != 0L)) { espera(); return }
             if (p.ordem == Ordem.PROGRAMA) armarDepois = null
             if (p.ordem == Ordem.PROGRAMA || p.ordem == Ordem.ARMAR) vista = vista.copy(emVigor = null)
@@ -481,10 +693,12 @@ class Controle(
         if (p.ordem == Ordem.CORRENTE) {
             val mudou = vista.corrente[p.canal] != p.valor      /* uma descida repetida que chega duas vezes conta uma */
             mostra(p.canal, p.valor)
+            if (p.valor > 0) vista = vista.copy(estado = vista.estado?.semAviso(p.canal))
             if (barras[p.canal].soDesce && vista.subindo(p.canal)) acabaSubida(p.canal)      /* o dedo já tinha voltado para cima */
             if (!p.daBarra) { barras[p.canal].porAnotar = -1; avisa(Evento.Corrente(p.canal, p.valor)) } else if (mudou) barras[p.canal].porAnotar = p.valor
         }
         if (p.ordem == Ordem.CONTRAIR) contraiu(qual, p.canal)
+        if (p.ordem.abre) abriu()
         if (p.ordem == Ordem.TESTAR || p.ordem == Ordem.ARMAR) energizadoAntes = true     /* já pode haver energia, mesmo que o próximo ESTADO mostre parado */
         if (p.ordem == Ordem.TESTAR || p.ordem == Ordem.ARMAR || p.ordem == Ordem.INICIAR || p.ordem == Ordem.RECONHECER || p.ordem == Ordem.CONTRAIR) aceita = p.ordem
         val dados = armarDepois
@@ -497,7 +711,7 @@ class Controle(
         espera()
     }
 
-    /** O aparelho aceitou a contração deste botão, pedida na ordem [qual]. Ela também soltou os outros canais. */
+    /** Começou uma contração deste botão, pedida na ordem [qual], pelo toque ou pelo esforço. Os outros canais estão soltos. */
     private fun contraiu(qual: Long, b: Int) { if (qual > soltouNa) soltando = false; vista = vista.copy(contracoes = vista.contracoes.mapIndexed { i, v -> if (i == b) v + 1 else v }) }
 
     /** Fecha a conta da sessão por toque, uma vez só. */
@@ -508,15 +722,23 @@ class Controle(
         avisa(Evento.Contracoes(programa, vezes))
     }
 
+    /** O aparelho apaga o aviso de eletrodo solto ao aceitar uma subida, e pode zerar o canal de novo poucos pulsos depois. Se o ESTADO do meio se perde, o aviso que vem ainda é notícia nova. */
+    private fun Estado.semAviso(c: Int) = copy(canais = canais.mapIndexed { i, k -> if (i == c) k.copy(solto = false) else k })
+
     private fun estado(e: Estado) {
         estadoEm = agora()
-        val antes = vista.estado; val tinha = vista.corrente
+        val tinha = vista.corrente
         val programa = vista.emVigor
         val energia = e.fase.energizada
-        if (e.fase != Fase.ATIVO) { toque = -1; soltando = false }
+        if (e.fase != faseAntes && vista.desfecho != null) vista = vista.copy(desfecho = null)
+        if (e.fase != Fase.ATIVO) { toque = -1; soltando = false; vista = vista.copy(porEsforco = false) }
+        if (e.fase != Fase.ATIVO && e.fase != Fase.ARMADO) fechar = false
         /* o aparelho montou este ESTADO depois de todas as ordens até [Estado.ultimoContador]: as que mudam a corrente já estão nele, e não faz falta a resposta que se perdeu */
-        val contadas = pendentes.filter { it.key <= e.ultimoContador && (it.value.ordem == Ordem.CORRENTE || it.value.ordem == Ordem.SOLTAR) }
+        val contadas = pendentes.filter { it.key <= e.ultimoContador && (it.value.ordem == Ordem.CORRENTE || it.value.ordem == Ordem.SOLTAR || it.value.ordem == Ordem.CANCELAR) }
         pendentes.keys -= contadas.keys
+        /* a subida de um canal solto ficou sem resposta. Se faltou mensagem do aparelho, ele pode ter aceitado, apagado o aviso e zerado de novo, mas nunca antes de chegar a 1 mA. Se não faltou, quem se perdeu foi a ordem, e o aviso é o de antes */
+        val antes = contadas.values.filter { faltaram > 0 && it.ordem == Ordem.CORRENTE && it.valor > 0 && it.solto && agora() - it.quando >= MINIMA * SOBE_MS_POR_CENTESIMO }.fold(vista.estado) { a, p -> a?.semAviso(p.canal) }
+        faltaram = 0
         /* uma contração também: antes do toque o canal estava descansado, e agora falta tempo para a próxima */
         val contraindo = pendentes.filter { (k, p) -> p.ordem == Ordem.CONTRAIR && k <= e.ultimoContador && e.fase == Fase.ATIVO && programa?.botoes?.getOrNull(p.canal)?.all { e.canais[it].faltaS > 0 } == true }
         pendentes.keys -= contraindo.keys; for ((k, p) in contraindo) contraiu(k, p.canal)
@@ -524,6 +746,7 @@ class Controle(
         pendentes.values.removeAll { when (it.ordem) { Ordem.TESTAR -> e.fase == Fase.TESTE; Ordem.ARMAR -> e.fase == Fase.ARMANDO || e.fase == Fase.ARMADO; Ordem.INICIAR -> e.fase.emSessao; Ordem.RECONHECER -> e.fase == Fase.ESPERA; else -> false } }
         vista = vista.copy(estado = e, atual = true, incerto = false, conferindo = false, corrente = if (e.fase.emSessao) e.canais.map { it.escolhida } else List(CANAIS) { 0 })
         aceita = null; espera()
+        janela(e)
         val baixou = (0 until CANAIS).filter { c -> canal(c, antes?.canais?.get(c), e, tinha[c], contadas.values.any { it.ordem == Ordem.CORRENTE && it.canal == c && it.valor == e.canais[c].escolhida }) }
         if (contadas.values.any { it.ordem == Ordem.SOLTAR } && (0 until CANAIS).none { vista.contraindo(it) && (e.canais[it].puxa || !e.canais[it].noTempoLigado) }) soltando = false
         if (!entrou) { entrou = true; avisa(Evento.Conectou) }
@@ -566,7 +789,7 @@ class Controle(
     companion object {
         const val PASSO = 50                                    /* 0,5 mA por toque */
         const val MINIMA = 100                                  /* abaixo de 1 mA o aparelho não solta pulso */
-        const val PERCEBE_SOLTO = 700                           /* abaixo de 7 mA ele não percebe um eletrodo solto */
+        const val PERCEBE_SOLTO = 700                           /* abaixo de 7 mA ele pode não perceber um eletrodo solto */
         const val CALIBRA_MAX = 150
         private const val OLA_MS = 2000L
         private const val VIVO_MS = 400L
@@ -582,5 +805,7 @@ class Controle(
         private const val DESCE_MS = 100L                       /* arrastando para baixo, uma ordem a cada tanto e a última sempre */
         private const val PROXIMO_ESTADO_MS = 300L
         private const val DESISTE_MS = 120_000L
+        private const val RESULTADO_MS = 3000L                  /* o aparelho repete o resultado por 3 s */
+        private const val JANELA_MIN_S = 3; private const val JANELA_MAX_S = 20      /* segundos que a placa aceita */
     }
 }

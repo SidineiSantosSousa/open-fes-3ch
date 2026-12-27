@@ -12,14 +12,17 @@ private fun ajustes(sessaoMin: Int = 1, descida: Int = 10) = Ajustes(35, 300, 80
     listOf(AjusteCanal(true, 16), AjusteCanal(true, 16, 40), AjusteCanal()))
 
 /** O app de verdade ([Controle]) ligado ao aparelho fictício, com relógio simulado e tiques de 50 ms. */
-internal class Banco(chaveDoApp: Chave = CHAVE) {
+internal class Banco(chaveDoApp: Chave = CHAVE, comLeitor: Boolean = false) {
     var t = 1_000L
     var mudo = false                                            /* o app travou: nada mais sai dele */
     val eventos = mutableListOf<Evento>()
     private var n = 0
     private val sorteia = { k: Int -> n++; ByteArray(k) { (n * 31 + it).toByte() } }
-    val aparelho: AparelhoFicticio = AparelhoFicticio(CHAVE, sorteia, { t }) { controle.recebe(it) }
-    val controle: Controle = Controle(chaveDoApp, ByteArray(8) { 9 }, sorteia, { t }, { linha, _ -> aparelho.recebe(linha) }, { eventos += it })
+    val segredo get() = CHAVE.segredo; val celular = ByteArray(8) { 9 }
+    /** Quem estiver no meio do caminho: devolve a linha que segue, ou nulo. */
+    var doApp: (ByteArray) -> ByteArray? = { it }; var daPlaca: (ByteArray) -> ByteArray? = { it }
+    val aparelho: AparelhoFicticio = AparelhoFicticio(CHAVE, sorteia, { t }, comLeitor) { l -> daPlaca(l)?.let(controle::recebe) }
+    val controle: Controle = Controle(chaveDoApp, celular, sorteia, { t }, { linha, _ -> doApp(linha)?.let(aparelho::recebe) }, { eventos += it })
     val v get() = controle.vista
     val e get() = v.estado!!
 
@@ -156,7 +159,8 @@ class FicticioTest {
 
     @Test fun eletrodoSoltoDesdeOComeco() {
         val b = Banco(); b.ativa(); b.aparelho.eletrodoSolto(0, true)
-        b.sobeAte(0, 650); b.anda(12_000); assertEquals("abaixo de 7 mA não dá para saber", 650, b.v.corrente[0])
+        b.sobeAte(0, 500); b.anda(12_000); assertEquals("com 5 mA o aviso não acende na demonstração", 500, b.v.corrente[0])
+        b.sobeAte(0, 650); b.ate(12_000) { b.e.canais[0].solto }; assertEquals("abaixo de 7 mA o aviso aceso também vale", 0, b.v.corrente[0]); b.anda(300)
         b.sobeAte(0, 800); b.ate(12_000) { b.e.canais[0].solto }; assertEquals(0, b.v.corrente[0])
     }
 
@@ -202,22 +206,25 @@ class FicticioTest {
 
     /* ---- mensagem por mensagem, sem o Controle para impedir as ordens erradas ---- */
 
-    internal class Cru {
+    internal class Cru(comLeitor: Boolean = false) {
         var t = 0L
         private val celular = ByteArray(8) { 5 }; private val sorteado = ByteArray(8) { 6 }
         private var k: ByteArray? = null
+        private var ultima = 0L; var leitura: Leitura? = null
         var conta = 0L; var ouvida = 0L; var recusa = 0; var resposta: Resultado? = null; var extra = 0L; var estado: Estado? = null; var vivo = true
         private val leitor: Linha.Leitor = Linha.Leitor { q ->
             when (q.tipo) {
                 Tipo.RECUSA -> recusa = q.dados.u8(0)
-                Tipo.DESAFIO -> { k = cmac(CHAVE.segredo, byteArrayOf('S'.code.toByte()) + celular + sorteado + q.dados.copyOfRange(8, 16)); conta = 0; ouvida = 0; manda(Tipo.CONFIRMA) }
+                Tipo.DESAFIO -> { k = cmac(CHAVE.segredo, byteArrayOf('S'.code.toByte()) + celular + sorteado + q.dados.copyOfRange(8, 16)); conta = 0; ouvida = 0; ultima = 0; manda(Tipo.CONFIRMA) }
                 else -> {
-                    assertTrue(q.confere(k!!, SENTIDO_APARELHO)); assertTrue(q.conta > ouvida); ouvida = q.conta
+                    assertTrue(q.confere(k!!, SENTIDO_APARELHO)); assertTrue(q.conta > ultima); ultima = q.conta
+                    if (q.tipo == Tipo.LEITURA) { leitura = Leitura.le(q.dados)!!; return@Leitor }      /* não se cita */
+                    ouvida = q.conta
                     if (q.tipo == Tipo.ESTADO) estado = Estado.le(q.dados) else { resposta = Resultado.entries[q.dados.u8(1)]; extra = q.dados.u32(6) }
                 }
             }
         }
-        val a: AparelhoFicticio = AparelhoFicticio(CHAVE, { ByteArray(it) { 3 } }, { t }) { leitor.recebe(it) }
+        val a: AparelhoFicticio = AparelhoFicticio(CHAVE, { ByteArray(it) { 3 } }, { t }, comLeitor) { leitor.recebe(it) }
         fun quadro(tipo: Int, c: Long, d: ByteArray) = a.recebe(Linha.escreve(Quadro.monta(k, SENTIDO_APP, tipo, c, d)))
         fun manda(tipo: Int, d: ByteArray = ByteArray(0), cita: Long = ouvida) = quadro(tipo, ++conta, if (tipo == Tipo.PARAR || tipo == Tipo.CONFIRMA) d else le32(cita) + d)
         fun anda(ms: Int) = repeat(ms) { t++; if (vivo && k != null && t % 400 == 0L) manda(Tipo.VIVO); a.tique() }

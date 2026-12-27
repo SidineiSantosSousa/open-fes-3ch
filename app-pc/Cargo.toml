@@ -1,0 +1,24 @@
+[workspace]
+resolver = "3"
+members = ["nucleo", "janela"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+nucleo = { path = "nucleo" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+windows = "0.62"
+
+[profile.dev]
+debug = "line-tables-only"
+
+# O programa manda parar quando ele mesmo dá defeito: para isso o erro tem de poder ser contido.
+[profile.release]
+panic = "unwind"
+overflow-checks = true
+debug = "line-tables-only"

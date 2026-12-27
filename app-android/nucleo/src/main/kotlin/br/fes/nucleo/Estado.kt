@@ -8,7 +8,7 @@ enum class Fase { INICIO, ESPERA, TESTE, ARMANDO, ARMADO, ATIVO, TERMINANDO, FAL
     val emSessao get() = this == ATIVO || this == TERMINANDO
 }
 
-/** Correntes em centésimos de mA. São as **pedidas**: a placa T2 não mede a corrente. */
+/** Correntes em centésimos de mA. São as **pedidas**: a placa não mede a corrente. */
 data class CanalEstado(val escolhida: Int, val agora: Int, val saturado: Boolean, val solto: Boolean, val noTempoLigado: Boolean, val saude: Boolean,
     /** Segundos até a próxima contração do ciclo ou, por toque, até poder tocar de novo. */ val faltaS: Int = 0,
     /** No tempo ligado e antes da rampa de descida: é quando a pessoa sente uma subida. */ val puxa: Boolean = noTempoLigado)
@@ -20,7 +20,14 @@ data class Estado(
     val esperaS: Int, val restaS: Int, val entradaMv: Int, val parMv: Int, val saiMv: Int,
     val ultimoContador: Long, val pulsosPulados: Int, val quadrosRecusados: Int,
     val canais: List<CanalEstado>, val correcaoMv: Int, val porToque: Boolean = false,
+    /** Esta placa lê o sinal do músculo. Falso na T2: nada de [Leitura] existe para ela. */ val leitor: Boolean = false,
+    /** Há uma janela de escuta ou um aprendizado aberto. */ val lendo: Boolean = false,
 ) {
+    /** Por que parou. */ val porque get() = Motivo.texto(motivo, canalMotivo, leitor)
+    /** O mesmo, com o que fazer. */ val recado get() = Motivo.recado(motivo, canalMotivo, leitor)
+    /** A placa que lê o músculo parou por ficar sem ler as tensões, ou por atraso: são o mesmo número. Sem ler, ela mostra a parada apertada com o botão solto. */
+    val podeEstarSemLer get() = leitor && motivo == Motivo.ATRASOU
+
     companion object {
         fun le(d: ByteArray): Estado? {
             if (d.size != TAMANHO) return null
@@ -31,7 +38,7 @@ data class Estado(
                 bit(bits, 0), bit(bits, 1), bit(bits, 2), bit(bits, 3),
                 d.u8(5), d.u16(6), d.u16(8), d.u16(10), d.u16(12), d.u32(14), d.u16(18), d.u16(20),
                 List(CANAIS) { i -> val k = 22 + 6 * i; val b = d.u8(k + 4); CanalEstado(d.u16(k), d.u16(k + 2), bit(b, 0), bit(b, 1), bit(b, 2), bit(b, 3), d.u8(k + 5), bit(b, 4)) },
-                d.s16(40), bit(bits, 4),
+                d.s16(40), bit(bits, 4), bit(bits, 5), bit(bits, 6),
             )
         }
         const val TAMANHO = 42
@@ -54,14 +61,15 @@ enum class Resultado(val texto: String) {
     companion object { fun de(n: Int) = entries.getOrElse(n) { DESCONHECIDO }.let { if (n >= DESCONHECIDO.ordinal) DESCONHECIDO else it } }
 }
 
-/** Por que o aparelho parou. Os números são os de firmware/t2/nucleo/falhas.h; de 20 em diante é falha. */
+/** Por que o aparelho parou. Os números são os de firmware/t3/nucleo/falhas.h, que tem todos os da T2; de 20 em diante é falha. */
 object Motivo {
     const val NENHUM = 0; const val PEDIDO_APP = 1; const val FIM_SESSAO = 2; const val PARADA_FISICA = 3; const val SEM_COMUNICACAO = 4
-    const val ARMADO_SEM_USO = 5; const val TESTE_OK = 6; const val SEM_PARADA_NO_TESTE = 7; const val PEDIDO_PC = 8; const val SEM_PC = 9; const val BATE = 43
+    const val ARMADO_SEM_USO = 5; const val TESTE_OK = 6; const val SEM_PARADA_NO_TESTE = 7; const val PEDIDO_PC = 8; const val SEM_PC = 9; const val ATRASOU = 25; const val BATE = 43
 
     fun falha(n: Int) = n >= 20
 
-    fun texto(n: Int, canal: Int? = null): String {
+    /** [leitor]: é a placa que lê o músculo, onde um dos números quer dizer mais uma coisa. */
+    fun texto(n: Int, canal: Int? = null, leitor: Boolean = false): String {
         val c = if (canal == null) "um canal" else "o canal ${canal + 1}"
         val noCanal = if (canal == null) "em um canal" else "no canal ${canal + 1}"
         return when (n) {
@@ -79,7 +87,7 @@ object Motivo {
             21, 22 -> "A energia dos canais caiu: há sobrecarga."
             23 -> "Falha: $c não ficou pronto."
             24 -> "Falha: $c travou por proteção."
-            25 -> "O programa do aparelho atrasou."
+            ATRASOU -> if (leitor) "O programa do aparelho atrasou ou ficou sem ler as tensões." else "O programa do aparelho atrasou."
             26 -> "Falha: $c não confirmou a corrente pedida."
             27 -> "Os pulsos saíram incompletos."
             28 -> "Os canais continuaram com energia depois de desligados."
@@ -98,6 +106,7 @@ object Motivo {
             52 -> "Teste, passo 8: a trava não segurou $noCanal."
             53 -> "Teste, passo 8: $c deu avisos errados."
             54 -> "Teste, passo 9: $c não voltou depois da trava."
+            55 -> "Teste, passo 7: o leitor do músculo ${if (canal == null) "de um canal" else "do canal ${canal + 1}"} não abriu."
             else -> "Motivo $n, que este app não conhece."
         }
     }
@@ -124,5 +133,5 @@ object Motivo {
     }
 
     /** O motivo e o que fazer, juntos. Na falha o que fazer vem primeiro: com a letra grande do Android só o começo cabe na tela. */
-    fun recado(n: Int, canal: Int? = null): String = listOfNotNull(texto(n, canal), oQueFazer(n)).let { if (falha(n)) it.reversed() else it }.joinToString(" ")
+    fun recado(n: Int, canal: Int? = null, leitor: Boolean = false): String = listOfNotNull(texto(n, canal, leitor), oQueFazer(n)).let { if (falha(n)) it.reversed() else it }.joinToString(" ")
 }

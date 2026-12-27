@@ -87,7 +87,7 @@ class ProgramasTest {
         assertEquals(15, usados.size); assertEquals(listOf("cronica", "geral", "mistos", "primeiros"), Programas.grupos.map { it.codigo }); assertEquals(Programas.grupos.map { it.codigo }, usados.map { it.grupo }.distinct())
     }
 
-    /** programas/LISTA.md é escrita pela conta do PC (app-pc/programas.py): as duas têm de dizer o mesmo. */
+    /** programas/LISTA.md é escrita pela conta do PC (app-pc/nucleo/src/programas.rs): as duas têm de dizer o mesmo. */
     @Test fun `pulsos em palavras iguais aos da lista`() {
         val lista = java.io.File("../../programas/LISTA.md").readText().replace("\r\n", "\n"); assertTrue(Programas.palavras in lista); assertNull(Programas.LIVRE.pulsos(0))
         for (p in Programas.todos.filter { !it.livre }) {

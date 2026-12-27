@@ -2,7 +2,9 @@
 
 > Registros do que foi estudado, **não recomendação**. A placa é só para carga artificial. A escolha para uma pessoa cabe a um profissional de saúde.
 
-Página gerada por [desenhos.py](desenhos.py) a partir de [programas.json](programas.json). Não a edite.
+Página gerada por [lista.rs](../app-pc/nucleo/examples/lista.rs) a partir de [programas.json](programas.json). Não a edite.
+
+**Placas.** A T2 é a placa atual do projeto. A T3 é a próxima versão, com um leitor de músculo; o circuito e o programa dela ainda não estão na cópia pública.
 
 **Como ler o desenho.** É a mão direita, com os dedos para cima. O número no eletrodo é o canal. Borda cheia: o estudo descreve o lugar. Borda tracejada: o estudo diz só o músculo ou nada, e o lugar veio de outra fonte. É uma região aproximada, não o ponto certo para cada pessoa.
 
@@ -75,7 +77,7 @@ AVC há 6 meses ou mais, quase 3 anos em média. Pela tabela do artigo, quem rec
 
 **Pulsos:** 50 Hz; 200 µs, sem dizer se é por fase; 7 s em cada contração, contando 1 s de subida e 1 s de descida; 15 s de descanso; 60 min por sessão (o estudo pedia 6 h por dia; o aparelho vai até 60 min por vez).
 
-**Atenção:** O estudo comparou o antes e o depois de cada grupo, e não um grupo com o outro. A conta do artigo só procura melhora. Na conta mais comum, que procura também piora, o ganho de 24 para 27 não seria claro, e o de 22 para 26 ainda seria (conta nossa). A medida foi 2 dias depois do fim, sem outra mais tarde. Em metade do tempo o estímulo vinha sozinho, como aqui. Na outra metade, só quando a pessoa fazia força e o aparelho lia o sinal do músculo, o que este não faz.
+**Atenção:** O estudo comparou o antes e o depois de cada grupo, e não um grupo com o outro. A conta do artigo só procura melhora. Na conta mais comum, que procura também piora, o ganho de 24 para 27 não seria claro, e o de 22 para 26 ainda seria (conta nossa). A medida foi 2 dias depois do fim, sem outra mais tarde. Em metade do tempo o estímulo vinha sozinho, como aqui. Na outra metade, só quando a pessoa fazia força e o aparelho lia o sinal do músculo, o que aqui só a placa T3 faz.
 
 **Eletrodos.** Canal 1: extensores dos dedos e do punho.
 
@@ -97,7 +99,7 @@ AVC há quase 5 anos, em média. Só participou quem já estendia o punho e os d
 
 **Pulsos:** 50 Hz; 200 µs, sem dizer se é por fase; 7 s em cada contração, contando 1 s de subida e 1 s de descida; 25 s de descanso; 60 min por sessão (o estudo fazia cerca de 90 min; o aparelho vai até 60). Cada contração espera um toque.
 
-**Atenção:** No estudo, quem ligava o estímulo era o sinal elétrico do próprio músculo, quando a pessoa fazia força suficiente. Este aparelho não lê esse sinal, e este estudo não testou um toque no lugar dele. O artigo lista 1 s de subida, 5 s de estímulo e 1 s de descida. Aqui somam 7 s. Ele não diz se o AVC era isquêmico.
+**Atenção:** No estudo, quem ligava o estímulo era o sinal elétrico do próprio músculo, quando a pessoa fazia força suficiente. Só a placa T3 lê esse sinal, e este estudo não testou um toque no lugar dele. O artigo lista 1 s de subida, 5 s de estímulo e 1 s de descida. Aqui somam 7 s. Ele não diz se o AVC era isquêmico.
 
 **Eletrodos.** Canal 1: extensores dos dedos e do punho.
 
@@ -281,7 +283,7 @@ AVC há 5 a 62 semanas, cerca de 8 meses em média. 6 das 10 pessoas tiveram AVC
 
 - Canal 1: Sobre o extensor dos dedos. Ao lado, sobre o extensor do punho do lado do dedo mínimo.
 
-O estudo diz só o músculo. O desenho marca a região dele, com borda tracejada. Um eletrodo no ponto motor de cada músculo. Havia ainda um eletrodo de terra no osso de fora do cotovelo, que este aparelho não tem. O estudo não diz o tamanho. Lugar tirado de: Baier e colegas, 2024, que calcularam os lugares com dados de cadáveres e os testaram em uma pessoa saudável. https://pmc.ncbi.nlm.nih.gov/articles/PMC11236753
+O estudo diz só o músculo. O desenho marca a região dele, com borda tracejada. Um eletrodo no ponto motor de cada músculo. Havia ainda um eletrodo de terra no osso de fora do cotovelo, que a placa T2 não tem. O estudo não diz o tamanho. Lugar tirado de: Baier e colegas, 2024, que calcularam os lugares com dados de cadáveres e os testaram em uma pessoa saudável. https://pmc.ncbi.nlm.nih.gov/articles/PMC11236753
 
 Fonte: Boyacı e colegas, 2013. 31 pessoas; 10 receberam este programa. Os valores do estímulo vêm da tese de 2006 que deu origem ao artigo. [Abrir o estudo](https://gcris.pau.edu.tr/bitstreams/57ab4c31-7b44-42e2-9b39-366361b69353/download)
 

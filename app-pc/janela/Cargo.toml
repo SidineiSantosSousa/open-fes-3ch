@@ -1,0 +1,46 @@
+[package]
+name = "janela"
+description = "Janela do PC para as placas T2 e T3, só para bancada"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+default-run = "fes-bancada"
+
+[lib]
+name = "janela"
+path = "src/lib.rs"
+
+[[bin]]
+name = "fes-bancada"
+path = "src/main.rs"
+
+[[bin]]
+name = "fes-simulada"
+path = "src/bin/simulada.rs"
+
+[features]
+# Só para tirar fotos e apertar botões por comando, numa área de trabalho escondida. Nunca no programa de uso.
+driver = ["gpui-kit/driver"]
+
+[dependencies]
+nucleo.workspace = true
+gpui-kit = "1"
+raw-window-handle = "0.6"
+
+[dependencies.windows]
+workspace = true
+features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Com",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[dev-dependencies]
+gpui-kit = { version = "1", features = ["test-support"] }

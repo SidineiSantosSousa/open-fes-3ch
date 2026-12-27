@@ -95,7 +95,7 @@
       "para": "AVC há 6 meses ou mais, quase 3 anos em média. Pela tabela do artigo, quem recebeu o estímulo tinha 2,4 anos em média (conta nossa). O artigo não diz quantos foram isquêmicos. Só participou quem já movia a base do dedo indicador ao menos 10° por conta própria.",
       "dose": "O estudo pedia 6 h por dia, em 10 dias espalhados por 3 semanas, em casa. Na prática foram 3 a 6 h por dia, até somar 60 h.",
       "resultado": "No teste de destreza, a mão foi de 24 para 27 blocos. Com o aparelho falso, de 23 para 24. Depois esse grupo também recebeu o estímulo, e as 7 pessoas que fizeram o último teste foram de 22 para 26. A oitava foi internada por outro motivo, e sem ela a média do começo mudou. A força dos dedos subiu nos dois grupos. O uso da mão no dia a dia subiu pouco, e os autores não sabem se isso faz diferença na prática.",
-      "observacao": "O estudo comparou o antes e o depois de cada grupo, e não um grupo com o outro. A conta do artigo só procura melhora. Na conta mais comum, que procura também piora, o ganho de 24 para 27 não seria claro, e o de 22 para 26 ainda seria (conta nossa). A medida foi 2 dias depois do fim, sem outra mais tarde. Em metade do tempo o estímulo vinha sozinho, como aqui. Na outra metade, só quando a pessoa fazia força e o aparelho lia o sinal do músculo, o que este não faz.",
+      "observacao": "O estudo comparou o antes e o depois de cada grupo, e não um grupo com o outro. A conta do artigo só procura melhora. Na conta mais comum, que procura também piora, o ganho de 24 para 27 não seria claro, e o de 22 para 26 ainda seria (conta nossa). A medida foi 2 dias depois do fim, sem outra mais tarde. Em metade do tempo o estímulo vinha sozinho, como aqui. Na outra metade, só quando a pessoa fazia força e o aparelho lia o sinal do músculo, o que aqui só a placa T3 faz.",
       "onde": "Canal 1: extensores dos dedos e do punho",
       "fase_us": 200,
       "notas": {"minutos": "O estudo pedia 6 h por dia; o aparelho vai até 60 min por vez."},
@@ -119,7 +119,7 @@
       "para": "AVC há quase 5 anos, em média. Só participou quem já estendia o punho e os dedos ao menos 10° por conta própria. A pessoa tentava abrir a mão afetada e fazia o mesmo movimento com a mão boa, ao mesmo tempo.",
       "dose": "90 tentativas por sessão, 4 dias em 2 semanas.",
       "resultado": "No teste de destreza, quem usou uma luva pesada na mão boa foi de 26 para 33 blocos, e quem fez o mesmo sem a luva, de 25 para 30. Quem treinou só com a mão afetada, sem estímulo, foi de 20 para 19. Não dá para separar o efeito do estímulo do efeito de treinar com as duas mãos.",
-      "observacao": "No estudo, quem ligava o estímulo era o sinal elétrico do próprio músculo, quando a pessoa fazia força suficiente. Este aparelho não lê esse sinal, e este estudo não testou um toque no lugar dele. O artigo lista 1 s de subida, 5 s de estímulo e 1 s de descida. Aqui somam 7 s. Ele não diz se o AVC era isquêmico.",
+      "observacao": "No estudo, quem ligava o estímulo era o sinal elétrico do próprio músculo, quando a pessoa fazia força suficiente. Só a placa T3 lê esse sinal, e este estudo não testou um toque no lugar dele. O artigo lista 1 s de subida, 5 s de estímulo e 1 s de descida. Aqui somam 7 s. Ele não diz se o AVC era isquêmico.",
       "onde": "Canal 1: extensores dos dedos e do punho",
       "fase_us": 200,
       "notas": {"minutos": "O estudo fazia cerca de 90 min; o aparelho vai até 60."},
@@ -356,7 +356,7 @@
       "valores": {"hz": 50, "subida": 2, "descida": 2, "ligado": 10, "repouso": 15, "minutos": 45, "canais": [{"canal": 1}]},
       "eletrodos": {
         "precisao": "musculo",
-        "texto": "Um eletrodo no ponto motor de cada músculo. Havia ainda um eletrodo de terra no osso de fora do cotovelo, que este aparelho não tem.",
+        "texto": "Um eletrodo no ponto motor de cada músculo. Havia ainda um eletrodo de terra no osso de fora do cotovelo, que a placa T2 não tem.",
         "fonte": "Baier e colegas, 2024, que calcularam os lugares com dados de cadáveres e os testaram em uma pessoa saudável. https://pmc.ncbi.nlm.nih.gov/articles/PMC11236753",
         "pontos": [
           {"canal": 1, "face": "dorso", "x": -8, "y": 367, "mm": 34, "lugar": "Sobre o extensor dos dedos."},

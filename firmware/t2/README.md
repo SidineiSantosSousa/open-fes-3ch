@@ -3,7 +3,7 @@
 STM32F030C8T6, 48 MHz pelo cristal de 16 MHz, C11, sem bibliotecas de fora.
 
 > **Só rodou no computador.** Nenhuma placa existe ainda. Nada aqui foi medido, e a placa é só para carga artificial.
-> Os tetos de 100 mA e 40 V cabem ao circuito, não a este programa, e ainda não estão provados: a simulação tem casos que passam deles. Os casos estão no [README da placa](../../hardware/placa-t2/README.md).
+> Os tetos de 100 mA e 40 V cabem ao circuito, não a este programa, e ainda não estão provados: a simulação tem casos que passam deles. Os casos estão em "O que falta provar", no [README principal](../../README.md#o-que-falta-provar).
 
 ## Pastas
 
@@ -24,7 +24,7 @@ Todos os limites e tempos estão em [nucleo/ajustes.h](nucleo/ajustes.h), com a 
 ./testar.sh
 ```
 
-Precisa de CMake, Ninja, GCC e arm-none-eabi-gcc.
+Precisa de CMake, Ninja, GCC e arm-none-eabi-gcc, todos no PATH. No Windows, rode no Git Bash, que vem com o Git. O pacote WinLibs (`winget install BrechtSanders.WinLibs.POSIX.UCRT`) traz os três primeiros. O quarto vem na Arm GNU Toolchain.
 
 Os testes do aplicativo também usam este programa: `testes/placa_viva.c` é a placa simulada que responde ao [app](../../app-android) e ao [programa do PC](../../app-pc).
 
@@ -76,7 +76,13 @@ Os três canais nunca pulsam juntos. Um pulso que atrasa é pulado, nunca acumul
 
 **Eletrodo solto:** se o canal satura numa corrente que antes era entregue, ou nunca entregou nada, ele é zerado e só volta com nova subida da pessoa, pedida depois que a placa contou o aviso ao celular ou ao PC. Uma ordem de baixar que já vinha a caminho não religa o canal. Mau contato que vai e volta também zera. Se falta tensão numa corrente nova, a corrente escolhida volta para 95% do maior valor já entregue, o canal avisa e não deixa subir; nada é compensado.
 
-Com pouquíssimos pulsos por ciclo (1 a 5 Hz ligado por até 2 s) isso pode demorar muito ou não acontecer. Nenhum programa de estudo usa menos de 20 Hz. Abaixo de 7 mA o circuito não avisa com certeza que o eletrodo soltou.
+Com pouquíssimos pulsos por ciclo (1 a 5 Hz ligado por até 2 s) isso pode demorar muito ou não acontecer. Nenhum programa de estudo usa menos de 20 Hz.
+
+**Abaixo de 7 mA pedidos**, o aviso apagado não prova que o eletrodo está preso. Aceso, vale: depois de 5 pulsos o canal é zerado, com o mesmo aviso de eletrodo solto. Assim o canal também para quando a placa estraga e passa a mandar corrente demais com qualquer pedido, como com Qx16 sem solda ou com Rx26, Rx27, Rx28 ou Rx38 em curto. Não pega tudo: com 4 mA ou menos, há defeitos que deixam uma das fases sair sem controle sem acender o aviso. Estão nas [regras do programa](../../hardware/placa-t2/regras-do-programa.md#pulso), com os números.
+
+- **Se o canal zerar com 3 mA ou menos escolhidos, sem você ter acabado de baixar a corrente, o defeito é da placa. Se zerar com o fio bem preso, pode ser.** Nos dois casos não suba de novo: a cada nova subida ainda saem uns 5 pulsos fortes, de até 68 mA na simulação. Pare tudo, desligue e procure o defeito como na [etapa 8 da primeira energização](../../hardware/placa-t2/primeira-energizacao.md#etapa-8-primeiros-pulsos-em-um-resistor): primeiro medir com a placa desligada, depois refazer o teste de partida.
+- O teste de partida acha Qx16 solto e Rx38 em curto, mas não acha Rx26, Rx27 ou Rx28 em curto. Esses se acham medindo TPx07 contra GND ILHA com a placa desligada: perto de 33 ohm.
+- Com capacitor na carga de teste e fase longa, uma placa boa também pode zerar, a partir de 5 mA.
 
 **Celular ou PC:** toda ordem, menos parar, prova que é recente. Sem prova nova por 1,5 s, para. Só um comanda por vez. O PC entra pela porta J5, só na bancada, com a mesma chave e o botão PAREAR; a permissão dele some ao desligar. PARAR pelo cabo vale sempre. A luz do Bluetooth fica acesa com o celular no comando, e acesa com um apagão curto por segundo com o PC.
 
@@ -91,6 +97,8 @@ O Python que vem com o KiCad serve:
 ```powershell
 & "$env:LOCALAPPDATA\Programs\KiCad\10.0\bin\python.exe" ferramentas/gera_chave.py C:/chaves-fes
 ```
+
+Esse é o caminho do KiCad instalado só para um usuário. Instalado para todos, ele costuma ficar em `C:\Program Files\KiCad\10.0\bin`. Qualquer Python 3 também serve: o gerador só usa o que já vem com o Python.
 
 ```powershell
 openocd -f interface/stlink.cfg -f target/stm32f0x.cfg -c "program C:/chaves-fes/chave-ID.bin 0x0800EC00 verify exit"
@@ -119,6 +127,6 @@ Quem abrir a caixa e ligar um gravador consegue ler a chave. Proteção de leitu
 | Tempo que o chip leva para perceber que o cristal parou | não confirmado: não aparece no DS9773 nem no RM0360. O emulador supõe 10 µs. Até perceber, LIGA fica como estava; se demorar, quem corta a fase longa é o circuito |
 | Exatidão do relógio interno com a temperatura | ±5% típico. Só importa sem o cristal: a serial pode falhar, e aí o celular não conecta e não vê o motivo 29 |
 | Limite de carga por área de eletrodo | falta fonte clínica |
-| SATUROU com a saída aberta, de 5 a 10 mA e em fases de 120 µs | é ele que mostra o eletrodo solto. Os limites de 7 mA e 120 µs vêm de simulação |
+| SATUROU com a saída aberta, de 3 a 10 mA e em fases de 120 µs | é ele que mostra o eletrodo solto. Vêm de simulação os limites de 7 mA e 120 µs, e também que com 3 mA ou menos ele só acende com a placa estragada |
 | Tempo para os 5 V das ilhas sumirem ao desarmar | se passar de uns 0,3 s, armar logo depois de parar pode acusar chave em curto sem ela estar |
 | Valores marcados [P] em `ajustes.h` | são propostas do projeto, não requisitos aprovados |

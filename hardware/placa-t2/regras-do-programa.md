@@ -60,7 +60,12 @@ As tensões acima são as da linha de 5 V. No pino do STM32 chega a metade.
 - Soma das fases de no máximo 10% do tempo. O corte age entre 14,3 e 16,1%.
 - O opto erra a largura: -1,5 us no caso típico, de -11 a +6,5 us nos extremos.
 - **Não ligar nem desligar a carga com pulso ativo.** Ao ligar, passam até cerca de 72 mA por 4 a 12 us (até 24 us se Ux11 for lento), mesmo com pedido baixo. Ao desligar, o borne pode ter uma ponta curta de tensão.
-- SATUROU só vale para pedidos entre 7 e 55 mA e fases de 120 µs ou mais. Fora disso pode enganar: na simulação simplificada da ilha, com a saída aberta, ele não acende em 5 mA. Confirmar na bancada.
+- SATUROU **apagado** só prova contato com pedido de 7 a 55 mA e fase de 120 µs ou mais. **Aceso**, vale também abaixo de 7 mA: a corrente pedida não saiu. Por isso, com menos de 7 mA, o programa zera o canal depois de 5 pulsos com ele aceso. Os números abaixo são do canal inteiro simulado; confirmar na bancada:
+  - com Qx16 sem solda, ou com Rx26, Rx27, Rx28 ou Rx38 em curto, sai o máximo com qualquer pedido, e ele acende desde 1 mA;
+  - ele **não** acende em três casos em que uma das fases sai sem controle, com peças de valor exato: A ou B encostado no terra da ilha, com até 4 mA pedidos; Qx09 com os pinos 1 e 2 em curto, com até 3 mA; Qx08 com os pinos 1 e 2 em curto, com até 2 mA. Ali o programa não percebe, e o teste de partida só acha o de Qx08;
+  - com a saída aberta, ele acende sempre com 5 mA ou mais. Com 4 ou 4,5 mA, depende da fase e da placa. Com 3 mA ou menos, uma placa boa não o acende nem assim: se acender, o defeito é da placa;
+  - com resistor de até 2000 ohm, uma placa boa não o acende abaixo de 7 mA;
+  - com capacitor na carga e fase de 200 µs ou mais, uma placa boa pode acendê-lo a partir de 5 mA, porque falta tensão.
 - POL preso com menos de cerca de 30 uA de média não é avisado pelo circuito.
 
 ## Bluetooth
@@ -108,6 +113,8 @@ Sem nada ligado na saída. Conferir as três saídas a olho. Qualquer resultado 
 - Cortes de VBUS (Ux12, metade A), do capacitor (Ux12 B e Ux13 A) e de corrente acima do pedido (Ux13 B) mortos.
 - Ux15 sem atuar, Qx12 ou Qx13 aberto, Qx02 ou Qx03 em curto.
 - Dx12, Dx01, Dx10 ou Ux10 aberto; um diodo da ponte em curto; um capacitor de bloqueio em curto.
+- Rx26, Rx27 ou Rx28 em curto: sai o máximo com qualquer pedido. Quem para o canal é o programa, quando vê SATUROU aceso.
+- Qx09 com os pinos 1 e 2 em curto, ou A ou B no terra da ilha: numa das fases a corrente sai sem controle. Com pouca corrente pedida o programa também não percebe: veja [Pulso](#pulso).
 - Rx86 ou Rx87 aberto.
 - Carga de cerca de 450 ohm ou mais esquecida na saída (calculado): SATUROU acende e o passo 6 passa com ela.
 - Corte de 5,9 V, corte por sobrecarga e limitador da chave de 5 V.

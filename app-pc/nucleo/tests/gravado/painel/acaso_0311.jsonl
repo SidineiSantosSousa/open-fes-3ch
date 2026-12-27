@@ -1,0 +1,111 @@
+{"painel":1,"t":1255,"parede":1766631540,"titulo":"Placa T2: bancada pelo PC","e":[["sorteia","a1403bcbe42cd778"],["sorteia","3f796c"],["portas",["COM3","COM7"]]],"v":{"energia":false,"defeito":false,"dialogo":null,"estudo":null,"titulo":"Placa T2: bancada pelo PC","por_cima":false,"parar":"Sem cabo: a parada é pelo botão da placa","cor_do_parar":"Cinza","nota":"","fase":{"texto":"Porta fechada","cor":"Clara"},"sobre":"Só para bancada, com carga artificial. Nunca com uma pessoa ligada à placa.","portas":{"itens":["Escolha a porta do adaptador","COM3","COM7"],"escolhido":0,"liga":true},"b_porta":{"texto":"Abrir a porta","liga":true},"t_chave":"Sem chave: dá para olhar e parar.","b_chave":{"texto":"Escolher a chave...","liga":true},"t_quem":"","b_comanda":{"texto":"Comandar por este PC","liga":false},"t_recusa":"","t_ensaio":"Digite os valores, ou copie os de um estudo.","b_programa":{"texto":"Escolher programa...","liga":true},"campos":[{"texto":"20","liga":true},{"texto":"200","liga":true},{"texto":"80","liga":true},{"texto":"300","liga":true},{"texto":"20","liga":true},{"texto":"0","liga":true},{"texto":"0","liga":true},{"texto":"0","liga":true}],"inclui":[{"sim":true,"liga":true},{"sim":false,"liga":true},{"sim":false,"liga":true}],"inicio":[{"texto":"0","liga":true},{"texto":"0","liga":true},{"texto":"0","liga":true}],"toque":{"sim":false,"liga":true},"t_sequencia":"Sem sequência: a corrente é ajustada à mão.","b_sequencia":{"texto":"Abrir sequência...","liga":true},"vazias":{"sim":false,"liga":false},"b_testa":{"texto":"Testar","liga":false},"carga":{"sim":false,"liga":false},"garra":{"sim":false,"liga":false},"b_arma":{"texto":"Armar","liga":false},"t_dica":"","b_inicia":{"texto":"Iniciar","liga":false},"b_reconhece":{"texto":"Reconhecer a falha","liga":false},"canais":[{"valor":"--","aviso":{"texto":"","cor":"Clara"},"barra":{"pode":false,"pedida":null,"agora":null,"ponto":null},"zera":false,"menos":false,"mais":false},{"valor":"--","aviso":{"texto":"","cor":"Clara"},"barra":{"pode":false,"pedida":null,"agora":null,"ponto":null},"zera":false,"menos":false,"mais":false},{"valor":"--","aviso":{"texto":"","cor":"Clara"},"barra":{"pode":false,"pedida":null,"agora":null,"ponto":null},"zera":false,"menos":false,"mais":false}],"t_toque":"Por toque: cada botão contrai uma vez","b_toque":[{"texto":"Canal 1","liga":false,"mostra":true},{"texto":"Canal 2","liga":false,"mostra":true},{"texto":"Canal 3","liga":false,"mostra":true}],"b_todos":{"texto":"Todos","liga":false},"b_solta":{"texto":"Soltar","liga":false},"t_numeros":"","leitor":null}}
+{"g":{"Frente":true}}
+{"d":20,"tique":true}
+{"d":20,"tique":true}
+{"g":"ListaPortas","e":[["portas",["COM3","COM7"]]]}
+{"g":{"EscolhePorta":2},"v":{"/portas/escolhido":2}}
+{"g":"AbreOuFecha","e":[["abre","COM7",0]],"diz":["23:59:01  Porta COM7 aberta. Confira se é a do cabo da J5."],"v":{"/parar":"PARAR TUDO  (sem notícia: use o botão da placa)","/cor_do_parar":"Escuro","/fase/texto":"SEM NOTÍCIA DA PLACA","/fase/cor":"Vermelho","/sobre":"Não dá para saber se há energia nas saídas. Confira a porta, o cabo e os 12 V.","/portas/liga":false,"/b_porta/texto":"Fechar a porta","/t_quem":"Só olhando."}}
+{"d":20,"n":0,"e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]]}
+{"d":20,"n":0,"le":"~AZIAAAAAMwEA_wEDAAUALAHsExUCXSu5EwAABwAAAAAAAAAAAAAAAAAAAAAAAAAoAAB9j89H2bpkjQAAAAAAAAAAgAs\n","v":{"/parar":"PARAR TUDO  (Esc)","/cor_do_parar":"Vermelho","/fase/texto":"Parada, pronta para ordens","/fase/cor":"Verde","/sobre":"Ninguém no comando.","/t_numeros":"Entrada 0,3 V     PAR 5,10 V     SAI 0,53 V\nPulsos pulados: 0     Mensagens recusadas: 7"}}
+{"d":20,"n":0}
+{"d":20,"g":{"PorToque":true},"v":{"/toque/sim":true}}
+{"x":1,"n":7}
+{"g":{"Pede":"Sequencia"},"efeitos":[{"Abre":"Sequencia"}],"v":{"/dialogo":"Sequencia"}}
+{"g":{"Arquivo":"sequencia de ensaio 12.txt"},"arquivos":{"sequencia de ensaio 12.txt":"modo toque\nligado 1\nrepouso 3\nsubida 0\ndescida 0\nduracao 30\ntoque 1\ncorrente 1 1\nespera 1,5\ncorrente 1 2\n"},"diz":["23:59:01  Sequência sequencia de ensaio 12.txt: 4 passos, até 2,0 mA pedidos, 1,5 s de espera."],"v":{"/dialogo":null,"/t_ensaio":"Os valores são os da sequência.","/b_programa/liga":false,"/campos/0/liga":false,"/campos/1/liga":false,"/campos/2/liga":false,"/campos/3/texto":"30","/campos/3/liga":false,"/campos/4/texto":"1","/campos/4/liga":false,"/campos/5/texto":"3","/campos/5/liga":false,"/campos/6/liga":false,"/campos/7/liga":false,"/inclui/0/liga":false,"/inclui/1/liga":false,"/inclui/2/liga":false,"/inicio/0/liga":false,"/inicio/1/liga":false,"/inicio/2/liga":false,"/toque/liga":false,"/t_sequencia":"4 passos, até 2,0 mA pedidos, 1,5 s de espera: sequencia de…saio 12.txt","/b_sequencia/texto":"Tirar a sequência","/b_arma/texto":"Armar e rodar"}}
+{"d":20,"n":7}
+{"g":{"Pede":"Chave"},"efeitos":[{"Abre":"Chave"}],"v":{"/dialogo":"Chave"}}
+{"d":20,"n":0}
+{"g":{"Arquivo":"chave-1a2b.txt"},"arquivos":{"chave-1a2b.txt":{"pedacos":["FES1:fY","_PR9m6Z","I3SXAIL","GLZyiMn","fa2355x","Q6"]}},"diz":["23:59:01  Chave lida. Ela fica só na memória deste programa, até fechar a janela."],"v":{"/dialogo":null,"/t_chave":"chave-1a2b.txt","/b_comanda/liga":true}}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"g":"Comanda","v":{"/b_chave/liga":false,"/t_quem":"Pedindo o comando...","/b_comanda/texto":"Desistir"}}
+{"d":20,"n":0,"e":[["sorteia","ecf8d1ac18cf0326"],["envia","~AQEAAAAAEKFAO8vkLNd47PjRrBjPAyZs7fqipcX6J-mb\n",0]]}
+{"d":20,"n":1,"le":"~AYIAAAAAAQCQHJb53MiS9_xM\n","v":{"/t_recusa":"A placa recusou."}}
+{"d":20,"n":0}
+{"d":20,"n":7,"e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]]}
+{"d":20,"n":0,"le":"~AZIAAAAAMwEAAAkDACsB0y7sE88lG8W8iQMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB9j89H2bpkjQAAAAAAAAAAgdc\n","v":{"/t_numeros":"Entrada 12,0 V     PAR 5,10 V     SAI 9,68 V\nPulsos pulados: 3     Mensagens recusadas: 0"}}
+{"d":20,"n":0}
+{"d":20,"n":7}
+{"d":20,"n":1}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":7}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":1,"e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]]}
+{"d":20,"n":0,"le":"~AZIAAAAAMwEAAQgDAAUA4C7sE1AEuI9ZgAAAAAAAAAAAAAAAAAAAAAAAAAAAAADi_wB9j89H2bpkjQAAAAAAAAAAun0\n","v":{"/t_numeros":"Entrada 12,0 V     PAR 5,10 V     SAI 1,10 V\nPulsos pulados: 0     Mensagens recusadas: 0"}}
+{"d":20,"n":1}
+{"d":20,"n":0}
+{"d":20,"n":7}
+{"d":20,"n":7}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":1}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":7,"e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]]}
+{"d":20,"n":0,"le":"~AZIAAAAAMwEA_wMDACsB4C7sE6ks_SWOUQMABwAAAAAAAAAAAAAAAAAAAAAAAAAoAAB9j89H2bpkjQAAAAAAAAAA1zA\n","v":{"/t_numeros":"Entrada 12,0 V     PAR 5,10 V     SAI 11,43 V\nPulsos pulados: 3     Mensagens recusadas: 7"}}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":7}
+{"d":20,"n":1}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":7,"e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]]}
+{"d":90,"n":0,"le":"~AZIAAAAAMwEA_wcDAAUA4C7sExstbFLQWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB9j89H2bpkjQAAAAAAAAAA-w0\n","v":{"/t_numeros":"Entrada 12,0 V     PAR 5,10 V     SAI 11,55 V\nPulsos pulados: 0     Mensagens recusadas: 0"}}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":1,"e":[["sorteia","0f7af52e60787147"],["envia","~AQEAAAAAEKFAO8vkLNd4D3r1LmB4cUdacMWVANUKsa_x\n",0]]}
+{"d":20,"n":0,"le":"~AYEAAAAAGH2Pz0fZumSNXcBlHCAl_lQPevUuYHhxR5cs6-OEVZzE6g0\n","e":[["envia","~AQIBAAAAANiZovT2wlCS0E0\n",0]]}
+{"d":20,"n":0,"le":"~AZABAAAACgIAAQAAAAAAAABUl6cGHfHyJJTi\n~AZECAAAAKgEAAAIDAAAA0y7sE5IjTbdbfwAAAAAAAAAAAAAAAAAAAAAAAAAAAADi_8gOmMYKy7V-3S0\n","e":[["envia","~AQMCAAAABAIAAAA3UWFMTwyumJXv\n",0]],"diz":["23:59:02  Este PC está no comando."],"v":{"/sobre":"Este PC está no comando.","/b_porta/liga":false,"/t_quem":"","/b_comanda/texto":"Largar o comando","/t_recusa":"","/vazias/liga":true,"/carga/liga":true,"/garra/liga":true,"/t_numeros":"Entrada 12,0 V     PAR 5,10 V     SAI 9,11 V\nPulsos pulados: 0     Mensagens recusadas: 0"}}
+{"d":20,"n":7}
+{"d":20,"n":0}
+{"d":20,"n":7}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"g":{"Marca":["Carga",true]},"v":{"/carga/sim":true}}
+{"g":{"Marca":["Garra",true]},"v":{"/garra/sim":true,"/b_arma/liga":true}}
+{"g":"Arma","arquivos":{"sequencia de ensaio 12.txt":"canais 1 2\ncorrente 1 1\ncorrente 2 2\nespera 0.3\ncorrente 1 0"},"diz":["23:59:02  Sequência sequencia de ensaio 12.txt: 4 passos, até 2,0 mA pedidos, 0,3 s de espera.","23:59:02  Não armei: sequencia de ensaio 12.txt mudou depois de aberto. Os valores novos já estão na tela: confira, confirme de novo e clique outra vez."],"efeitos":["Som"],"v":{"/campos/3/texto":"300","/campos/4/texto":"20","/campos/5/texto":"0","/inclui/1/sim":true,"/toque/sim":false,"/t_sequencia":"4 passos, até 2,0 mA pedidos, 0,3 s de espera: sequencia de…saio 12.txt","/carga/sim":false,"/garra/sim":false,"/b_arma/liga":false}}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":1}
+{"d":20,"n":1}
+{"d":20,"n":1,"le":"~AZEDAAAAKgEAAQQDACsB4C7sE94P3bfT_gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAoAGv07okPcwyfLTo\n","v":{"/t_numeros":"Entrada 12,0 V     PAR 5,10 V     SAI 4,06 V\nPulsos pulados: 0     Mensagens recusadas: 0"}}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"g":{"Marca":["Carga",true]},"v":{"/carga/sim":true}}
+{"g":{"Marca":["Garra",true]},"v":{"/garra/sim":true,"/b_arma/liga":true}}
+{"g":"Arma","arquivos":{"sequencia de ensaio 12.txt":"canais 1 2\ncorrente 1 1\ncorrente 2 2\nespera 0.3\ncorrente 1 0"},"e":[["envia","~AQUDAAAAKQMAAAAUUADIACwBAQHIAAAAAMgAAAEByAAAAADIAAAAAAAAAAAAAAAAKYYYiU7WJlcTGw\n",0]],"diz":["23:59:02  Armar: 20 Hz, fase de 200 µs, 300 s, canais 1, 2, com a sequência."],"v":{"/sobre":"Sequência: esperando a placa armar.","/b_sequencia/liga":false,"/vazias/liga":false,"/carga/sim":false,"/carga/liga":false,"/garra/sim":false,"/garra/liga":false,"/b_arma/liga":false}}
+{"d":20,"n":0,"le":"~AZAEAAAACgUAAwAAAPLDAAA00yD_uThpXqS3\n","e":[["envia","~AQYEAAAABgQAAADywwyO-CUYU_WNdB4\n",0]]}
+{"d":20,"n":0,"le":"~AZAFAAAACgYABAAAAAAAAAA1kr1UccPWmiHx\n"}
+{"d":20,"n":0}
+{"d":20,"n":7}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0,"e":[["envia","~AQMFAAAABAUAAAD7Z1n7GqkD7RjG\n",0]]}
+{"d":20,"n":0,"le":"~AZEGAAAAKgQAAgUDAEEALAHsE9Ydzw1JNgAAAAAAAAAAAAAAAAAAAAAAAAAAAADi_w3oNbP2gw2bmSk\n","e":[["envia","~AQcGAAAABAYAAADtigI3kaX-RQyh\n",0]],"v":{"/energia":true,"/por_cima":true,"/fase/texto":"Armada, corrente em zero","/fase/cor":"Ambar","/sobre":"Sequência, passo 1 de 4: canal 1, 1 mA pedidos","/t_numeros":"Entrada 0,3 V     PAR 5,10 V     SAI 7,64 V\nPulsos pulados: 0     Mensagens recusadas: 0"}}
+{"d":20,"n":0,"le":"~AZAHAAAACgcABgAAAAAAAABXz-iYR86usTJf\n"}
+{"d":20,"n":0}
+{"d":20,"n":7}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":7}
+{"d":20,"n":1}
+{"d":20,"n":0}
+{"d":20,"n":1}
+{"d":20,"n":1}
+{"d":20,"n":0,"le":"~AZEIAAAAKgUAAQMDAEEALAHsE5sDhBsmaAAAAAAAAAAAFAAAAAAAFAAAAAAAFADi_9DL4kUBkLnXs8M\n","e":[["envia","~AQgHAAAABwgAAAAAZAC6UtE6g7n3oe0e\n",0]],"v":{"/fase/texto":"LIGADA, corrente em zero","/canais/0/valor":"0,0 mA","/canais/0/barra/pode":true,"/canais/0/barra/pedida":0,"/canais/0/barra/agora":0,"/canais/0/barra/ponto":0,"/canais/0/zera":true,"/canais/1/valor":"0,0 mA","/canais/1/barra/pode":true,"/canais/1/barra/pedida":0,"/canais/1/barra/agora":0,"/canais/1/barra/ponto":0,"/canais/1/zera":true,"/canais/2/valor":"0,0 mA","/canais/2/barra/pedida":0,"/canais/2/barra/agora":0,"/canais/2/barra/ponto":0,"/t_numeros":"Entrada 0,3 V     PAR 5,10 V     SAI 0,92 V\nPulsos pulados: 0     Mensagens recusadas: 0"}}
+{"d":20,"n":0,"le":"~AZAJAAAACggABwAAAAAAAAB6XJla2jv7TMSG\n","e":[["envia","~AQgIAAAABwgAAAAByACTkYWbQPUJhSmn\n",0]],"v":{"/fase/texto":"COM PULSOS","/sobre":"Sequência, passo 2 de 4: canal 2, 2 mA pedidos","/canais/0/valor":"1,0 mA","/canais/0/aviso/texto":"não dá para saber se há carga","/canais/0/barra/pedida":100,"/canais/0/barra/ponto":100,"/canais/0/menos":true}}
+{"d":20,"n":0,"le":"~AZAKAAAACggACAAAAAAAAADC0B0IkYEgdN24\n","v":{"/sobre":"Sequência, passo 3 de 4: espera de 0.3 s, a corrente ainda está subindo","/canais/0/mais":true,"/canais/1/valor":"2,0 mA","/canais/1/aviso/texto":"não dá para saber se há carga","/canais/1/barra/pedida":200,"/canais/1/barra/ponto":200,"/canais/1/menos":true,"/canais/1/mais":true}}
+{"d":1800,"n":0,"le":"~AZELAAAAKgUAAgEDAAUALAHsE2UKxUP5qQMAAABkAGQAFADIAMgAFAAAAAAAFADi_zWuMJkuI2frtqs\n","e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0],["envia","\n~AQlAeWyAAAAAAAAAAAAA2k8\n",0]],"diz":["23:59:05  Este computador ficou parado e largou o comando. Se houver dúvida, aperte o botão de parada da placa.","23:59:05  Sequência encerrada: este PC perdeu o comando. Para mexer na carga: aperte o botão de parada e deixe apertado, confira as três luzes ARMADO apagadas e TP3 abaixo de 0,3 V, e espere 15 s."],"efeitos":["Som"],"v":{"/energia":false,"/por_cima":false,"/parar":"Parando...","/cor_do_parar":"Escuro","/fase/texto":"SEM NOTÍCIA DA PLACA","/fase/cor":"Vermelho","/sobre":"Não dá para saber se há energia nas saídas. Confira a porta, o cabo e os 12 V.","/t_quem":"Só olhando.","/b_comanda/texto":"Comandar por este PC","/b_comanda/liga":false,"/canais/0/valor":"--","/canais/0/aviso/texto":"","/canais/0/barra/pode":false,"/canais/0/barra/pedida":null,"/canais/0/barra/agora":null,"/canais/0/barra/ponto":null,"/canais/0/zera":false,"/canais/0/menos":false,"/canais/0/mais":false,"/canais/1/valor":"--","/canais/1/aviso/texto":"","/canais/1/barra/pode":false,"/canais/1/barra/pedida":null,"/canais/1/barra/agora":null,"/canais/1/barra/ponto":null,"/canais/1/zera":false,"/canais/1/menos":false,"/canais/1/mais":false,"/canais/2/valor":"--","/canais/2/barra/pedida":null,"/canais/2/barra/agora":null,"/canais/2/barra/ponto":null,"/t_numeros":""}}
+{"d":20,"n":1,"le":"~AZIAAAAAMwUAAgIDAAUA4C7sE5UPaxy4EQAABwBkAGQAFADIAMgAFAAAAAAAFAAAAAJ9j89H2bpkjQAAAAAAAAAAxeU\n~AZAAAAAACgkAQHlsgAAAAAAAAAAAAAAAAJt1\n","diz":["23:59:05  A placa confirmou a parada."],"v":{"/energia":true,"/por_cima":true,"/fase/texto":"COM PULSOS","/fase/cor":"Ambar","/sobre":"Este PC está no comando. Restam 0:05.","/b_porta/liga":true,"/b_comanda/liga":true,"/canais/0/valor":"1,0 mA","/canais/0/aviso/texto":"não dá para saber se há carga","/canais/0/barra/pedida":100,"/canais/0/barra/agora":100,"/canais/0/barra/ponto":100,"/canais/1/valor":"2,0 mA","/canais/1/aviso/texto":"não dá para saber se há carga","/canais/1/barra/pedida":200,"/canais/1/barra/agora":200,"/canais/1/barra/ponto":200,"/canais/2/valor":"0,0 mA","/canais/2/barra/pedida":0,"/canais/2/barra/agora":0,"/canais/2/barra/ponto":0,"/t_numeros":"Entrada 12,0 V     PAR 5,10 V     SAI 3,99 V\nPulsos pulados: 0     Mensagens recusadas: 7"}}

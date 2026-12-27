@@ -4,4 +4,6 @@ package br.fes.app
 interface Demonstracao {
     fun botaoParada(apertado: Boolean)
     fun eletrodoSolto(canal: Int, solto: Boolean)
+    /** Só com leitor de músculo: a pessoa de mentira faz força, ou relaxa. */
+    fun fazForca(canal: Int, sim: Boolean)
 }

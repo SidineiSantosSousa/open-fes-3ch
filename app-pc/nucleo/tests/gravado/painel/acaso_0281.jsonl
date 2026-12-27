@@ -1,0 +1,70 @@
+{"painel":1,"t":3442,"parede":1766631539,"titulo":"Placa T2: bancada pelo PC","disco":{"perfis.json":"{\"formato\": 1, \"escolhido\": \"Pessoa A\", \"perfis\": [{\"nome\": \"Pessoa A\", \"janela\": 5, \"pontos\": {}"},"e":[["sorteia","8dad65a3e8d59de6"],["sorteia","09bfda"],["portas",["COM3","COM7"]]],"v":{"energia":false,"defeito":false,"dialogo":null,"estudo":null,"titulo":"Placa T2: bancada pelo PC","por_cima":false,"parar":"Sem cabo: a parada é pelo botão da placa","cor_do_parar":"Cinza","nota":"","fase":{"texto":"Porta fechada","cor":"Clara"},"sobre":"Só para bancada, com carga artificial. Nunca com uma pessoa ligada à placa.","portas":{"itens":["Escolha a porta do adaptador","COM3","COM7"],"escolhido":0,"liga":true},"b_porta":{"texto":"Abrir a porta","liga":true},"t_chave":"Sem chave: dá para olhar e parar.","b_chave":{"texto":"Escolher a chave...","liga":true},"t_quem":"","b_comanda":{"texto":"Comandar por este PC","liga":false},"t_recusa":"","t_ensaio":"Digite os valores, ou copie os de um estudo.","b_programa":{"texto":"Escolher programa...","liga":true},"campos":[{"texto":"20","liga":true},{"texto":"200","liga":true},{"texto":"80","liga":true},{"texto":"300","liga":true},{"texto":"20","liga":true},{"texto":"0","liga":true},{"texto":"0","liga":true},{"texto":"0","liga":true}],"inclui":[{"sim":true,"liga":true},{"sim":false,"liga":true},{"sim":false,"liga":true}],"inicio":[{"texto":"0","liga":true},{"texto":"0","liga":true},{"texto":"0","liga":true}],"toque":{"sim":false,"liga":true},"t_sequencia":"Sem sequência: a corrente é ajustada à mão.","b_sequencia":{"texto":"Abrir sequência...","liga":true},"vazias":{"sim":false,"liga":false},"b_testa":{"texto":"Testar","liga":false},"carga":{"sim":false,"liga":false},"garra":{"sim":false,"liga":false},"b_arma":{"texto":"Armar","liga":false},"t_dica":"","b_inicia":{"texto":"Iniciar","liga":false},"b_reconhece":{"texto":"Reconhecer a falha","liga":false},"canais":[{"valor":"--","aviso":{"texto":"","cor":"Clara"},"barra":{"pode":false,"pedida":null,"agora":null,"ponto":null},"zera":false,"menos":false,"mais":false},{"valor":"--","aviso":{"texto":"","cor":"Clara"},"barra":{"pode":false,"pedida":null,"agora":null,"ponto":null},"zera":false,"menos":false,"mais":false},{"valor":"--","aviso":{"texto":"","cor":"Clara"},"barra":{"pode":false,"pedida":null,"agora":null,"ponto":null},"zera":false,"menos":false,"mais":false}],"t_toque":"Por toque: cada botão contrai uma vez","b_toque":[{"texto":"Canal 1","liga":false,"mostra":true},{"texto":"Canal 2","liga":false,"mostra":true},{"texto":"Canal 3","liga":false,"mostra":true}],"b_todos":{"texto":"Todos","liga":false},"b_solta":{"texto":"Soltar","liga":false},"t_numeros":"","leitor":null}}
+{"g":{"Frente":true}}
+{"d":20,"tique":true}
+{"g":{"EscolhePorta":2},"v":{"/portas/escolhido":2}}
+{"g":"AbreOuFecha","e":[["abre","COM7",0]],"diz":["23:59:02  Porta COM7 aberta. Confira se é a do cabo da J5."],"v":{"/parar":"PARAR TUDO  (sem notícia: use o botão da placa)","/cor_do_parar":"Escuro","/fase/texto":"SEM NOTÍCIA DA PLACA","/fase/cor":"Vermelho","/sobre":"Não dá para saber se há energia nas saídas. Confira a porta, o cabo e os 12 V.","/portas/liga":false,"/b_porta/texto":"Fechar a porta","/t_quem":"Só olhando."}}
+{"d":20,"n":7,"e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]]}
+{"d":20,"n":0,"le":"~AZIAAAAAMwEA_wYjACsB4C7sE7wsH5LMdAAABwAAAAAAAAAAAAAAAAAAAAAAAAAoAAAGSZfC5oia9AAAAAAAAAAAy4M\n","diz":["23:59:02  Não consegui entender o arquivo de perfis, e comecei com a lista vazia. O arquivo não foi apagado: ele muda de nome quando um perfil novo é guardado."],"efeitos":["Som"],"v":{"/titulo":"Placa T3: bancada pelo PC","/parar":"PARAR TUDO  (Esc)","/cor_do_parar":"Vermelho","/fase/texto":"Parada, pronta para ordens","/fase/cor":"Verde","/sobre":"Ninguém no comando.","/t_numeros":"Entrada 12,0 V     PAR 5,10 V     SAI 11,45 V\nPulsos pulados: 0     Mensagens recusadas: 7","/leitor":{"esforco":{"sim":false,"liga":false},"tempos":[{"sim":false,"liga":false},{"sim":true,"liga":false},{"sim":false,"liga":false},{"sim":false,"liga":false}],"ordem":{"texto":"","cor":"Tinta"},"sinal":{"nivel":null,"ponto":null,"teto":null},"t_sinal":"","recado":{"texto":"Crie ou escolha um perfil: é nele que fica o que a placa aprender.","cor":"Clara"},"perfis":{"itens":["Nenhum perfil ainda"],"escolhido":0,"liga":false},"b_novo":{"texto":"Novo...","liga":true},"b_apaga":{"texto":"Apagar","liga":false},"nomeando":false,"nome":{"texto":"","liga":true},"b_guarda":{"texto":"Guardar","liga":true},"b_desiste":{"texto":"Desistir","liga":true},"movimentos":[{"mostra":true,"nome":{"texto":"Canal 1","cor":"Tinta"},"aprende":{"texto":"Aprender","liga":false},"prova":{"texto":"Provar","liga":false},"facil":{"texto":"Mais fácil","liga":false},"dificil":{"texto":"Mais difícil","liga":false},"de":"","quando":{"texto":"","cor":"Clara"}},{"mostra":true,"nome":{"texto":"Canal 2","cor":"Clara"},"aprende":{"texto":"Aprender","liga":false},"prova":{"texto":"Provar","liga":false},"facil":{"texto":"Mais fácil","liga":false},"dificil":{"texto":"Mais difícil","liga":false},"de":"","quando":{"texto":"Fora do ensaio.","cor":"Clara"}},{"mostra":true,"nome":{"texto":"Canal 3","cor":"Clara"},"aprende":{"texto":"Aprender","liga":false},"prova":{"texto":"Provar","liga":false},"facil":{"texto":"Mais fácil","liga":false},"dificil":{"texto":"Mais difícil","liga":false},"de":"","quando":{"texto":"Fora do ensaio.","cor":"Clara"}}]}}}
+{"d":5,"n":0}
+{"d":20,"n":7}
+{"d":20,"n":0}
+{"g":{"Pede":"Chave"},"efeitos":[{"Abre":"Chave"}],"v":{"/dialogo":"Chave"}}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"g":{"Arquivo":"chave.txt"},"arquivos":{"chave.txt":{"pedacos":["FES1:Bk","mXwuaIm","vTPluMI","C-AZy66","fh49Kz8","DB"]}},"diz":["23:59:02  Chave lida. Ela fica só na memória deste programa, até fechar a janela."],"v":{"/dialogo":null,"/t_chave":"chave.txt","/b_comanda/liga":true}}
+{"d":20,"n":0}
+{"d":20,"n":1}
+{"d":20,"n":1}
+{"d":20,"n":7}
+{"d":20,"n":0}
+{"d":20,"n":0,"le":"lixo~~\r\n","e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]]}
+{"d":20,"n":1,"le":"~AZIAAAAAMwEAAAQjAAUALAHsEwgGJG4N4QAABwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGSZfC5oia9AAAAAAAAAAAPUA\n","v":{"/t_numeros":"Entrada 0,3 V     PAR 5,10 V     SAI 1,54 V\nPulsos pulados: 0     Mensagens recusadas: 7"}}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"g":"Comanda","v":{"/b_chave/liga":false,"/t_quem":"Pedindo o comando...","/b_comanda/texto":"Desistir"}}
+{"d":20,"n":0,"e":[["sorteia","c55c9329e0f00f03"],["envia","~AQEAAAAAEI2tZaPo1Z3mxVyTKeDwDwOJgBuufW9ZWaO3\n",0]]}
+{"d":20,"n":1,"le":"~AYEAAAAAGAZJl8LmiJr0E62jNLrAwULFXJMp4PAPAzqAN3Q9f5NHQiY\n","e":[["envia","~AQIBAAAAAAzKRxCL6pg71NM\n",0]]}
+{"d":20,"g":{"Inclui":[1,false]},"v":{"/inclui/0/sim":false,"/leitor/movimentos/0/nome/cor":"Clara","/leitor/movimentos/0/quando/texto":"Fora do ensaio."}}
+{"n":7,"le":"~AZABAAAACgIAAQAAAAAAAAAAQ3SisQWmD6ei\n~AZECAAAAKgEAAgQjACsB0y7sE3oXMMUZjQAAAAAAAAAAAAAAAAAAAAAAAAAAAADi_z1aY2QN7nNnLSA\n~AZMDAAAALwAAAAAAHjIAABQADABUAIwBPACEAzIAIAOpAIwBPAAAAJABPAAPAIwBAAAAAJABPi3CKiKSCGS_2g\n","e":[["envia","~AQMCAAAABAIAAAD_cfdfWraBi3OX\n",0]],"diz":["23:59:02  Este PC está no comando."],"v":{"/sobre":"Este PC está no comando.","/b_porta/liga":false,"/t_quem":"","/b_comanda/texto":"Largar o comando","/vazias/liga":true,"/carga/liga":true,"/garra/liga":true,"/t_numeros":"Entrada 12,0 V     PAR 5,10 V     SAI 6,01 V\nPulsos pulados: 0     Mensagens recusadas: 0"}}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":1}
+{"d":20,"n":0}
+{"d":20,"n":1}
+{"g":"NovoPerfil","efeitos":["FocoNoNome"],"v":{"/leitor/nomeando":true}}
+{"d":20,"n":0}
+{"d":20,"n":1}
+{"d":20,"g":{"NomePerfil":"\"aspas\" \\ barra"},"v":{"/leitor/nome/texto":"\"aspas\" \\ barra"}}
+{"x":1,"n":7}
+{"d":20,"n":0}
+{"d":20,"n":0,"le":"~AZEEAAAAKgEAAgQjAAAA0y7sE9skucs8MwMAAAAAAAAAAAAAAAAAAAAAAAAAAAAoAECh6qP2c-ileVM\n~AZMFAAAALwAAAAAAHjIAABQAMHU0AIwAAACEAzIAMHVGAIwDPACEA5ABPAAyAIwCAAB4AJAB7uu0PStz9bUJLg\n","v":{"/t_numeros":"Entrada 12,0 V     PAR 5,10 V     SAI 9,44 V\nPulsos pulados: 3     Mensagens recusadas: 0"}}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":1}
+{"d":90,"n":0,"e":[["envia","~AQMDAAAABAQAAAA6YXkzHIWPt28_\n",0]]}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"d":20,"n":1,"le":"~AZEGAAAAKgEAAgIjACsB4C7sE1YoAKthzAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAdsO92IoCEXPJE\n~AZMHAAAALwAAAAAAHjIAABQADAC7AIwDAAB4AJABDAChAIwDPAB4ADIADACnAIwBAAB4AAAAgR__T7Ul4nHP5w\n","v":{"/t_numeros":"Entrada 12,0 V     PAR 5,10 V     SAI 10,33 V\nPulsos pulados: 0     Mensagens recusadas: 0"}}
+{"d":20,"n":7}
+{"d":20,"g":{"Digita":["Fase","501"]},"v":{"/campos/1/texto":"501"}}
+{"x":1,"n":1}
+{"d":20,"n":0}
+{"d":20,"n":7}
+{"d":20,"n":0}
+{"g":{"Marca":["Carga",true]},"v":{"/carga/sim":true}}
+{"g":{"Marca":["Garra",true]},"v":{"/garra/sim":true,"/b_arma/liga":true}}
+{"g":"Arma","diz":["23:59:03  Escolha ao menos um canal."],"efeitos":["Som"],"v":{"/carga/sim":false,"/garra/sim":false,"/b_arma/liga":false}}
+{"d":20,"n":7}
+{"d":20,"n":0}
+{"d":20,"n":0}
+{"g":{"Pede":"Programas"},"efeitos":[{"Abre":"Programas"}],"v":{"/dialogo":"Programas"}}
+{"g":{"Estudo":{"codigo":"rosewilliam","etapa":0,"fase":300}},"diz":["23:59:03  Programa: Extensão lenta, rampas longas. No estudo: 40 Hz; 300 µs, sem dizer se é por fase; 15 s em cada contração, contando 6 s de subida e 6 s de descida; 15 s de descanso; 30 min por sessão. O intervalo de 80 µs é o menor da placa; o estudo não o informa. Pelo PC o ensaio vai até 300 s. A corrente começa em zero."],"v":{"/dialogo":null,"/estudo":"rosewilliam","/t_ensaio":"Extensão lenta, rampas longas","/campos/0/texto":"40","/campos/1/texto":"300","/campos/4/texto":"3","/campos/5/texto":"15","/campos/6/texto":"6","/campos/7/texto":"6","/inclui/0/sim":true,"/leitor/movimentos/0/nome/cor":"Tinta","/leitor/movimentos/0/quando/texto":""}}

@@ -32,7 +32,7 @@ A placa é ligada por partes. Os conversores são soldados à mão, por último,
 - Ferro de solda, solda, fio fino isolado, paquímetro e um conector de alavanca.
 - Computador com o OpenOCD e o programa já compilado.
 - Celular com Android 12 ou mais novo e o aplicativo instalado.
-- Para a etapa 9, se for usar o PC: adaptador USB-serial de **3,3 V** e computador com Windows e KiCad 10.
+- Para a etapa 9, se for usar o PC: adaptador USB-serial de **3,3 V** e computador com Windows e o [programa do PC](../../app-pc/README.md#compilar-e-abrir) já compilado.
 
 ## Regras de todas as etapas
 
@@ -243,7 +243,7 @@ Aos 5 min a sessão termina sozinha e os pulsos somem. Se isso acontecer no meio
 O programa esquece o teste de partida quando a placa é desligada, e o teste exige as saídas vazias. Por isso o resistor entra **depois** do teste, com a parada apertada:
 
 1. Com os 12 V desligados, prenda dois fios curtos em A e B do canal 1, ligados a um conector de alavanca vazio. Os fios não podem se tocar.
-2. Ainda desligado, prenda as pontas: a diferencial nos dois fios, ou duas pontas comuns do osciloscópio **a bateria**, uma em A e outra em B, com as duas garras no pino GND ILHA 1. Leia a primeira menos a segunda. **Garra nunca em A nem em B**, e nada ligado nas outras ilhas.
+2. Ainda desligado, prenda as pontas: a diferencial nos dois fios, ou duas pontas comuns do osciloscópio **a bateria**, uma em A e outra em B, com as duas garras no pino GND ILHA 1. Olhe se nenhuma garra encosta na peça ao lado do pino: R127 na ilha 1, R227 na ilha 2, D312 na ilha 3. Leia a primeira menos a segunda. **Garra nunca em A nem em B**, e nada ligado nas outras ilhas.
 3. Ligue os 12 V e faça o teste de partida com o conector vazio.
 4. **Aperte a parada e deixe apertada.** Confira: as três luzes ARMADO apagadas e TP3 com menos de 0,3 V. Espere 15 s e encaixe o resistor no conector.
 5. Solte a parada, arme e inicie. Suba a corrente aos poucos e meça:
@@ -255,6 +255,26 @@ O programa esquece o teste de partida quando a placa é desligada, e o teste exi
 | 20 mA | 9,4 V |
 
 Corrente real = tensão dividida por 470. A conta entre pedido e corrente nunca foi medida: anote a diferença. **Pare se a corrente real passar do pedido em mais de 3 mA [P].** Não passe de 20 mA nesta primeira vez.
+
+**Se o canal zerar com o resistor bem preso, não suba de novo.** Ele zera porque o circuito avisou que a corrente pedida não saiu. O aplicativo mostra "Eletrodo solto" mesmo que o defeito seja da placa, e a cada nova subida saem uns 5 pulsos fortes. Faça nesta ordem:
+
+- **a)** Aperte a parada, desligue os 12 V e espere 15 s. Olhe se uma garra do osciloscópio encostava na peça ao lado do pino. Depois tire o resistor e as pontas. Se era a garra, volte ao passo 2 do começo da etapa.
+- **b)** Ache Qx16: abra a placa, [fes-t2.kicad_pcb](fes-t2.kicad_pcb), no KiCad 10 e procure (Ctrl+F) Q116, Q216 ou Q316, conforme o canal, porque nem toda peça tem o nome escrito nela. Confira com lupa a solda dos três pinos.
+- **c)** Meça com o multímetro, ainda com a placa desligada. O fio preto fica no pino GND ILHA do canal, sem a garra encostar na peça ao lado do pino, e só a ponta vermelha muda de lugar:
+
+  | Ponta vermelha em | Placa boa | Se der diferente |
+  |---|---|---|
+  | TPx07 | perto de 33 ohm | bem menos: Rx26, Rx27 ou Rx28 em curto. Bem mais: um deles sem solda |
+  | TPx03 | de 20 a 32 k | menos de 15 k: Rx38 em curto. Perto de 1 M: Rx35, Rx36 ou Rx37 sem solda |
+  | A da saída; depois B | mais de 100 k | menos de 10 k em um deles: solda entre a saída e o terra da ilha |
+
+  Na ilha 3, o ponto 07 não está ao lado do número: é o círculo dourado 3,3 mm à direita e 3,9 mm acima dele, como na etapa 3. Junto do número só há terra, que dá perto de zero.
+- **d) Se achou um defeito,** conserte com a placa desligada, meça de novo as três linhas da tabela e volte ao passo 2 do começo da etapa. O teste de partida sozinho não prova este conserto. Se o canal zerar outra vez, não o use.
+- **e) Se não achou,** confira, ainda com a placa desligada, se o resistor é mesmo de 470 ohm e se os fios estão firmes. Se um deles estava errado, corrija e volte ao passo 2 do começo da etapa. Se estava tudo certo, faça só o teste de partida, com o conector vazio:
+  - **Parou com "Teste, passo 7: o canal X deu avisos errados" (motivo 49):** pode ser mau contato em Qx16. Aperte a parada, desligue os 12 V, espere 15 s, refaça a solda dos três pinos e volte ao passo 2 do começo da etapa, mesmo que o teste passe numa segunda tentativa. Se parar ali outra vez, não use a placa.
+  - **Passou: não use este canal.** Há defeitos, como Qx09 em curto, que nem o teste nem estas medidas acham.
+
+Esse aviso não pega tudo: canal que não zera não prova que a corrente está certa. Quem mostra isso é a tensão medida no resistor.
 
 Confira também na tela do osciloscópio:
 
@@ -272,9 +292,9 @@ Confira também na tela do osciloscópio:
 | Desligar o Bluetooth do celular | até 1,5 s |
 | Desligar os 12 V | menos de 1 s [P] |
 
-Depois de cada uma, nada pode voltar sozinho. Depois de desligar os 12 V, recomece do passo 3, com o conector vazio.
+Depois de cada uma, nada pode voltar sozinho. Depois de desligar os 12 V, recomece do passo 3 do começo da etapa, com o conector vazio.
 
-**Saída vazia.** Aperte a parada e deixe apertada. Como no passo 4, confira as três luzes ARMADO apagadas e TP3 com menos de 0,3 V, espere 15 s e só então tire o resistor. Solte, arme, inicie e suba até 8 mA: o aplicativo deve mostrar "Eletrodo solto" e zerar o canal. Na tela, a tensão entre A e B não pode passar de 30 V [P]. **Nunca tire nem encaixe o resistor com pulso ativo.**
+**Saída vazia.** Aperte a parada e deixe apertada. Como no passo 4 do começo da etapa, confira as três luzes ARMADO apagadas e TP3 com menos de 0,3 V, espere 15 s e só então tire o resistor. Solte, arme, inicie e suba aos poucos, até 8 mA no máximo: o aplicativo deve mostrar "Eletrodo solto" e zerar o canal. Pela simulação, isso acontece entre 4 e 5 mA. **Se zerar com 3 mA ou menos, pare: é sinal de defeito na placa, e vale a lista acima.** Na tela, a tensão entre A e B não pode passar de 30 V [P]. **Nunca tire nem encaixe o resistor com pulso ativo.**
 
 Repita tudo no canal 2 e depois no canal 3. Antes de passar as garras para outra ilha, desligue os 12 V.
 

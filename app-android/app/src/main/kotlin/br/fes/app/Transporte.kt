@@ -20,9 +20,9 @@ interface Ouvinte {
 }
 
 /** Caixa fictícia dentro do próprio app, com uma pequena demora para imitar o rádio. */
-internal class TransporteDemo(chave: Chave, private val sistema: Sistema, private val ouvinte: Ouvinte) : Transporte {
+internal class TransporteDemo(chave: Chave, private val sistema: Sistema, comLeitor: Boolean, private val ouvinte: Ouvinte) : Transporte {
     private var fechado = false
-    val aparelho = AparelhoFicticio(chave, sistema::sorteia, sistema::agora) { b -> sistema.depois(DEMORA_MS) { if (!fechado) ouvinte.recebeu(b) } }
+    val aparelho = AparelhoFicticio(chave, sistema::sorteia, sistema::agora, comLeitor) { b -> sistema.depois(DEMORA_MS) { if (!fechado) ouvinte.recebeu(b) } }
 
     override fun abre() = sistema.depois(ABRE_MS) {
         if (!fechado) { aparelho.conectou(); ouvinte.abriu(); bate() }

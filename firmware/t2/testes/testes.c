@@ -360,6 +360,15 @@ static void t_eletrodo(void)
         OK(corrente_cita(antes, c, 200) == R_ESTADO && saida_canal(c).alvo_ua == 0, "ordem de antes do ESTADO que contou: %d", C.resp); OK(corrente_cita(desde, c, 200) == R_FEITO && !saida_canal(c).sem_contato, "de quem já sabe: %d", C.resp);
         LIMPO();
     } OK(cegas >= 9, "só %d", cegas);
+    /* 100 pulsos por segundo e SATUROU preso: depois de uma subida aceita, o canal zera de novo sem nenhum ESTADO no meio. Quem cita o de antes sabe da outra perda, e não desta */
+    int sem_meio = 0; pronto(); p = padrao(); p.freq_hz = 100; p.ciclo_ds = 600; p.sessao_s = 600; for (int i = 0; i < 3; i++) p.canal[i] = (canal_prog_t){ true, 16, 300, 0, 0, 600, 0 };
+    OK(programa(&p) == R_FEITO, "%d", C.resp); (void)arma(); anda(700); OK(PED(T_INICIAR) == R_FEITO, "%d", C.resp);
+    for (uint8_t c = 0; c < 3; c++) {                                    /* três canais: três tempos entre o ESTADO e o pulso */
+        const uint8_t *conta = &C.estado[26 + 6 * c]; M.satura_preso[c] = true; OK(corrente(c, 100) == R_FEITO, "%d", C.resp); for (int i = 0; i < 900 && !(*conta & 2); i++) anda(1);
+        uint32_t n = C.estados; while (C.estados == n) anda(1); uint32_t sabe = C.do_ap;
+        OK(corrente_cita(sabe, c, 150) == R_FEITO && !saida_canal(c).sem_contato, "de quem já sabe: %d", C.resp); for (int i = 0; i < 900 && !saida_canal(c).sem_contato; i++) anda(1);
+        sem_meio += C.estados == n + 1; OK(corrente_cita(sabe, c, 100) == R_ESTADO && saida_canal(c).alvo_ua == 0, "baixar para 1 mA virou subida: %d, alvo %u", C.resp, saida_canal(c).alvo_ua);
+    } OK(sem_meio, "sempre houve um ESTADO no meio"); LIMPO();
 }
 /* pulso que acaba sem a segunda fase: três seguidos param tudo, dois não. E o canal cuja SAUDE voltou espera antes de pulsar */
 static void t_pulso_ruim(void)
@@ -832,11 +841,33 @@ static void t_parear_pc(void)
     X[0].vivo = false; anda(5200); X[1].chave_ap[0] ^= 1; um_ola(1); OK(!X[1].recusa, "respondeu a uma chave errada"); M.botao_parear = true; anda(3100); M.botao_parear = false; X[0].aberta = false; um_ola(0); OK(X[0].aberta, "pedido com chave errada reservou a janela: %d", X[0].recusa); LIMPO();
 }
 
+/* SATUROU aceso com menos de 7 mA pedidos, como quando Qx16 perde a solda: o canal também zera */
+static void t_satura_baixo(void)
+{
+    for (unsigned ma = 2; ma <= 6; ma += 2) {
+        ativo(ma, 4); anda(3000); while (saida_canal(0).agora_ua < ma * 1000u) anda(1);
+        anda(500); OK(!saida_canal(0).sem_contato, "%u mA: zerou uma placa boa", ma);
+        uint32_t n = M.pulsos[0]; M.satura_preso[0] = true; anda(400); canal_estado_t e = saida_canal(0);
+        OK(e.sem_contato && e.alvo_ua == 0 && M.pulsos[0] - n == 5, "%u mA, SATUROU aceso: alvo %u depois de %u pulsos", ma, e.alvo_ua, M.pulsos[0] - n);
+        OK(P()->estado == ST_ATIVO && saida_canal(1).alvo_ua == 4000, "%u mA: o outro canal tem de seguir", ma);
+    }
+    /* com 4 pulsos ruins não zera, e os bons descontam: a segunda vez começa do zero */
+    ativo(4, 0); anda(3000); while (saida_canal(0).agora_ua < 4000) anda(1);
+    for (int k = 0; k < 2; k++) {
+        uint32_t m = M.pulsos[0]; M.satura_preso[0] = true; for (int t = 0; t < 300 && M.pulsos[0] - m < 4; t++) anda(1);
+        anda(3); M.satura_preso[0] = false; anda(400); OK(!saida_canal(0).sem_contato && saida_canal(0).alvo_ua == 4000 && M.pulsos[0] - m > 12, "zerou com 4 pulsos ruins, vez %d, %u pulsos", k + 1, M.pulsos[0] - m);
+    }
+    /* poucos pulsos por ciclo: os pulsos fracos das rampas não podem descontar os ruins do patamar */
+    pronto(); programa_t p = padrao(); p.freq_hz = 3; p.canal[0].subida_ds = p.canal[0].descida_ds = 20; p.canal[0].firme_ds = 5; p.sessao_s = 600; OK(programa(&p) == R_FEITO, "%d", C.resp); (void)arma(); anda(700); (void)PED(T_INICIAR);
+    for (unsigned k = 200; k <= 600; k += 200) (void)corrente(0, k);
+    (void)corrente(0, 750); anda(40000); OK(saida_canal(0).alvo_ua == 7500, "%u", saida_canal(0).alvo_ua); M.ohms[0] = 0; anda(60000); OK(saida_canal(0).sem_contato, "3 Hz com rampa, solto há 60 s: alvo %u", saida_canal(0).alvo_ua); LIMPO();
+}
+
 int main(int argc, char **argv)
 {
     cx = argc > 2 && !strcmp(argv[2], "pc");
     static const struct { const char *n; void (*f)(void); } T[] = { { "cifra", t_cifra }, { "programa", t_programa }, { "memoria", t_memoria }, { "autoteste", t_autoteste }, { "defeitos", t_defeitos }, { "sessao", t_sessao }, { "corrente", t_corrente }, { "paradas", t_paradas }, { "trava_espera", t_trava_espera }, { "regras", t_regras },
-        { "eletrodo", t_eletrodo }, { "sem_tensao", t_sem_tensao }, { "pulso_ruim", t_pulso_ruim }, { "simulador", t_simulador }, { "protocolo", t_protocolo }, { "ordem_errada", t_ordem_errada }, { "radio", t_radio }, { "intermediario", t_intermediario }, { "lixo", t_lixo }, { "giro", t_giro }, { "cristal", t_cristal }, { "toque", t_toque }, { "toque_solta", t_toque_solta }, { "toque_acaso", t_toque_acaso }, { "toque_firme", t_toque_firme },
+        { "eletrodo", t_eletrodo }, { "satura_baixo", t_satura_baixo }, { "sem_tensao", t_sem_tensao }, { "pulso_ruim", t_pulso_ruim }, { "simulador", t_simulador }, { "protocolo", t_protocolo }, { "ordem_errada", t_ordem_errada }, { "radio", t_radio }, { "intermediario", t_intermediario }, { "lixo", t_lixo }, { "giro", t_giro }, { "cristal", t_cristal }, { "toque", t_toque }, { "toque_solta", t_toque_solta }, { "toque_acaso", t_toque_acaso }, { "toque_firme", t_toque_firme },
         { "olhar", t_olhar }, { "parar_cabo", t_parar_cabo }, { "um_por_vez", t_um_por_vez }, { "parear_pc", t_parear_pc } };
     int rodou = 0;
     for (size_t i = 0; i < sizeof T / sizeof *T; i++) {

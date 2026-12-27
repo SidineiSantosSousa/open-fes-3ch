@@ -47,7 +47,7 @@ fun TelaTeste(t: Tela, vazio: Boolean, confirma: (Boolean) -> Unit, demonstracao
 private fun Resultado(v: Vista, e: Estado) {
     if (v.fase == Fase.FALHA || (!e.testeFeito && falhouNoTeste(e.motivo))) {
         Texto("O teste não passou", Modifier.testTag("teste-falhou"), Letra.secao, LocalCores.current.graveTexto)
-        Texto(Motivo.texto(e.motivo, e.canalMotivo))
+        Texto(e.porque)
         Motivo.oQueFazer(e.motivo)?.let { Texto(it, Modifier.padding(top = 6.dp), Letra.botao) }
         Espaco(16.dp)
     } else if (e.testeFeito) {
@@ -62,7 +62,7 @@ private fun Andamento(e: Estado) {
     Espaco(8.dp)
     Column(Modifier.testTag(if (e.passoTeste == 4) "aperte" else "fazendo").semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive }) {
         if (e.passoTeste == 4) Texto(if (e.paradaApertada) "Agora solte o botão." else "Aperte o botão vermelho da caixa. Depois solte.", estilo = Letra.corrente, cor = LocalCores.current.graveTexto)
-        else Texto(passoDoTeste(e.passoTeste), estilo = Letra.titulo)
+        else Texto(passoDoTeste(e.passoTeste, e.leitor), estilo = Letra.titulo)
     }
     if (e.passoTeste >= 5) { Espaco(); Texto("Os passos de 5 a 9 se repetem em cada um dos três canais.") }
 }

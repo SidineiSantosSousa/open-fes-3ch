@@ -1,5 +1,5 @@
-"""Desenha os eletrodos de cada programa, em imagens/<codigo>.svg, e escreve a página LISTA.md. Uso: python desenhos.py
-Lê os mesmos arquivos do aplicativo e do programa do PC. Também calcula a posição de um músculo no desenho: python desenhos.py onde 33 22 [palma]"""
+"""Desenha os eletrodos de cada programa, em imagens/<codigo>.svg. Uso: python desenhos.py
+Lê os mesmos arquivos do aplicativo e do programa do PC, que é quem escreve a página LISTA.md. Também calcula a posição de um músculo no desenho: python desenhos.py onde 33 22 [palma]"""
 import json, math, os, re, sys
 AQUI = os.path.dirname(os.path.abspath(__file__))
 CORES = ['#0A5C9E', '#A34A00', '#6A3D9A']
@@ -50,26 +50,9 @@ def figura(braco, prog):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {L} 560" width="{L}" height="560" font-family="system-ui, sans-serif" role="img"><title>Eletrodos: {prog["nome"]}</title>'
             f'<rect width="{L}" height="560" fill="#fff"/>' + ''.join(vista(braco, e, f, 290 * i + 122, f'{prog["codigo"]}-{f}') for i, f in enumerate(faces)) + '</svg>\n')
 
-def pagina(d):
-    """Todos os programas, com o texto que o PC e o aplicativo mostram."""
-    sys.path.insert(0, os.path.join(AQUI, '..', 'app-pc')); import programas as pc
-    f = [f'# Os {len(d["programas"])} programas e o lugar dos eletrodos', '> Registros do que foi estudado, **não recomendação**. A placa é só para carga artificial. A escolha para uma pessoa cabe a um profissional de saúde.',
-         'Página gerada por [desenhos.py](desenhos.py) a partir de [programas.json](programas.json). Não a edite.',
-         '**Como ler o desenho.** É a mão direita, com os dedos para cima. O número no eletrodo é o canal. Borda cheia: o estudo descreve o lugar. Borda tracejada: o estudo diz só o músculo ou nada, e o lugar veio de outra fonte. É uma região aproximada, não o ponto certo para cada pessoa.', f'**Palavras.** {d["palavras"]}']
-    for g in d['grupos']:
-        f += [f'## {g["nome"]}', *([g['resumo']] if g.get('resumo') else [])]
-        for p in (p for p in d['programas'] if p['grupo'] == g['codigo']):
-            e = p['eletrodos']; canais = sorted({q['canal'] for q in e['pontos']}); etapas = p.get('etapas', [])
-            f += [f'### {p["nome"]}', f'<img src="imagens/{p["codigo"]}.svg" height="380" alt="Lugar dos eletrodos no antebraço">', p['para'], f'**No estudo:** {p["dose"]}', f'**Resultado:** {p["resultado"]}',
-                  '**Pulsos:**' + (' ' + pc.pulsos(p) if not etapas else '\n' + ''.join(f'\n- {x["nome"]}: {pc.pulsos(p, i)}' for i, x in enumerate(etapas))), *([f'**Atenção:** {p["observacao"]}'] if p.get('observacao') else []),
-                  f'**Eletrodos.** {p["onde"]}.\n' + ''.join(f'\n- Canal {c}: ' + ' '.join(q['lugar'] for q in e['pontos'] if q['canal'] == c) for c in canais),
-                  f'{d["precisao"][e["precisao"]]} {e["texto"]}'.rstrip() + ' ' + (f'Tamanho no estudo: {e["tamanho"]}.' if e.get('tamanho') else 'O estudo não diz o tamanho.') + (f' Lugar tirado de: {e["fonte"]}' if e.get('fonte') else ''),
-                  f'Fonte: {p["fonte"]} [Abrir o estudo]({p["link"]})']
-    return '\n\n'.join(f) + '\n'
-
 if __name__ == '__main__':
     b, d = le('braco.json'), le('programas.json')
     if sys.argv[1:2] == ['onde']: print(onde(b, float(sys.argv[2]), float(sys.argv[3]), *sys.argv[4:5])); sys.exit()
-    lista = pagina(d); os.makedirs(os.path.join(AQUI, 'imagens'), exist_ok=True); k = 0      # a lista precisa de ../app-pc: sem ele, para aqui e não apaga nada
+    os.makedirs(os.path.join(AQUI, 'imagens'), exist_ok=True); k = 0
     for codigo, svg in [(p['codigo'], figura(b, p)) for p in d['programas'] if p.get('eletrodos')]: open(os.path.join(AQUI, 'imagens', codigo + '.svg'), 'w', encoding='utf-8', newline='\n').write(svg); k += 1
-    open(os.path.join(AQUI, 'LISTA.md'), 'w', encoding='utf-8', newline='\n').write(lista); print(k, 'desenhos')
+    print(k, 'desenhos')

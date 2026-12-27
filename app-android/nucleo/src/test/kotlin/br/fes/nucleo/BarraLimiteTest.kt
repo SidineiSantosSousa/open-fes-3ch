@@ -147,14 +147,14 @@ class BarraLimiteTest : ComPlaca() {
         assertTrue("faltou tensão em $viu", viu >= 6)
     }
 
-    /** Com o eletrodo solto e pouca corrente a placa não percebe nada: o toque seguinte começa na mesma corrente. A demonstração faz igual, e o registro não diz que a corrente não chegou. */
+    /** Com o eletrodo solto e até 6 mA a placa simulada não percebe nada (o circuito deve perceber já com 5 mA): o toque seguinte começa na mesma corrente. Acima disso ela percebe e zera, mesmo abaixo de 7. A demonstração faz igual, e o registro não diz que a corrente não chegou. */
     @Test fun `eletrodo solto com pouca corrente é igual na demonstração`() {
         val um = umBotaoCada.copy(canais = listOf(AjusteCanal(true, 16), AjusteCanal(), AjusteCanal()))
         fun ficou(e: List<Evento>) = e.filterIsInstance<Evento.Ficou>().map { it.valor }
         for (alto in listOf(300, 500, 650)) {
-            var placa = 0; bancada { testado(); ativo(0, um); this.placa.manda("ohms 1 0"); check(contrai(0)); repeat(alto / 50 - 1) { ate(900, "poder subir") { vista.podeSubir(0) }; check(sobe(0)); ate(900, "a resposta") { vista.livre } }; ate(15000, "pronto") { vista.podeContrair(0) }; placa = vista.corrente[0]; assertFalse(vista.estado!!.canais[0].solto); assertEquals(if (alto == 650) listOf(placa) else emptyList(), ficou(eventos)) }
-            val b = Banco(); b.ativa(um); b.aparelho.eletrodoSolto(0, true); assertTrue(b.controle.contrai(0)); b.sobeAte(0, alto); b.ate(15_000) { b.v.podeContrair(0) }; assertFalse(b.e.canais[0].solto); assertEquals(if (alto == 650) listOf(b.v.corrente[0]) else emptyList(), ficou(b.eventos))
-            assertEquals("$alto", placa.toDouble(), b.v.corrente[0].toDouble(), 20.0); if (alto < 600) assertEquals(alto, placa) else assertTrue("$placa", placa in 580..610)
+            var placa = 0; bancada { testado(); ativo(0, um); this.placa.manda("ohms 1 0"); check(contrai(0)); repeat(alto / 50 - 1) { ate(900, "poder subir") { vista.podeSubir(0) }; check(sobe(0)); ate(900, "a resposta") { vista.livre } }; ate(15000, "pronto") { vista.podeContrair(0) }; placa = vista.corrente[0]; assertEquals(alto == 650, vista.estado!!.canais[0].solto); assertEquals(emptyList<Int>(), ficou(eventos)) }
+            val b = Banco(); b.ativa(um); b.aparelho.eletrodoSolto(0, true); assertTrue(b.controle.contrai(0)); b.sobeAte(0, alto); b.ate(15_000) { b.v.podeContrair(0) }; assertEquals(alto == 650, b.e.canais[0].solto); assertEquals(emptyList<Int>(), ficou(b.eventos))
+            assertEquals("$alto", placa, b.v.corrente[0]); assertEquals(if (alto == 650) 0 else alto, placa)
         }
     }
 }

@@ -30,7 +30,7 @@
 #define SUBIDA_UA_POR_MS   5u        /* [P] pedido novo sobe no máximo 5 mA por segundo; descer é na hora */
 
 /* contato do eletrodo, pelo aviso SATUROU [P] */
-#define SATUROU_MIN_UA     7000u     /* [R] só vale de 7 a 55 mA; na simulação, com a saída aberta, só acende com certeza a partir de uns 6 mA */
+#define SATUROU_MIN_UA     7000u     /* [R] apagado, só prova contato de 7 a 55 mA; na simulação, com a saída aberta, nunca acende até 3,5 mA e sempre acende de 5 mA em diante. Aceso, vale com qualquer pedido */
 #define SATUROU_PULSOS     5u
 #define PROVADO_PULSOS     1u        /* [P] pulsos bons seguidos antes de a corrente contar como entregue; com 1 a 3 Hz não dá para esperar mais */
 

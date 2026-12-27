@@ -4,11 +4,13 @@ import br.fes.nucleo.Ajustes
 import br.fes.nucleo.CANAIS
 import br.fes.nucleo.Chave
 import br.fes.nucleo.Controle
+import br.fes.nucleo.Desfecho
 import br.fes.nucleo.Escolha
 import br.fes.nucleo.Evento
 import br.fes.nucleo.Fase
 import br.fes.nucleo.Ligacao
 import br.fes.nucleo.Parada
+import br.fes.nucleo.Ponto
 import br.fes.nucleo.Programas
 import br.fes.nucleo.Vista
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +40,7 @@ class CentralReal(private val sistema: Sistema, private val guarda: Guarda) : Ce
     private var registroMarcado = false
     private var deTeste: ((Ouvinte) -> Transporte)? = null
 
-    private val _tela = MutableStateFlow(Tela(escolha = prefs.ultima?.let(prefs.escolhas::get), registro = guarda.registro(), esquerda = prefs.esquerda))
+    private val _tela = MutableStateFlow(Tela(escolha = prefs.ultima?.let(prefs.escolhas::get), registro = guarda.registro(), esquerda = prefs.esquerda, pessoas = prefs.pessoas, pessoa = prefs.pessoa))
     override val tela: StateFlow<Tela> = _tela.asStateFlow()
 
     private val agora get() = _tela.value
@@ -52,7 +54,8 @@ class CentralReal(private val sistema: Sistema, private val guarda: Guarda) : Ce
     private fun novoControle(k: Chave) = Controle(k, celular, sistema::sorteia, sistema::agora, { l, u -> transporte?.escreve(l, u) }, ::aconteceu)
 
     private fun publica(muda: Tela.() -> Tela = { this }) {
-        _tela.value = agora.muda().copy(vista = controle?.vista ?: Vista(), numero = chave?.numero, conhecido = chave != null && (deTeste != null || prefs.endereco != null))
+        val v = controle?.vista ?: Vista(); val t = agora.muda()
+        _tela.value = t.copy(vista = v, numero = chave?.numero, conhecido = chave != null && (deTeste != null || prefs.endereco != null), recado = t.recado.takeIf { v.desfecho != null })
     }
 
     private inline fun ordem(f: Controle.() -> Boolean): Boolean = (controle?.f() ?: false).also { publica() }
@@ -140,13 +143,14 @@ class CentralReal(private val sistema: Sistema, private val guarda: Guarda) : Ce
     override fun reconecta() { liga(if (deTeste != null) ENDERECO_TESTE else prefs.endereco ?: return) }
 
     /** A caixa fictícia tem chave, escolha e conversa próprias: nada do que se faz nela fica para o aparelho. */
-    override fun demonstracao() {
+    override fun demonstracao(comLeitor: Boolean) {
         if (transporte != null || duvida) return
         paraDeProcurar()
         tiraAviso()                                             /* o que é do aparelho de verdade está no registro */
         val k = Chave(sistema.sorteia(8), sistema.sorteia(16))
         escolhaAntes = agora.escolha
-        comeca(Modo.DEMONSTRACAO, novoControle(k)) { TransporteDemo(k, sistema, it) }
+        publica { copy(pessoas = emptyList(), pessoa = null) }
+        comeca(Modo.DEMONSTRACAO, novoControle(k)) { TransporteDemo(k, sistema, comLeitor, it) }
     }
 
     private fun comeca(modo: Modo, c: Controle, cria: (Ouvinte) -> Transporte) {
@@ -201,7 +205,7 @@ class CentralReal(private val sistema: Sistema, private val guarda: Guarda) : Ce
         controle?.caiu()
         anota(if (porque != null) "Sem conexão. $porque" else if (demo) "Terminou." else "Desconectado.")
         if (porque != null) mostra(Aviso("Sem conexão com o aparelho", porque, false), som = false, sai = ::conectou)
-        if (demo) { tiraAviso(); publica { copy(escolha = escolhaAntes) } }
+        if (demo) { tiraAviso(); publica { copy(escolha = escolhaAntes, pessoas = prefs.pessoas, pessoa = prefs.pessoa, forca = emptySet()) } }
         controle = aparelho
         publica { copy(modo = Modo.NENHUM, ligando = false, travado = true) }
     }
@@ -284,8 +288,58 @@ class CentralReal(private val sistema: Sistema, private val guarda: Guarda) : Ce
     override fun solta() = ordem { solta() }
     override fun calibra(mv: Int) = ordem { calibrar(mv) }
 
+    /* ---- leitura do músculo ---- */
+
+    override fun ensina(botao: Int) = agora.quem != null && ordem { ensinar(botao) }
+    override fun experimenta(botao: Int) = comPonto(botao) { p, s -> experimentar(botao, p, s) }
+    override fun porEsforco(sim: Boolean) = (!sim || agora.temEsforco) && ordem { porEsforco(sim) }
+    override fun escuta(botao: Int) = comPonto(botao) { p, s -> escutar(botao, p, s) }
+    override fun cancela() = ordem { cancelar() }
+    private inline fun comPonto(b: Int, f: Controle.(Ponto, Int) -> Boolean): Boolean { val p = agora.ponto(b) ?: return false; return ordem { f(p, agora.quem!!.janela) } }
+
+    override fun novaPessoa(nome: String): Boolean {
+        if (!agora.podeTrocar || Pessoa.problema(nome, agora.pessoas) != null) return false
+        return Pessoa(Pessoa.limpa(nome)).let { gente(agora.pessoas + it, it.nome) }
+    }
+    override fun escolhePessoa(nome: String) = agora.podeTrocar && agora.pessoas.any { it.nome == nome } && gente(agora.pessoas, nome)
+    override fun apagaPessoa(nome: String): Boolean {
+        if (!agora.podeTrocar || agora.pessoas.none { it.nome == nome }) return false
+        return gente(agora.pessoas.filter { it.nome != nome }, agora.pessoa.takeIf { it != nome })
+    }
+    override fun mudaJanela(segundos: Int): Boolean { val p = agora.quem ?: return false; return agora.leitorLivre && segundos in Ponto.JANELAS && refaz(p.copy(janela = segundos)) }
+    override fun maisFacil(botao: Int) = ajusta(botao, Ponto::maisFacil)
+    override fun maisDificil(botao: Int) = ajusta(botao, Ponto::maisDificil)
+    private fun ajusta(b: Int, passo: (Ponto) -> Ponto?): Boolean {
+        val p = agora.quem ?: return false; val novo = agora.ponto(b)?.let(passo) ?: return false
+        return agora.leitorLivre && refaz(p.copy(pontos = p.pontos + (agora.chave(b)!! to novo)))
+    }
+
+    /** Único lugar que muda as pessoas. As da demonstração não vão para o disco. */
+    private fun gente(pessoas: List<Pessoa>, pessoa: String?): Boolean {
+        if (!demo) prefere { copy(pessoas = pessoas, pessoa = pessoa) }
+        publica { copy(pessoas = pessoas, pessoa = pessoa, recado = recado.takeIf { pessoa == this.pessoa }) }
+        return true
+    }
+    private fun refaz(p: Pessoa) = gente(agora.pessoas.map { if (it.nome == p.nome) p else it }, p.nome)
+
+    /** Um pedido ao leitor acabou. O que foi aprendido fica guardado, e nada disto vai para o registro. */
+    private fun acabou(d: Desfecho) {
+        val p = agora.quem; val e = agora.escolha; val novo = d.ponto(System.currentTimeMillis()); var recado = d.recado
+        if (p != null && e != null && novo != null) {
+            val qual = Ponto.chave(e.programa, d.janela.canais)
+            if (p.pontos[qual]?.let(novo::mudouMuito) == true) recado += " " + Ponto.BEM_DIFERENTE
+            refaz(p.copy(pontos = p.pontos + (qual to novo)))
+        }
+        publica { copy(recado = recado) }
+    }
+
     override fun botaoParada(apertado: Boolean) { (transporte as? TransporteDemo)?.aparelho?.botaoParada(apertado) }
     override fun eletrodoSolto(canal: Int, solto: Boolean) { if (canal in 0 until CANAIS) (transporte as? TransporteDemo)?.aparelho?.eletrodoSolto(canal, solto) }
+    override fun fazForca(canal: Int, sim: Boolean) {
+        if (canal !in 0 until CANAIS) return
+        ((transporte as? TransporteDemo) ?: return).aparelho.fazForca(canal, sim)
+        publica { copy(forca = if (sim) forca + canal else forca - canal) }
+    }
 
     /* ---- tela, registro e avisos ---- */
 
@@ -339,6 +393,7 @@ class CentralReal(private val sistema: Sistema, private val guarda: Guarda) : Ce
     private fun aconteceu(e: Evento) {
         val v = controle?.vista ?: return
         if (e is Evento.Conectou && !demo && deTeste == null) prefere { copy(endereco = tentando) }
+        if (e is Evento.Acabou) acabou(e.como)
         fraseDe(e, agora.escolha)?.let { anota(it.texto, it.grave) }
         arrumaAvisos(e)
         if (e is Evento.Caiu && v.parada == Parada.SEM_CONFIRMACAO) return   /* o aviso da parada já diz tudo */

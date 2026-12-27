@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -49,12 +50,15 @@ import br.fes.nucleo.Motivo
 import br.fes.nucleo.Vista
 import br.fes.nucleo.mostraCorrente
 
+/** [painel]: a escolha entre o toque e o esforço vem aqui, porque não cabe acima dos botões de movimento. [altoDoVisor] recebe a altura da ordem do momento. [musculo] abre a folha do músculo. */
 @Composable
-fun TelaSessao(t: Tela, central: Central, programas: () -> Unit) {
+fun TelaSessao(t: Tela, central: Central, painel: Boolean, altoDoVisor: (Int) -> Unit, musculo: () -> Unit, programas: () -> Unit) {
     val v = t.vista
     val e = t.escolha
     val a = v.emUso ?: e?.ajustes
+    val emSessao = v.estado?.fase?.emSessao == true
     Corpo {
+        if (painel) { PainelDoEsforco(t, central, visor = true, altura = altoDoVisor); Espaco(16.dp) }
         if (e == null) {
             Texto("Nenhum programa escolhido.", estilo = Letra.secao)
             Espaco(8.dp)
@@ -63,15 +67,20 @@ fun TelaSessao(t: Tela, central: Central, programas: () -> Unit) {
             Texto(nomeDoPrograma(e), Modifier.testTag("programa").semantics { heading() }, Letra.secao)
             if (e.alterada) Miudo("Alterado por você", Modifier.testTag("alterado"))
         }
-        Espaco(8.dp)
+        if (!t.temPainel) Espaco(8.dp)
         if (!v.atual) Texto(if (v.estado == null) "Sem notícia de nenhum aparelho." else "O app não sabe o estado do aparelho agora, nem a corrente de cada canal. Ele foi feito para parar sozinho quando deixa de ouvir o celular, mas daqui não dá para confirmar.", Modifier.testTag("desconhecido"))
         else when (v.fase) {
-            Fase.ESPERA -> if (v.estado!!.motivo != Motivo.NENHUM) Texto("Última parada: ${Motivo.texto(v.estado!!.motivo, v.estado!!.canalMotivo)}", Modifier.testTag("ultima-parada"))
+            Fase.ESPERA -> if (v.estado!!.motivo != Motivo.NENHUM) Texto("Última parada: ${v.estado!!.porque}", Modifier.testTag("ultima-parada"))
             else -> {}
         }
-        if (a?.porToque == true) Miudo(porToque(a.botoes.size), Modifier.testTag("por-toque"))
+        if (a?.porToque == true && !t.temPainel) Miudo(porToque(a.botoes.size), Modifier.testTag("por-toque"))
+        if (t.temLeitura && !emSessao) { Espaco(8.dp); Aprendizado(t, musculo); Espaco(6.dp) }
+        else if (v.temLeitor && a != null && !emSessao) Miudo("Esta placa também lê o músculo, mas só em programa por toque.", Modifier.testTag("leitura-so-por-toque"))
         for (c in 0 until CANAIS) if (a?.canais?.get(c)?.ativo == true) { if (v.atual && v.fase != Fase.FALHA) Canal(v, c, a.tetoCorrente.takeIf { it > 0 } ?: Ajustes.CORRENTE_MAX, central) else CanalFechado(c, if (v.atual) "bloqueado" else if (v.estado == null) "sem aparelho" else "corrente desconhecida") }
         for (c in 0 until CANAIS) if (a?.canais?.get(c)?.ativo == false) CanalFechado(c, "fora da sessão")
+        /* em sessão, depois dos canais, que são o que mais se usa, e antes das frases que surgem e somem. Sem notícia os canais se fecham, e isto some com eles: senão subiria para o lugar deles */
+        if (t.temPainel) { Espaco(6.dp); Miudo(porToque(a!!.botoes.size), Modifier.testTag("por-toque")) }           /* o painel já diz o que fazer: aqui, os canais sobem */
+        if (t.temLeitura && emSessao && v.atual) { if (t.temEsforco) { Espaco(6.dp); AjusteDosPontos(t, central) }; Espaco(12.dp); Aprendizado(t, musculo); Espaco(6.dp) }
         /* embaixo de todos: dentro de um canal, a frase que surge empurraria o "+" do canal seguinte */
         if (v.atual && v.fase != Fase.FALHA) for (c in 0 until CANAIS) if (a?.canais?.get(c)?.ativo == true) {
             if (v.fase?.emSessao == true && v.estado!!.canais[c].solto) { Espaco(6.dp); Miudo("Canal ${c + 1}: pare tudo antes de mexer no cabo ou no eletrodo.") }
@@ -86,37 +95,47 @@ fun TelaSessao(t: Tela, central: Central, programas: () -> Unit) {
     }
 }
 
-/** Guarda o lugar do texto mais longo que pode aparecer aqui: um texto que muda não pode mexer nos botões. */
+/** Guarda o lugar do texto mais longo que pode aparecer aqui: um texto que muda não pode mexer nos botões. [outros]: quando não dá para saber qual ocupa mais linhas. */
 @Composable
-internal fun LugarFixo(maior: String, estilo: TextStyle, onde: Alignment = Alignment.TopStart, texto: @Composable () -> Unit) = Box(contentAlignment = onde) {
-    Texto(maior, Modifier.alpha(0f).clearAndSetSemantics {}, estilo, centro = onde == Alignment.Center)
+internal fun LugarFixo(maior: String, estilo: TextStyle, onde: Alignment = Alignment.TopStart, outros: List<String> = emptyList(), texto: @Composable () -> Unit) = Box(contentAlignment = onde) {
+    for (x in outros + maior) Texto(x, Modifier.alpha(0f).clearAndSetSemantics {}, estilo, centro = onde == Alignment.Center)
     texto()
 }
 
-/** Por toque: um botão por movimento, no lugar do botão de ação. Enquanto o músculo contrai, o mesmo botão solta. */
+/** Por toque: um botão por movimento, no lugar do botão de ação. Enquanto o músculo contrai, o mesmo botão solta.
+    Por esforço, o toque abre uma janela de escuta e o mesmo botão desiste dela. O movimento sem ponto aprendido continua contraindo na hora, e o botão diz isso. */
 @Composable
-fun Contracao(t: Tela, central: Central) {
-    val v = t.vista; val a = v.emVigor!!
+fun Contracao(t: Tela, central: Central) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val v = t.vista; val a = v.emVigor!!; val n = a.botoes.size
+    /* mais comprida que "Soltar" e que quase todos os nomes: com três botões ou letra grande, quebraria no meio */
+    val cancelar = if (t.temEsforco) queCabe("Cancelar", Letra.botao, (maxWidth - 24.dp - 8.dp * (n - 1)) / n - 20.dp) else Letra.botao
     Row(Modifier.fillMaxWidth().padding(12.dp, 8.dp).height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
         for (b in a.botoes.indices) {
             val nome = t.escolha?.registro?.movimento(a, b) ?: "Contrair"
-            val canais = a.botoes[b]
-            val contraindo = canais.any(v::contraindo)
+            val papel = papel(t, b)
+            val contraindo = papel == Papel.SOLTA || papel == Papel.SOLTA_JA; val minha = papel == Papel.CANCELA
             val falta = v.faltaBotao(b)
-            /* o segundo de dois toques seguidos não solta o que o primeiro começou, nem contrai logo depois de "Iniciar" */
-            val desde = remember(contraindo) { SystemClock.uptimeMillis() }
+            val escuta = v.porEsforco && t.ponto(b) != null
+            /* o leitor atende um de cada vez, e só com os outros canais soltos */
+            val espera = !contraindo && !minha && (!t.leitorLivre || escuta && !v.todosSoltos)
+            /* ver [tocaNoMovimento] */
+            val desde = remember(contraindo, minha) { SystemClock.uptimeMillis() }
             val c = LocalCores.current
-            val aceso = contraindo || falta == 0
-            val cheio = aceso && !contraindo
+            val aceso = contraindo || (if (minha) v.podeCancelar else falta == 0 && !espera)
+            val cheio = aceso && !contraindo && !minha
+            val estado = if (contraindo) "Contraindo" else if (minha) (v.leitura?.ordem ?: "Espere") + (v.leitura?.segundos?.let { "\u00A0$it\u00A0s" } ?: "")
+                else if (falta > 0) "Descanso, $falta\u00A0s" else if (espera) "Espere" else if (v.porEsforco && !escuta) "Por toque" else "Pronto"
+            /* os segundos da escuta não são falados aqui: a cada um, a voz cobriria a ordem do momento */
+            val falado = if (minha) "Escutando" else if (falta > 0 && !contraindo) "Descanso, $falta ${if (falta == 1) "segundo" else "segundos"}" else estado
             Button(
-                { if (SystemClock.uptimeMillis() - desde >= 700) { if (contraindo) central.solta() else central.contrai(b) } },
-                Modifier.weight(1f).fillMaxHeight().heightIn(min = 76.dp).testTag("botao-${b + 1}").semantics { stateDescription = if (contraindo) "Contraindo" else if (falta > 0) "Descanso, $falta ${if (falta == 1) "segundo" else "segundos"}" else "Pronto" }, aceso, Canto,
+                { central.tocaNoMovimento(b, papel, SystemClock.uptimeMillis() - desde) },
+                Modifier.weight(1f).fillMaxHeight().heightIn(min = 76.dp).testTag("botao-${b + 1}").semantics { stateDescription = falado }, aceso, Canto,
                 ButtonDefaults.buttonColors(if (cheio) c.tinta else c.folha, if (cheio) c.sobreTinta else c.tinta, c.fundo, c.suave),
                 border = BorderStroke(2.dp, if (aceso) c.tinta else c.linha), contentPadding = PaddingValues(10.dp, 6.dp),
             ) {
-                Column(Modifier.clearAndSetSemantics { contentDescription = if (contraindo) "Soltar: $nome" else nome }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    LugarFixo(nome, Letra.botao, Alignment.Center) { Text(if (contraindo) "Soltar" else nome, style = Letra.botao, textAlign = TextAlign.Center) }
-                    LugarFixo("Descanso, 188\u00A0s", Letra.miudo, Alignment.Center) { Text(if (contraindo) "Contraindo" else if (falta > 0) "Descanso, $falta\u00A0s" else "Pronto", style = Letra.miudo, textAlign = TextAlign.Center) }
+                Column(Modifier.clearAndSetSemantics { contentDescription = if (contraindo) "Soltar: $nome" else if (minha) "Cancelar: $nome" else if (escuta) "$nome, pelo esforço" else nome }, horizontalAlignment = Alignment.CenterHorizontally) {
+                    LugarFixo(nome, Letra.botao, Alignment.Center) { Text(if (contraindo) "Soltar" else if (minha) "Cancelar" else nome, style = if (minha) cancelar else Letra.botao, textAlign = TextAlign.Center) }
+                    LugarFixo("Descanso, 188\u00A0s", Letra.miudo, Alignment.Center) { Text(estado, style = Letra.miudo, textAlign = TextAlign.Center) }
                 }
             }
         }

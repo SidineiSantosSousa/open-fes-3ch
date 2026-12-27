@@ -139,7 +139,7 @@ No exemplo, o transistor Qx14 entra em curto no meio do pulso e deixa de dosar a
 ### O que este controle não faz
 
 - **A placa não manda a corrente medida para o celular nem para o PC.** O número em mA na tela é um pedido, não uma medida.
-- **O aviso SATUROU deixa passar faltas, e em pedidos baixos até faltas grandes.** Na simulação, 20 mA em 900 ohm entregou 17,4 mA sem avisar, e 10 mA em 3000 ohm entregou só 6,4 mA sem avisar. Com 20 mA em 1000 ohm, entregou 16 mA e avisou. Abaixo de 7 mA o programa ignora o aviso.
+- **O aviso SATUROU deixa passar faltas, e em pedidos baixos até faltas grandes.** Na simulação, 20 mA em 900 ohm entregou 17,4 mA sem avisar, e 10 mA em 3000 ohm entregou só 6,4 mA sem avisar. Com 20 mA em 1000 ohm, entregou 16 mA e avisou. Com menos de 7 mA pedidos, o aviso apagado não prova nada; aceso em 5 pulsos, o programa zera o canal.
 - **Os limitadores não provam o teto de 100 mA.** Há um defeito simulado, com um fio da saída em curto, que passa dele por um instante. Veja [o que falta provar](#o-que-falta-provar).
 
 Os detalhes, com o nome de cada peça, estão nas [notas do circuito](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/circuito.md#ilha) e no [esquema](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/README.md).
@@ -190,9 +190,9 @@ São defesas, não garantia. A montagem só fica provada com a conferência e os
 3. **Estudo de topologias.** Seis opções comparadas em custo, isolação e falhas. A T2 saiu desse estudo.
 4. **Simulação.** Ilha e controle simulados em uso normal e com peças em falha. Os defeitos achados mudaram o circuito: por exemplo, dois resistores de 100 ohm por canal entraram para conter a ponta de tensão ao abrir a carga no meio do pulso.
 5. **Esquema e placa, no KiCad 10.** Quatro camadas, peças só na frente. Regras elétricas sem avisos e regras da placa sem problemas. As 300 redes conferem com uma lista de ligações escrita à parte.
-6. **Programa do STM32.** Testado no computador com placa, celular e PC simulados: 63 de 63 grupos passam (29 do programa, 17 deles repetidos com o PC no comando e 17 do programa de bancada). Também rodou num STM32 emulado.
+6. **Programa do STM32.** Testado no computador com placa, celular e PC simulados: 64 de 64 grupos passam (30 do programa, 17 deles repetidos com o PC no comando e 17 do programa de bancada). Também rodou num STM32 emulado.
 7. **Aplicativo Android.** Escrito e testado no emulador do Android, contra o programa da placa rodando no computador. Uma versão anterior, sem a barra de corrente e o modo por toque, também rodou num Redmi Note 14 5G. Nunca conversou por Bluetooth com a placa.
-8. **Programa do PC.** Janela em Python, para Windows, que mostra os dados e comanda a placa pelo cabo em J5, só na bancada. Testado contra o programa da placa rodando no computador. Nunca abriu uma porta serial nem falou com uma placa.
+8. **Programa do PC.** Janela em Rust, para Windows, que mostra os dados e comanda a placa pelo cabo em J5, só na bancada. Testado contra o programa da placa rodando no computador. Nunca abriu uma porta serial nem falou com uma placa.
 9. **Fabricação.** A primeira versão foi lida pelo site da JLCPCB em 19/12/2026, com 52 tipos de peça. Em 21/12/2026 entrou o cristal de 16 MHz do STM32, e a lista passou a 53 tipos. Em 22/12/2026 entraram pinos para medir, uma barra para a serial do PC e quatro resistores de valores que já estavam na lista. No mesmo dia, o site leu os arquivos novos: achou os 53 tipos, e no visualizador as peças estão no lugar e com o giro certo, menos U5, que ele não desenha.
 10. **Próximo passo.** Montar, medir um canal com carga artificial e só depois os outros.
 
@@ -266,7 +266,7 @@ A primeira energização não usa esta fonte: usa uma fonte de bancada com limit
 |---|---|
 | [firmware/t2](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t2) | programa do STM32F030C8T6, em C, com placa simulada, defeitos provocados e emulador do processador |
 | [app-android](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-android) | aplicativo em Kotlin para Android 12 ou mais novo |
-| [app-pc](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-pc) | programa do PC, em Python, para Windows: mostra os dados e comanda a placa pelo cabo, só na bancada |
+| [app-pc](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/app-pc) | programa do PC, em Rust, para Windows: mostra os dados e comanda a placa pelo cabo, só na bancada |
 | [programas](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/programas) | 15 programas copiados de estudos publicados, cada um com um desenho da posição dos eletrodos. O aplicativo e o PC leem os números daqui |
 | [protocolo](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/protocolo) | mensagens entre a placa e quem comanda, o aplicativo ou o PC, versão 1 |
 | [hardware/placa-t2](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/hardware/placa-t2) | esquema e layout em KiCad 10, notas do circuito, primeira energização e testes de bancada |
@@ -275,7 +275,7 @@ O celular e a placa conversam por Bluetooth com mensagens assinadas por uma chav
 
 No aplicativo e no PC, cada canal tem uma barra deslizante de corrente, de 0 a 50 mA. Para cima, a corrente vai atrás aos poucos, no máximo 5 mA por segundo e só durante a contração. Para baixo, muda na hora. As contrações podem se repetir sozinhas ou vir uma a cada toque da pessoa.
 
-Os programas são registros de estudos publicados, **não recomendações de tratamento**. Eles foram conferidos duas vezes por inteligência artificial e ainda por nenhuma pessoa. [Veja a lista com os desenhos](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/programas/LISTA.md). Alguns comentários do código citam a pasta `docs`, que não está publicada.
+Os programas são registros de estudos publicados, **não recomendações de tratamento**. Eles foram conferidos duas vezes por inteligência artificial e ainda por nenhuma pessoa. [Veja a lista com os desenhos](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/programas/LISTA.md). Alguns comentários do código citam as pastas `docs` e `firmware/t3`, que não estão publicadas. A T3 é a próxima versão da placa, com um leitor de músculo: o aplicativo, o programa do PC e o protocolo já têm a parte dela, mas o circuito e o programa da T3 ainda não estão aqui.
 
 ## O que falta provar
 
@@ -310,4 +310,4 @@ Estas partes são de terceiros e seguem a licença delas:
 | Símbolos e encapsulamentos que vêm do KiCad ou partem dele, em [hardware/placa-t2](hardware/placa-t2) | [CC BY-SA 4.0, com a exceção do KiCad para projetos](https://www.kicad.org/libraries/license/) |
 | Gradle Wrapper: `gradlew`, `gradlew.bat` e `gradle-wrapper.jar`, em [app-android](app-android) | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 
-As bibliotecas que o aplicativo baixa ao compilar não estão aqui e têm as próprias licenças.
+As bibliotecas que o aplicativo e o programa do PC baixam ao compilar não estão aqui e têm as próprias licenças. O aplicativo e o programa já compilados levam essas bibliotecas dentro: quem passar um deles adiante precisa mandar junto os avisos e os textos das licenças delas.

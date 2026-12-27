@@ -1,0 +1,4 @@
+# O gpui só compila no Windows com as ferramentas da Microsoft.
+[toolchain]
+channel = "stable-x86_64-pc-windows-msvc"
+components = ["clippy", "rustfmt"]

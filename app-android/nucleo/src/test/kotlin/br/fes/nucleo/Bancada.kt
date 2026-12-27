@@ -2,10 +2,10 @@ package br.fes.nucleo
 
 import java.util.Random
 
-/** Um aplicativo, uma placa e o rádio entre os dois, em tempo simulado. A pessoa é quem chama as funções.
+/** Um aplicativo, uma placa e o rádio entre os dois, em tempo simulado. A pessoa é quem chama as funções. Com [t3], a placa é a que lê o músculo.
     Em todo passo confere as regras que valem sempre, qualquer que seja o teste: ver [confere]. */
-class Bancada(semente: Long = 1, var ida: Int = 15, var volta: Int = 15) : AutoCloseable {
-    val placa = PlacaViva()
+class Bancada(semente: Long = 1, var ida: Int = 15, var volta: Int = 15, private val t3: Boolean = false) : AutoCloseable {
+    val placa = PlacaViva(t3)
     val sorte = Random(semente)
     var t = 0L; private set
     val eventos = mutableListOf<Evento>()
@@ -42,8 +42,10 @@ class Bancada(semente: Long = 1, var ida: Int = 15, var volta: Int = 15) : AutoC
     /** Daqui em diante só as respostas chegam ao celular. O ESTADO é a linha comprida, a que mais se perde. */
     fun semEstado() = soChega { it.tipo != Tipo.ESTADO }
     /** Ao contrário: as respostas é que se perdem. Todas, ou só as de um tipo de ordem. */
-    fun semResposta(de: Int? = null) = soChega { it.tipo == Tipo.ESTADO || de != null && it.dados.u8(0) != de }
-    private fun soChega(vale: (Quadro) -> Boolean) {
+    fun semResposta(de: Int? = null) = soChega { it.tipo == Tipo.ESTADO || it.tipo == Tipo.LEITURA || de != null && it.dados.u8(0) != de }
+    /** Perde-se o sinal do músculo, com o resultado, e o resto chega. */
+    fun semLeitura() = soChega { it.tipo != Tipo.LEITURA }
+    fun soChega(vale: (Quadro) -> Boolean) {
         var linha = ByteArray(0)
         desvia = { b -> for (x in b) { linha += x; if (x == '\n'.code.toByte()) { var chega = false; Linha.Leitor { chega = vale(it) }.recebe(linha); if (chega) controle.recebe(linha); linha = ByteArray(0) } } }
     }
@@ -55,9 +57,11 @@ class Bancada(semente: Long = 1, var ida: Int = 15, var volta: Int = 15) : AutoC
     private var pediuTeste = -1L; private var pediuArmar = -1L
     private val subiuEm = LongArray(CANAIS) { -1 }; private var baixouEm = 0L
     /** O que a barra autoriza: até que corrente e, depois de cancelada, até que hora. */
-    private class Ponto(val valor: Int, var vence: Long = Long.MAX_VALUE)
-    private val pontos = List(CANAIS) { ArrayList<Ponto>() }
+    private class Licenca(val valor: Int, var vence: Long = Long.MAX_VALUE)
+    private val pontos = List(CANAIS) { ArrayList<Licenca>() }
     private val barraEm = LongArray(CANAIS) { -1 }
+    /** Quando a pessoa abriu a última janela do esforço, e quando deu em cada canal o último toque que pode fazer a corrente subir. */
+    private var escutouEm = -1L; private val quisSubirEm = LongArray(CANAIS) { -1 }
     /** Linhas que o aplicativo mandou. */ var linhas = 0; private set
     private var desligarAte = -1L
     private var porToque: Ajustes? = null                      /* programa armado, quando cada contração espera um toque */
@@ -67,6 +71,12 @@ class Bancada(semente: Long = 1, var ida: Int = 15, var volta: Int = 15) : AutoC
     var vezesAtivo = 0; private set
     /** Chave de energia com defeito: as ilhas ligam sem ordem, e o app não tem como impedir. */
     var chaveRuim = false
+    /** Um pedido da pessoa ao leitor de músculo: vale por uma ordem, uma janela e no máximo uma contração. [contrai]: os canais que o esforço solta; nenhum no aprendizado e na prova. */
+    private class Pedida(val pedido: Pedido, val contrai: List<Int>, val ponto: Ponto?, val segundos: Int, val em: Long) { var saiu = false; var abriu = false; var usou = false }
+    private var pedida: Pedida? = null
+    private val deLeitura = HashSet<Long>()                    /* contadores das LEITURA desta sessão */
+    private var parouDeLer = 0L; private var escondidaDesde = -1L      /* a placa lê e a tela não mostra, desde esta hora */
+    /** Contrações que o esforço soltou, vistas na placa. */ var porEsforco = 0; private set
 
     init { appNovo(); anda(5) }
 
@@ -86,10 +96,23 @@ class Bancada(semente: Long = 1, var ida: Int = 15, var volta: Int = 15) : AutoC
     /* ---- rádio ---- */
 
     private fun envia(linha: ByteArray, urgente: Boolean) {
-        linhas++
+        linhas++; olha(linha)
         if (urgente) fila.removeAll { it.foi == 0 }
         if (barraParar) Linha.Leitor { if (it.tipo != Tipo.PARAR) fila += Saindo(linha) }.recebe(linha) else fila += Saindo(linha)
     }
+
+    /** Cada mensagem do app: nenhuma cita uma LEITURA, e o leitor só recebe pedido da pessoa, uma vez e com os números dela. */
+    private fun olha(linha: ByteArray) = Linha.Leitor { q ->
+        if (q.tipo == Tipo.OLA || q.tipo == Tipo.CONFIRMA || q.tipo == Tipo.PARAR) return@Leitor
+        if (q.dados.u32(0) in deLeitura) falha("a ordem ${q.tipo} citou uma LEITURA")
+        val d = q.dados.copyOfRange(4, q.dados.size); val p = pedida
+        if (!t3 && (q.tipo == Tipo.ESCUTAR || q.tipo == Tipo.ENSINAR)) falha("ordem ${q.tipo} a uma placa sem leitor")
+        if (q.tipo != Tipo.ESCUTAR && (q.tipo != Tipo.ENSINAR || d.u8(0) == 0)) return@Leitor
+        if (p == null || p.saiu) falha("o app abriu outra janela sozinho")
+        p.saiu = true; nota("pede ao leitor: ${q.tipo} ${d.toList()}")
+        if ((p.pedido == Pedido.APRENDER) != (q.tipo == Tipo.ENSINAR)) falha("a pessoa pediu ${p.pedido} e saiu a ordem ${q.tipo}")
+        if (q.tipo == Tipo.ESCUTAR && d.toList() != (byteArrayOf(p.contrai.sumOf { 1 shl it }.toByte(), p.ponto!!.canal.toByte()) + le16(p.ponto.gatilho) + p.segundos.toByte()).toList()) falha("a janela não saiu como a pessoa pediu")
+    }.recebe(linha)
 
     fun liga() { querLigar = true }
     /** A conexão cai. */
@@ -108,10 +131,12 @@ class Bancada(semente: Long = 1, var ida: Int = 15, var volta: Int = 15) : AutoC
     }
 
     private fun chegou(hora: Long, b: ByteArray) {
-        for (x in b) { ouvindo += x; if (x == '\n'.code.toByte()) { ouvidas += ouvindo; if (ouvidas.size > 50) ouvidas.removeFirst(); ouvindo = ByteArray(0) } }
+        for (x in b) { ouvindo += x; if (x == '\n'.code.toByte()) { if (t3) conta(ouvindo); ouvidas += ouvindo; if (ouvidas.size > 50) ouvidas.removeFirst(); ouvindo = ByteArray(0) } }
         for (i in b.indices step 20) if (!cortaVolta && sorte.nextDouble() >= perda)
             vindo += maxOf(hora + volta, vindo.lastOrNull()?.first ?: 0) to b.copyOfRange(i, minOf(i + 20, b.size))
     }
+
+    private fun conta(linha: ByteArray) = Linha.Leitor { q -> if (q.tipo == Tipo.LEITURA) deLeitura += q.conta else if (q.tipo == Tipo.RESPOSTA && q.dados.u8(0) == Tipo.CONFIRMA) deLeitura.clear() }.recebe(linha)
 
     private fun ligacao() {
         if (agora.conectado && !ligado && cairEm < 0) { ligado = true; controle.conectou() }
@@ -156,10 +181,11 @@ class Bancada(semente: Long = 1, var ida: Int = 15, var volta: Int = 15) : AutoC
     fun testar() = controle.testar().also { if (it) { nota("testar"); pediuTeste = t; desligarAte = -1 } }
     fun armar(a: Ajustes = AJUSTES) = controle.armar(a).also { if (it) { nota("armar"); pediuArmar = t; desligarAte = -1; porToque = a.takeIf { it.porToque }; tocouEm.fill(-1) } }
     fun iniciar() = controle.iniciar().also { if (it) nota("iniciar") }
-    fun sobe(c: Int) = controle.sobe(c).also { if (it) { nota("sobe $c"); if (vista.destino[c] != null) autoriza(c, vista.ponto(c)) else subiuEm[c] = t } }
+    fun sobe(c: Int) = controle.sobe(c).also { if (it) { nota("sobe $c"); quisSubirEm[c] = t; if (vista.destino[c] != null) autoriza(c, vista.ponto(c)) else subiuEm[c] = t } }
     fun baixa(c: Int) = controle.baixa(c).also { if (it) { nota("baixa $c"); baixouEm = t; cancela(c) } }
     fun zera(c: Int) = controle.zera(c).also { if (it) { nota("zera $c"); baixouEm = t; cancela(c) } }
-    fun pega(c: Int) = controle.pega(c).also { if (it) nota("pega a barra $c") }
+    /** Com a janela do esforço aberta não é um toque para subir: só baixa. */
+    fun pega(c: Int) = controle.pega(c).also { if (it) { nota("pega a barra $c"); if (vista.janela == null) quisSubirEm[c] = t } }
     /** Leva a barra a um ponto, em centésimos de mA. */
     fun leva(c: Int, v: Int): Boolean {
         val antes = vista.corrente[c]
@@ -174,13 +200,25 @@ class Bancada(semente: Long = 1, var ida: Int = 15, var volta: Int = 15) : AutoC
     /** O sistema tomou o toque. */
     fun desiste(c: Int) { nota("desiste da barra $c"); controle.desiste(c); baixouEm = t; cancela(c) }
     fun saiDaTela() { nota("sai da tela"); controle.paraDeSubir(); baixouEm = t; for (c in 0 until CANAIS) cancela(c) }
-    private fun autoriza(c: Int, v: Int) { cancela(c); pontos[c] += Ponto(v) }
+    private fun autoriza(c: Int, v: Int) { cancela(c); pontos[c] += Licenca(v) }
     /** Daqui em diante, só o que já estava a caminho ainda pode subir. */
     private fun cancela(c: Int) { for (p in pontos[c]) if (p.vence == Long.MAX_VALUE) p.vence = t + VALE }
     fun contrai(b: Int) = controle.contrai(b).also { if (it) { nota("contrai $b"); for (c in vista.emVigor!!.botoes[b]) tocouEm[c] = t } }
     fun solta() = controle.solta().also { if (it) { nota("solta"); for (c in 0 until CANAIS) cancela(c) } }
     fun parar() = controle.parar().also { nota("parar: $it"); for (c in 0 until CANAIS) cancela(c); if (it && desligarAte < 0) desligarAte = t + PRAZO_PARADA }
     fun entendi() { entendendo = true; controle.entendi(); entendendo = false }
+
+    /* o leitor de músculo */
+    fun ensinar(b: Int) = pede(Pedida(Pedido.APRENDER, emptyList(), null, 0, t)) { controle.ensinar(b) }
+    fun experimentar(b: Int, p: Ponto, segundos: Int = Ponto.JANELA_PADRAO) = pede(Pedida(Pedido.EXPERIMENTAR, emptyList(), p, segundos, t)) { controle.experimentar(b, p, segundos) }
+    fun escutar(b: Int, p: Ponto, segundos: Int = Ponto.JANELA_PADRAO) = pede(Pedida(Pedido.ESCUTAR, vista.emVigor?.botoes?.getOrNull(b) ?: emptyList(), p, segundos, t)) { controle.escutar(b, p, segundos) }.also { if (it) escutouEm = t }
+    /** A ordem pode sair dentro de [faz]. */
+    private fun pede(p: Pedida, faz: () -> Boolean): Boolean { val antes = pedida; pedida = p; return faz().also { if (it) nota("a pessoa pede: ${p.pedido}") else pedida = antes } }
+    fun cancelar() = controle.cancelar().also { if (it) nota("cancelar") }
+    fun porEsforco(sim: Boolean) = controle.porEsforco(sim).also { if (it) nota("por esforço: $sim") }
+    /** A força que a pessoa faz, em décimos de µV. */ fun forca(c: Int, n: Int) = placa.manda("forca ${c + 1} $n")
+    /** O sinal com o músculo parado. */ fun repouso(c: Int, n: Int) = placa.manda("repouso ${c + 1} $n")
+    /** A pessoa segue o aprendizado com esta força; zero: não segue. */ fun obedece(c: Int, n: Int) = placa.manda("obedece ${c + 1} $n")
 
     fun ohms(n: Int) { for (c in 1..CANAIS) placa.manda("ohms $c $n") }
     /** Espera o módulo, segura PAREAR e abre a sessão. */
@@ -230,10 +268,13 @@ class Bancada(semente: Long = 1, var ida: Int = 15, var volta: Int = 15) : AutoC
             val subiu = agora.alvo[c] - antes.alvo[c]
             if (subiu > 0 && (subiuEm[c] < 0 || t - subiuEm[c] > VALE) && pontos[c].none { agora.alvo[c] <= it.valor * 10 }) falha("a corrente do canal ${c + 1} subiu sem pedido")
             if (subiu > 1000) falha("a corrente do canal ${c + 1} subiu $subiu µA de uma vez")
+            if (subiu > 0 && escutouEm >= 0 && t - escutouEm > VALE && quisSubirEm[c] <= escutouEm) falha("a corrente do canal ${c + 1} subiu depois do pedido do esforço, sem um toque novo")      /* até VALE ainda pode chegar o passo que já estava no rádio */
         }
 
         /* por toque, só sai pulso na contração que a pessoa pediu */
         porToque?.let { a -> if (antes.fase.emSessao && agora.fase.emSessao) for (c in 0 until CANAIS) if (agora.pulsos[c] > antes.pulsos[c] && (tocouEm[c] < 0 || t - tocouEm[c] > (a.canais[c].inicio + a.ligado!!) * 100 + VALE)) falha("o canal ${c + 1} contraiu sem toque") }
+
+        musculo(antes)
 
         /* parar corta a energia no prazo e nada volta */
         if (desligarAte in 0..t && agora.ilhas) falha("ilhas ligadas depois do prazo de parar")
@@ -249,6 +290,24 @@ class Bancada(semente: Long = 1, var ida: Int = 15, var volta: Int = 15) : AutoC
             if (agora.alvo[c] >= mostra + 10) falha("canal ${c + 1}: a placa tem ${agora.alvo[c]} µA e o app mostra $mostra")
             if (agora.entregue[c] * 100 > mostra * 1.04 + 300) falha("canal ${c + 1}: a placa entrega ${agora.entregue[c]} décimos de mA e o app mostra $mostra µA")
         }
+    }
+
+    /** A placa só lê a pedido da pessoa. Cada pedido abre no máximo uma janela, e cada janela solta no máximo uma contração. E a tela não esconde nem inventa uma leitura. */
+    private fun musculo(antes: Retrato) {
+        val v = vista; val m = agora.musculo; val a = antes.musculo; val p = pedida
+        if (m == null || a == null) { if (v.temLeitor || v.podeEscolherEsforco || v.porEsforco || v.janela != null || v.leitura != null || v.desfecho != null || v.sobra) falha("a placa não lê o músculo, e o app mostra leitura"); return }
+        if (m.fase != a.fase) { nota("leitor ${a.fase} -> ${m.fase}" + if (m.numero != a.numero) ", fim ${m.fim}" else ""); if (!m.ocupado) parouDeLer = t }
+        if (m.ocupado && !a.ocupado) { if (p == null || !p.saiu || p.abriu || t - p.em > VALE + 1000) falha("a placa começou a ler sem pedido"); p.abriu = true }
+        if (m.ocupado && a.ocupado && agora.pulsos != antes.pulsos) falha("saiu pulso com o leitor aberto")
+        if (m.numero != a.numero && m.fim == Fim.BASTOU && p != null && p.contrai.isNotEmpty()) {
+            if (p.usou) falha("a mesma janela soltou duas contrações")
+            p.usou = true; porEsforco++; for (c in p.contrai) tocouEm[c] = t
+        }
+        if (v.porEsforco && (v.fase != null && v.fase != Fase.ATIVO || v.parada != Parada.NENHUMA || v.ligacao != Ligacao.CONECTADA)) falha("por esforço fora da sessão")
+        if (travado) return
+        escondidaDesde = if (!m.ocupado || !v.atual || v.janela != null || v.sobra) -1 else if (escondidaDesde < 0) t else escondidaDesde
+        if (escondidaDesde >= 0 && t - escondidaDesde > ida + volta + 2 * BLOCOS + 1300) falha("a placa lê o músculo e o app não mostra")
+        if (!m.ocupado && v.janela != null && t - maxOf(parouDeLer, p!!.em) > 8000) falha("a janela acabou faz tempo e o app ainda a mostra")
     }
 
     override fun close() = placa.close()

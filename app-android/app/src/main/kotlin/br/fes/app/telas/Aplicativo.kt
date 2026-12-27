@@ -41,16 +41,21 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -67,12 +72,11 @@ import br.fes.app.Radio
 import br.fes.app.Tela
 import br.fes.nucleo.Fase
 import br.fes.nucleo.Ligacao
-import br.fes.nucleo.Motivo
 import br.fes.nucleo.Parada
 
 enum class Aba(val nome: String) { SESSAO("Sessão"), AJUSTAR("Ajustar"), PROGRAMAS("Programas"), REGISTRO("Registro") }
 /** Telas que abrem no lugar da aba, sem cobrir o rodapé. */
-enum class Folha { APARELHO, CAMERA, DIGITAR, TESTE, CONFERENCIA }
+enum class Folha { APARELHO, CAMERA, DIGITAR, TESTE, CONFERENCIA, MUSCULO }
 
 /** O botão de ação do momento. Com [faz] nulo, é só um recado no lugar dele. */
 private class Acao(val texto: String, val habilitada: Boolean = true, val principal: Boolean = true, val faz: (() -> Unit)?)
@@ -87,15 +91,25 @@ fun Aplicativo(central: Central, demonstracao: Demonstracao, pedePermissoes: () 
 @Composable
 private fun Moldura(t: Tela, central: Central, demonstracao: Demonstracao, pedePermissoes: () -> Unit) {
     var aba by rememberSaveable { mutableStateOf(Aba.SESSAO) }
-    var folha by rememberSaveable { mutableStateOf<Folha?>(null) }
+    var pedida by rememberSaveable { mutableStateOf<Folha?>(null) }
+    /* sem leitor, a folha do músculo não existe. Uma função: o botão de voltar do celular pode chegar antes de a tela ser refeita */
+    fun aberta() = pedida.takeIf { it != Folha.MUSCULO || t.temLeitura }
+    val folha = aberta()
     var vazio by rememberSaveable { mutableStateOf(false) }     /* "não há nada ligado": vale para um teste só */
-    val abre = { f: Folha? -> folha = f; vazio = false }
+    var altoDoTopo by remember { mutableIntStateOf(0) }
+    var altoDoToque by remember { mutableIntStateOf(0) }
+    var altoDoVisor by remember { mutableIntStateOf(0) }
+    val abre = { f: Folha? -> pedida = f; vazio = false }
     val vai = { a: Aba -> aba = a; abre(null) }
-    val volta = { abre(if ((folha == Folha.CAMERA || folha == Folha.DIGITAR) && t.numero != null) Folha.APARELHO else null) }
+    val volta = { val f = aberta(); abre(if ((f == Folha.CAMERA || f == Folha.DIGITAR) && t.numero != null) Folha.APARELHO else null) }
     /* voltar só troca de tela; nunca para nem começa nada */
-    BackHandler(folha != null || aba != Aba.SESSAO) { if (folha != null) volta() else aba = Aba.SESSAO }
+    BackHandler(folha != null || aba != Aba.SESSAO) { if (aberta() != null) volta() else aba = Aba.SESSAO }
 
-    val acao = acao(t, central, folha, vazio, { vazio = false }, abre)
+    /* uma leitura acaba sozinha, e "Iniciar" volta para o lugar de um botão que a pessoa podia estar tocando */
+    val livre = remember { LivreDesde() }.olha(t.leitorLivre, SystemClock.uptimeMillis())
+    val acao = acao(t, central, folha, vazio, { vazio = false }, abre, { SystemClock.uptimeMillis() - livre >= GUARDA_MS })
+    val antesDoAviso = remember(t.aviso) { t.vista.desfecho }
+    val visor = visorFica(t, antesDoAviso)
     val caminhos = Caminhos({ abre(Folha.CAMERA) }, { abre(Folha.DIGITAR) }, { vai(Aba.SESSAO) })
     val c = LocalCores.current
 
@@ -110,14 +124,23 @@ private fun Moldura(t: Tela, central: Central, demonstracao: Demonstracao, pedeP
         val altura = maxHeight
         val deitado = maxWidth >= 620.dp && maxWidth > altura && altura < 520.dp
         val digitando = WindowInsets.isImeVisible
-        val apertado = deitado || digitando || altura / LocalDensity.current.fontScale < 640.dp
+        val folga = altura / LocalDensity.current.fontScale
+        val apertado = deitado || digitando || folga < 640.dp || t.temPainel
+        /* a escolha entre toque e esforço fica acima dos botões de movimento, à vista. Onde isso espremeria os canais, ela abre o conteúdo da sessão */
+        val painelEmbaixo = t.temPainel && !digitando && folha != Folha.CONFERENCIA && !deitado && folga >= 680.dp
+        /* altura que um aviso pode ter: ele rola por dentro, e o "Entendi" é a última coisa dele. Com o painel, ele fica com o lugar que sobra depois da ordem do momento e de uma tira do conteúdo.
+           Os 150 são o "Parar todos", as abas e o risco; os 72, a escolha e o vão acima dela; os 16, a borda do conteúdo; os 36 e os 64 [P], a tira */
+        val aviso = if (!t.temPainel) altura * (if (apertado) 0.26f else 0.4f) else with(LocalDensity.current) {
+            val resto = altura - 150.dp - (altoDoTopo + altoDoToque).toDp()
+            if (painelEmbaixo) resto - 72.dp - (if (visor) altoDoVisor.toDp() else 0.dp) - 36.dp else minOf(resto - 64.dp, maxOf(altura * 0.2f, resto - 16.dp - altoDoVisor.toDp()))
+        }.coerceAtLeast(40.dp)
 
         val meio: @Composable (Modifier) -> Unit = { m ->
             Column(m.background(c.fundo)) {
                 /* pouca altura: o topo cresce até uma vez e meia, e só a ordem de apertar o botão fica presa; a explicação rola, no começo do conteúdo */
                 val d = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides if (apertado) Density(d.density, minOf(d.fontScale, 1.5f)) else d) {
-                    Topo(t, apertado, folha == Folha.APARELHO) { abre(if (folha == Folha.APARELHO) null else Folha.APARELHO) }
+                    Topo(t, apertado, folha == Folha.APARELHO, Modifier.onSizeChanged { altoDoTopo = it.height }) { abre(if (folha == Folha.APARELHO) null else Folha.APARELHO) }
                     AvisoDeParada(t, central, titulo = true, resto = !apertado)
                 }
                 key(aba, folha) {
@@ -125,7 +148,8 @@ private fun Moldura(t: Tela, central: Central, demonstracao: Demonstracao, pedeP
                     if (apertado) LaunchedEffect(t.vista.parada) { if (t.vista.parada != Parada.NENHUMA && !digitando) rolagem.scrollTo(0) }
                     /* o que fazer em cada passo do teste está no alto: tem de aparecer mesmo se a pessoa rolou */
                     if (folha == Folha.TESTE) LaunchedEffect(t.vista.fase, t.vista.estado?.passoTeste) { rolagem.scrollTo(0) }
-                    Column(Modifier.weight(1f).fillMaxWidth().testTag("conteudo").verticalScroll(rolagem)) {
+                    val pedaco = remember { Rolagem(rolagem) }
+                    Column(Modifier.weight(1f).fillMaxWidth().testTag("conteudo").verticalScroll(rolagem).onPlaced { pedaco.dentro = it }) {
                         if (apertado) AvisoDeParada(t, central, titulo = false, resto = true)
                         if (folha != null && folha != Folha.CONFERENCIA) Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp), if (t.esquerda) Alignment.TopStart else Alignment.TopEnd) { Botao("Voltar", Modifier.testTag("voltar"), faz = volta) }
                         when (folha) {
@@ -134,8 +158,9 @@ private fun Moldura(t: Tela, central: Central, demonstracao: Demonstracao, pedeP
                             Folha.DIGITAR -> TelaDigitar(central) { abre(Folha.APARELHO) }
                             Folha.TESTE -> TelaTeste(t, vazio, { vazio = it }, demonstracao)
                             Folha.CONFERENCIA -> TelaConferencia(t, central, { vai(Aba.SESSAO) }, { vai(Aba.PROGRAMAS) }, { vai(Aba.AJUSTAR) })
+                            Folha.MUSCULO -> TelaMusculo(t, central, pedaco)
                             null -> when (aba) {
-                                Aba.SESSAO -> if (semNada(t)) TelaInicio(central, caminhos) else TelaSessao(t, central) { vai(Aba.PROGRAMAS) }
+                                Aba.SESSAO -> if (semNada(t)) TelaInicio(central, caminhos) else TelaSessao(t, central, t.temPainel && !painelEmbaixo && !digitando, { altoDoVisor = it }, { abre(Folha.MUSCULO) }) { vai(Aba.PROGRAMAS) }
                                 Aba.AJUSTAR -> TelaAjustar(t, central) { vai(Aba.PROGRAMAS) }
                                 Aba.PROGRAMAS -> TelaProgramas(t, central) { vai(Aba.AJUSTAR) }
                                 Aba.REGISTRO -> TelaRegistro(t, central)
@@ -149,11 +174,13 @@ private fun Moldura(t: Tela, central: Central, demonstracao: Demonstracao, pedeP
         val pe: @Composable (Modifier) -> Unit = { m ->
             Column(m.background(c.folha), Arrangement.Bottom) {
                 /* embaixo e com altura limitada: um aviso que surge no meio da sessão não pode tirar o "+" de um canal de baixo do dedo */
-                if (!digitando) Column((if (deitado) Modifier.weight(1f, fill = false) else Modifier.heightIn(max = altura * if (apertado) 0.26f else 0.4f)).testTag("avisos").verticalScroll(rememberScrollState())) { Avisos(t, central, folha) }
+                if (!digitando) Column((if (deitado) Modifier.weight(1f, fill = false) else Modifier.heightIn(max = aviso)).testTag("avisos").verticalScroll(rememberScrollState())) { Avisos(t, central, folha) }
                 HorizontalDivider(thickness = 2.dp, color = c.linha)
-                /* a nota cede o lugar ao aviso: assim ele não cobre os botões do canal */
-                if (!digitando && folha != Folha.CONFERENCIA && t.vista.pedeToque) Contracao(t, central)
-                else if (!digitando && acao != null && (acao.faz != null || t.aviso == null)) BotaoDeAcao(acao)
+                if (painelEmbaixo) PainelDoEsforco(t, central, visor, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp)) { altoDoVisor = it }
+                /* a nota cede o lugar ao aviso: assim ele não cobre os botões do canal. Com o painel em cima ela fica, e com a altura dos botões de movimento: senão a escolha desceria */
+                if (!digitando && folha != Folha.CONFERENCIA && t.vista.pedeToque) Box(Modifier.onSizeChanged { altoDoToque = it.height }) { Contracao(t, central) }
+                else if (!digitando && acao != null && (acao.faz != null || t.aviso == null || painelEmbaixo))
+                    Box(if (painelEmbaixo) Modifier.heightIn(min = with(LocalDensity.current) { altoDoToque.toDp() }) else Modifier, Alignment.Center) { BotaoDeAcao(acao) }
                 PararTodos(t.vista.podeParar) { central.parar() }
                 if (!digitando) Abas(if (folha == null) aba else null, vai)
             }
@@ -168,7 +195,7 @@ private fun Moldura(t: Tela, central: Central, demonstracao: Demonstracao, pedeP
 
 private fun semNada(t: Tela) = t.numero == null && t.modo == Modo.NENHUM
 
-private fun acao(t: Tela, central: Central, folha: Folha?, vazio: Boolean, comecou: () -> Unit, abre: (Folha?) -> Unit): Acao? {
+private fun acao(t: Tela, central: Central, folha: Folha?, vazio: Boolean, comecou: () -> Unit, abre: (Folha?) -> Unit, podeIniciar: () -> Boolean): Acao? {
     val v = t.vista
     return when {
         folha == Folha.CONFERENCIA -> Acao("Voltar", principal = false) { abre(null) }
@@ -187,7 +214,8 @@ private fun acao(t: Tela, central: Central, folha: Folha?, vazio: Boolean, comec
                 else -> Acao("Fazer teste de partida") { abre(Folha.TESTE) }
             }
             Fase.TESTE -> if (folha == Folha.TESTE) Acao("Teste em andamento", false) {} else Acao("Ver o teste") { abre(Folha.TESTE) }
-            Fase.ARMADO -> Acao("Iniciar estímulo", v.podeIniciar) { if (central.iniciar()) abre(null) }
+            Fase.ARMADO -> if (t.leitorLivre) Acao("Iniciar estímulo", v.podeIniciar) { if (podeIniciar() && central.iniciar()) abre(null) }
+                else if (folha == Folha.MUSCULO) Acao(LENDO, false) {} else Acao("Ver a leitura") { abre(Folha.MUSCULO) }
             Fase.FALHA -> Acao("Reconhecer falha", v.podeReconhecer) { central.reconhecer() }
             /* o recado segura o lugar: sem ele, um segundo toque em "Iniciar" cairia no "+" de um canal */
             Fase.ATIVO, Fase.TERMINANDO -> Acao(PEDIDO, faz = null)
@@ -198,18 +226,20 @@ private fun acao(t: Tela, central: Central, folha: Folha?, vazio: Boolean, comec
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Topo(t: Tela, apertado: Boolean, aberto: Boolean, aparelho: () -> Unit) {
+private fun Topo(t: Tela, apertado: Boolean, aberto: Boolean, modifier: Modifier, aparelho: () -> Unit) {
     val c = LocalCores.current
     /* com energia nas saídas, ou sem saber, o topo inverte: dá para ver de longe */
     val ligado = t.vista.fase?.energizada == true || t.vista.semNoticia
     val tinta = if (ligado) c.sobreTinta else c.tinta
-    Column(Modifier.fillMaxWidth().background(if (ligado) c.tinta else c.folha).padding(16.dp, if (apertado) 4.dp else 8.dp)) {
+    Column(modifier.fillMaxWidth().background(if (ligado) c.tinta else c.folha).padding(16.dp, if (apertado) 4.dp else 8.dp)) {
         FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
             val letra = if (apertado) Letra.secao else Letra.titulo
             val titulo = @Composable { Texto(titulo(t), Modifier.padding(end = 12.dp).testTag("estado").semantics { heading(); liveRegion = LiveRegionMode.Polite }, letra, tinta) }
             /* com o estímulo ligado, o texto que muda não pode trocar de linha: empurraria os botões da corrente */
-            if (t.vista.fase == Fase.ATIVO) LugarFixo((if (t.vista.pedeToque) ESPERANDO else EM_ZERO) + "  ", letra, texto = titulo) else titulo()
-            tempo(t.vista)?.takeIf { t.vista.atual || !apertado }?.let { (texto, fala) -> LugarFixo(if (t.vista.fase == Fase.ATIVO) "Restam 60:00" else "", Letra.numero) { Texto(texto, Modifier.testTag("tempo").semantics { contentDescription = fala }, Letra.numero, tinta) } }
+            val painel = t.temPainel && !t.vista.parada.pedindo        /* com o painel, o topo tem a mesma altura do começo ao fim da sessão */
+            if (painel || t.vista.fase == Fase.ATIVO) LugarFixo(if (painel) ENCERRANDO else (if (t.vista.pedeToque) ESPERANDO else EM_ZERO) + "  ", letra, texto = titulo) else titulo()
+            if (painel && (!t.vista.atual || t.vista.fase != Fase.ATIVO)) Texto("Restam 60:00", Modifier.alpha(0f).clearAndSetSemantics {}, Letra.numero)
+            else tempo(t.vista)?.takeIf { t.vista.atual || !apertado }?.let { (texto, fala) -> LugarFixo(if (t.vista.fase == Fase.ATIVO) "Restam 60:00" else "", Letra.numero) { Texto(texto, Modifier.testTag("tempo").semantics { contentDescription = fala }, Letra.numero, tinta) } }
         }
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("aparelho").clickable(onClickLabel = if (aberto) "fechar a tela do aparelho" else "abrir a tela do aparelho", role = Role.Button, onClick = aparelho),
@@ -246,7 +276,7 @@ private fun Avisos(t: Tela, central: Central, folha: Folha?) {
     if (a != null) Faixa(a.titulo, a.texto, a.grave, "aviso") { Botao("Entendi", Modifier.fillMaxWidth().testTag("fecha-aviso")) { if (SystemClock.uptimeMillis() - surgiu >= 700) central.fechaAviso() } }
     if (a?.grave != true) {                                     /* um aviso grave aberto já fala disto */
         if (v.semNoticia) Faixa("Não sei se o aparelho parou", "Para garantir, aperte o botão vermelho da caixa.", true, "sem-noticia") { if (t.modo == Modo.NENHUM) Botao("Já apertei", Modifier.fillMaxWidth().testTag("ja-apertei")) { central.jaApertei() } }
-        else if (v.fase == Fase.FALHA && e != null) Faixa("O aparelho parou por falha", Motivo.recado(e.motivo, e.canalMotivo), true, "aviso-falha")
+        else if (v.fase == Fase.FALHA && e != null) Faixa("O aparelho parou por falha", e.recado, true, "aviso-falha")
     }
     v.recusa?.takeIf { folha != Folha.APARELHO }?.let { Faixa("O aparelho recusou a conexão", it.texto, tag = "aviso-recusa") }
     if (v.atual && e?.paradaApertada == true && v.fase != Fase.TESTE) Faixa("O botão de parada está apertado", soltarOBotao(v), tag = "parada-apertada")

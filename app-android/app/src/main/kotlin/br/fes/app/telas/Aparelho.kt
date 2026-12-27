@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -71,7 +72,15 @@ private fun ComoComecar(central: Central, caminhos: Caminhos) {
     Espaco(8.dp)
     Botao("Digitar o código", Modifier.fillMaxWidth().testTag("digitar-codigo"), faz = caminhos.digitar)
     Espaco(8.dp)
-    Botao("Ver a demonstração", Modifier.fillMaxWidth().testTag("demonstracao")) { central.demonstracao(); caminhos.sessao() }
+    Demonstracoes(central, caminhos)
+}
+
+/** Sem a caixa: a placa de hoje, ou a que também lê o músculo. */
+@Composable
+private fun Demonstracoes(central: Central, caminhos: Caminhos, pode: Boolean = true) {
+    Botao("Ver a demonstração", Modifier.fillMaxWidth().testTag("demonstracao"), pode) { central.demonstracao(); caminhos.sessao() }
+    Espaco(8.dp)
+    Botao("Demonstração com leitor de músculo", Modifier.fillMaxWidth().testTag("demonstracao-leitor"), pode) { central.demonstracao(comLeitor = true); caminhos.sessao() }
 }
 
 @Composable
@@ -102,7 +111,7 @@ fun TelaAparelho(t: Tela, central: Central, demonstracao: Demonstracao, pedePerm
         Texto("Você está na demonstração. Nenhum aparelho de verdade é comandado.")
         Espaco()
         Botao("Sair da demonstração", Modifier.fillMaxWidth().testTag("desligar")) { central.desliga() }
-        if (t.vista.ligacao == Ligacao.CONECTADA) Provocar(demonstracao)
+        if (t.vista.ligacao == Ligacao.CONECTADA) Provocar(t, demonstracao)
     } else if (t.numero == null) {
         Texto("Nenhum código guardado. Escolha como começar.")
         Espaco()
@@ -120,7 +129,7 @@ fun TelaAparelho(t: Tela, central: Central, demonstracao: Demonstracao, pedePerm
         Secao("Outras opções")
         val duvida = t.vista.podeParar
         if (duvida) { Texto("Não sei se o aparelho parou. Antes, reconecte, ou aperte o botão vermelho da caixa e toque em \"Já apertei\".", Modifier.testTag("duvida"), Letra.botao); Espaco(8.dp) }
-        Botao("Ver a demonstração", Modifier.fillMaxWidth().testTag("demonstracao"), !duvida) { central.demonstracao(); caminhos.sessao() }
+        Demonstracoes(central, caminhos, !duvida)
         Espaco(8.dp)
         ComPergunta("Esquecer este aparelho", "Para conectar de novo, será preciso ler o código outra vez. Esquecer?", "Esquecer", "esquecer", !duvida) { central.esqueceAparelho() }
     }
@@ -219,11 +228,16 @@ private fun UmAchado(a: Achado, central: Central) {
 
 /** Situações que a caixa fictícia sabe imitar. */
 @Composable
-private fun Provocar(d: Demonstracao) {
+private fun Provocar(t: Tela, d: Demonstracao) {
     Secao("Provocar situações")
+    if (t.vista.temLeitor) {
+        Texto("Fazer força com um músculo fictício, por canal. Faça na hora em que a tela pedir, e relaxe depois. No aprendizado, ele segue a tela sozinho:")
+        for (c in 0 until CANAIS) { Espaco(8.dp); Opcao("Fazer força no ${c + 1}", c in t.forca, "demo-forca-${c + 1}", papel = Role.Checkbox) { d.fazForca(c, c !in t.forca) } }
+        Espaco()
+    }
     BotaoDeMentira(d)
     Espaco()
-    Texto("Soltar e prender um eletrodo fictício. Como na placa, o aviso só aparece com 7 mA ou mais:")
+    Texto("Soltar e prender um eletrodo fictício. Como na placa, com pouca corrente o aviso pode não aparecer:")
     for (c in 0 until CANAIS) {
         Espaco(8.dp)
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {

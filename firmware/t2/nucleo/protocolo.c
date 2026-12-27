@@ -209,7 +209,9 @@ static void ordem(uint8_t tipo, uint32_t conta, uint32_t citado, const uint8_t *
             /* o canal soltou e está em zero, mas quem manda ainda não sabe: o que ele pediu para baixar chegaria aqui como subida */
             if (c.sem_contato && u16(d + 1) && (!p.contou[d[0]] || citado < p.contou[d[0]])) { r = R_ESTADO; break; }
         }
-        r = ordem_corrente(d[0], u16(d + 1) * 10u); break;
+        r = ordem_corrente(d[0], u16(d + 1) * 10u);
+        if (r == R_FEITO && u16(d + 1)) p.contou[d[0]] = 0;          /* se o canal soltar de novo antes do próximo ESTADO, dessa vez ninguém sabe ainda */
+        break;
     case T_DISPARAR:   if (n == 1) r = ordem_disparar(d[0]); break;
     case T_RECONHECER: if (n == 0) r = ordem_reconhecer(); break;
     case T_CALIBRAR:   if (n == 2) r = ordem_calibrar((int16_t)u16(d)); break;

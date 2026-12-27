@@ -63,7 +63,7 @@ private class Registro(
 @Serializable
 private class Arquivo(val formato: Int, val grupos: List<Grupo>, val precisao: Map<Precisao, String>, val palavras: String, val programas: List<Registro>)
 
-/** O que o estudo diz do pulso e dos tempos, em palavras, e o que ele não diz. Igual a "pulsos", em app-pc/programas.py. */
+/** O que o estudo diz do pulso e dos tempos, em palavras, e o que ele não diz. Igual a "pulsos", em app-pc/nucleo/src/programas.rs. */
 private fun Registro.pulsos(etapa: Int): String {
     val m = etapas.getOrNull(etapa)?.muda; val v = valores
     val valor = mapOf("hz" to (m?.hz ?: v.hz)?.toDouble(), "fase_us" to fase?.toDouble(), "subida" to (m?.subida ?: v.subida), "descida" to (m?.descida ?: v.descida), "ligado" to (m?.ligado ?: v.ligado),

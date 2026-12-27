@@ -1,0 +1,127 @@
+{"painel":1,"t":0,"parede":1766590000,"titulo":"Placa T2: bancada pelo PC","e":[["sorteia","cf7e29e78e55c1bb"],["sorteia","b2910a"],["portas",["COM7"]]],"v":{"energia":false,"defeito":false,"dialogo":null,"estudo":null,"titulo":"Placa T2: bancada pelo PC","por_cima":false,"parar":"Sem cabo: a parada é pelo botão da placa","cor_do_parar":"Cinza","nota":"","fase":{"texto":"Porta fechada","cor":"Clara"},"sobre":"Só para bancada, com carga artificial. Nunca com uma pessoa ligada à placa.","portas":{"itens":["Escolha a porta do adaptador","COM7"],"escolhido":0,"liga":true},"b_porta":{"texto":"Abrir a porta","liga":true},"t_chave":"Sem chave: dá para olhar e parar.","b_chave":{"texto":"Escolher a chave...","liga":true},"t_quem":"","b_comanda":{"texto":"Comandar por este PC","liga":false},"t_recusa":"","t_ensaio":"Digite os valores, ou copie os de um estudo.","b_programa":{"texto":"Escolher programa...","liga":true},"campos":[{"texto":"20","liga":true},{"texto":"200","liga":true},{"texto":"80","liga":true},{"texto":"300","liga":true},{"texto":"20","liga":true},{"texto":"0","liga":true},{"texto":"0","liga":true},{"texto":"0","liga":true}],"inclui":[{"sim":true,"liga":true},{"sim":false,"liga":true},{"sim":false,"liga":true}],"inicio":[{"texto":"0","liga":true},{"texto":"0","liga":true},{"texto":"0","liga":true}],"toque":{"sim":false,"liga":true},"t_sequencia":"Sem sequência: a corrente é ajustada à mão.","b_sequencia":{"texto":"Abrir sequência...","liga":true},"vazias":{"sim":false,"liga":false},"b_testa":{"texto":"Testar","liga":false},"carga":{"sim":false,"liga":false},"garra":{"sim":false,"liga":false},"b_arma":{"texto":"Armar","liga":false},"t_dica":"","b_inicia":{"texto":"Iniciar","liga":false},"b_reconhece":{"texto":"Reconhecer a falha","liga":false},"canais":[{"valor":"--","aviso":{"texto":"","cor":"Clara"},"barra":{"pode":false,"pedida":null,"agora":null,"ponto":null},"zera":false,"menos":false,"mais":false},{"valor":"--","aviso":{"texto":"","cor":"Clara"},"barra":{"pode":false,"pedida":null,"agora":null,"ponto":null},"zera":false,"menos":false,"mais":false},{"valor":"--","aviso":{"texto":"","cor":"Clara"},"barra":{"pode":false,"pedida":null,"agora":null,"ponto":null},"zera":false,"menos":false,"mais":false}],"t_toque":"Por toque: cada botão contrai uma vez","b_toque":[{"texto":"Canal 1","liga":false,"mostra":true},{"texto":"Canal 2","liga":false,"mostra":true},{"texto":"Canal 3","liga":false,"mostra":true}],"b_todos":{"texto":"Todos","liga":false},"b_solta":{"texto":"Soltar","liga":false},"t_numeros":"","leitor":null}}
+{"g":{"Frente":true}}
+{"g":{"EscolhePorta":1},"v":{"/portas/escolhido":1}}
+{"g":"AbreOuFecha","e":[["abre","COM7",0]],"diz":["12:26:40  Porta COM7 aberta. Confira se é a do cabo da J5."],"v":{"/parar":"PARAR TUDO  (sem notícia: use o botão da placa)","/cor_do_parar":"Escuro","/fase/texto":"SEM NOTÍCIA DA PLACA","/fase/cor":"Vermelho","/sobre":"Não dá para saber se há energia nas saídas. Confira a porta, o cabo e os 12 V.","/portas/liga":false,"/b_porta/texto":"Fechar a porta","/t_quem":"Só olhando."}}
+{"n":20,"e":[["envia","~AQwAAAAAAAAAAAAAAAAA8fY\n",0]]}
+{"n":20,"le":"~AZIAAAAAMwEA_wAjACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4tOZS5E2n8gAAAAAAAAAA8ac\n","v":{"/titulo":"Placa T3: bancada pelo PC","/parar":"PARAR TUDO  (Esc)","/cor_do_parar":"Vermelho","/fase/texto":"Parada, pronta para ordens","/fase/cor":"Verde","/sobre":"Ninguém no comando.","/t_numeros":"Entrada 12,0 V     PAR 5,10 V     SAI 5,76 V\nPulsos pulados: 0     Mensagens recusadas: 0","/leitor":{"esforco":{"sim":false,"liga":false},"tempos":[{"sim":false,"liga":false},{"sim":true,"liga":false},{"sim":false,"liga":false},{"sim":false,"liga":false}],"ordem":{"texto":"","cor":"Tinta"},"sinal":{"nivel":null,"ponto":null,"teto":null},"t_sinal":"","recado":{"texto":"Crie ou escolha um perfil: é nele que fica o que a placa aprender.","cor":"Clara"},"perfis":{"itens":["Nenhum perfil ainda"],"escolhido":0,"liga":false},"b_novo":{"texto":"Novo...","liga":true},"b_apaga":{"texto":"Apagar","liga":false},"nomeando":false,"nome":{"texto":"","liga":true},"b_guarda":{"texto":"Guardar","liga":true},"b_desiste":{"texto":"Desistir","liga":true},"movimentos":[{"mostra":true,"nome":{"texto":"Canal 1","cor":"Tinta"},"aprende":{"texto":"Aprender","liga":false},"prova":{"texto":"Provar","liga":false},"facil":{"texto":"Mais fácil","liga":false},"dificil":{"texto":"Mais difícil","liga":false},"de":"","quando":{"texto":"","cor":"Clara"}},{"mostra":true,"nome":{"texto":"Canal 2","cor":"Clara"},"aprende":{"texto":"Aprender","liga":false},"prova":{"texto":"Provar","liga":false},"facil":{"texto":"Mais fácil","liga":false},"dificil":{"texto":"Mais difícil","liga":false},"de":"","quando":{"texto":"Fora do ensaio.","cor":"Clara"}},{"mostra":true,"nome":{"texto":"Canal 3","cor":"Clara"},"aprende":{"texto":"Aprender","liga":false},"prova":{"texto":"Provar","liga":false},"facil":{"texto":"Mais fácil","liga":false},"dificil":{"texto":"Mais difícil","liga":false},"de":"","quando":{"texto":"Fora do ensaio.","cor":"Clara"}}]}}}
+{"x":3,"n":20}
+{"chave":["FES1:OL","TmUuRNp","_I3DZ4m","DicTZVC","ko6bQf1","wM"],"nome":"Sem chave: dá para olhar e parar."}
+{"n":20,"v":{"/b_comanda/liga":true}}
+{"x":4,"n":20}
+{"g":"Comanda","v":{"/b_chave/liga":false,"/t_quem":"Pedindo o comando...","/b_comanda/texto":"Desistir"}}
+{"n":20,"e":[["sorteia","cced008c2ec5a025"],["envia","~AQEAAAAAEM9-KeeOVcG7zO0AjC7FoCWGR_-aW35oSk9W\n",0]]}
+{"n":20,"le":"~AYEAAAAAGDi05lLkTafyK5AviRHoGBjM7QCMLsWgJYKHr0wOaJh5WpI\n","e":[["envia","~AQIBAAAAAGispcWHf32lOAY\n",0]]}
+{"n":20,"le":"~AZABAAAACgIAAQAAAAAAAACPYgGePD8gSc2u\n","e":[["envia","~AQMCAAAABAEAAABYQHTLyrv3CUYQ\n",0]],"diz":["12:26:40  Este PC está no comando."],"v":{"/sobre":"Este PC está no comando.","/b_porta/liga":false,"/t_quem":"","/b_comanda/texto":"Largar o comando","/vazias/liga":true,"/carga/liga":true,"/garra/liga":true}}
+{"x":5,"n":20}
+{"g":"NovoPerfil","efeitos":["FocoNoNome"],"v":{"/leitor/nomeando":true}}
+{"g":{"NomePerfil":"Pessoa A"},"v":{"/leitor/nome/texto":"Pessoa A"}}
+{"g":"GuardaPerfil","efeitos":["FocoNoParar"],"disco":{"perfis.json":"{\r\n \"formato\": 1,\r\n \"escolhido\": \"Pessoa A\",\r\n \"perfis\": [\r\n  {\r\n   \"nome\": \"Pessoa A\",\r\n   \"janela\": 5,\r\n   \"pontos\": {}\r\n  }\r\n ]\r\n}"},"v":{"/leitor/tempos/0/liga":true,"/leitor/tempos/1/liga":true,"/leitor/tempos/2/liga":true,"/leitor/tempos/3/liga":true,"/leitor/recado/texto":"Para aprender ou provar: marque \"Por toque\" no ensaio e arme a placa.","/leitor/perfis/itens":["Escolha um perfil","Pessoa A"],"/leitor/perfis/escolhido":1,"/leitor/perfis/liga":true,"/leitor/b_apaga/liga":true,"/leitor/nomeando":false,"/leitor/nome/texto":"","/leitor/movimentos/0/quando/texto":"Ainda não aprendido: contrai só por toque."}}
+{"antes":{"perfis.json":"{\r\n \"formato\": 1,\r\n \"escolhido\": \"Pessoa A\",\r\n \"perfis\": [\r\n  {\r\n   \"nome\": \"Pessoa A\",\r\n   \"janela\": 5,\r\n   \"pontos\": {\r\n    \":1\": {\r\n     \"canal\": 0,\r\n     \"gatilho\": 100,\r\n     \"repouso\": 20,\r\n     \"esforco\": 2000,\r\n     \"quando\": 1766590000\r\n    }\r\n   }\r\n  }\r\n ]\r\n}"}}
+{"g":{"Inclui":[2,true]},"v":{"/inclui/1/sim":true,"/leitor/movimentos/1/nome/cor":"Tinta","/leitor/movimentos/1/quando/texto":"Ainda não aprendido: contrai só por toque."}}
+{"g":{"PorToque":true},"v":{"/toque/sim":true,"/leitor/recado/texto":"Para aprender ou provar: arme a placa."}}
+{"g":{"Tempo":5},"v":{"/leitor/movimentos/0/facil/liga":true,"/leitor/movimentos/0/dificil/liga":true,"/leitor/movimentos/0/de":"lê o canal 1, ponto 10,0 µV","/leitor/movimentos/0/quando/texto":"Aprendido hoje, 12:26"}}
+{"g":{"Digita":["Ligado","4"]},"v":{"/campos/4/texto":"4"}}
+{"g":{"Digita":["Repouso","1"]},"v":{"/campos/5/texto":"1"}}
+{"g":{"Marca":["Carga",true]},"v":{"/carga/sim":true}}
+{"g":{"Marca":["Garra",true]},"v":{"/garra/sim":true,"/b_arma/liga":true}}
+{"g":"Arma","e":[["envia","~AQUDAAAAKQEAAAAUUAEyACwBAQHIAAAAACgAAAEByAAAAAAoAAAAAAAAAAAAAAAAuSJS1ROVBH8RvA\n",0]],"diz":["12:26:40  Armar: 20 Hz, fase de 200 µs, 300 s, canais 1, 2, por toque."],"v":{"/b_programa/liga":false,"/campos/0/liga":false,"/campos/1/liga":false,"/campos/2/liga":false,"/campos/3/liga":false,"/campos/4/liga":false,"/campos/5/liga":false,"/campos/6/liga":false,"/campos/7/liga":false,"/inclui/0/liga":false,"/inclui/1/liga":false,"/inclui/2/liga":false,"/inicio/0/liga":false,"/inicio/1/liga":false,"/inicio/2/liga":false,"/toque/liga":false,"/b_sequencia/liga":false,"/vazias/liga":false,"/carga/sim":false,"/carga/liga":false,"/garra/sim":false,"/garra/liga":false,"/b_arma/liga":false}}
+{"n":20,"le":"~AZACAAAACgUAAwAAAHnOAAAlLPk4O0ii2n_y\n","e":[["envia","~AQYEAAAABgIAAAB5ztjaHFgNK901-4g\n",0]]}
+{"n":20,"le":"~AZADAAAACgYABAAAAAAAAACmvj89tPYBaV8X\n","v":{"/b_programa/liga":true,"/campos/0/liga":true,"/campos/1/liga":true,"/campos/2/liga":true,"/campos/3/liga":true,"/campos/4/liga":true,"/campos/5/liga":true,"/campos/6/liga":true,"/campos/7/liga":true,"/inclui/0/liga":true,"/inclui/1/liga":true,"/inclui/2/liga":true,"/inicio/0/liga":true,"/inicio/1/liga":true,"/inicio/2/liga":true,"/toque/liga":true,"/b_sequencia/liga":true,"/vazias/liga":true,"/carga/liga":true,"/garra/liga":true}}
+{"n":20,"le":"~AZEEAAAAKgMA_wAzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACrtF1dKLtkYEL4\n~AZMFAAAALwAAAAAAHjIAABQA__88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIA9UTuDAlJ8B5XFA\n","v":{"/energia":true,"/por_cima":true,"/fase/texto":"Armando","/fase/cor":"Ambar","/b_programa/liga":false,"/campos/0/liga":false,"/campos/1/liga":false,"/campos/2/liga":false,"/campos/3/liga":false,"/campos/4/liga":false,"/campos/5/liga":false,"/campos/6/liga":false,"/campos/7/liga":false,"/inclui/0/liga":false,"/inclui/1/liga":false,"/inclui/2/liga":false,"/inicio/0/liga":false,"/inicio/1/liga":false,"/inicio/2/liga":false,"/toque/liga":false,"/b_sequencia/liga":false,"/vazias/liga":false,"/carga/liga":false,"/garra/liga":false,"/leitor/perfis/liga":false,"/leitor/b_novo/liga":false,"/leitor/b_apaga/liga":false,"/leitor/nome/liga":false,"/leitor/b_guarda/liga":false,"/leitor/b_desiste/liga":false}}
+{"x":9,"n":20}
+{"n":20,"le":"~AZEGAAAAKgQA_wAzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAL7HkU8uV-ADg08\n~AZMHAAAALwAAAAAAHjIAABQA__88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAJUL3ds3SoL6upg\n","v":{"/fase/texto":"Armada, corrente em zero","/b_inicia/liga":true,"/leitor/recado/texto":"Clique em \"Aprender\" no movimento. Nada contrai enquanto a placa aprende. \"Provar\" mostra se o esforço passa do ponto, também sem contrair.","/leitor/movimentos/0/aprende/liga":true,"/leitor/movimentos/0/prova/liga":true,"/leitor/movimentos/1/aprende/liga":true}}
+{"x":1,"n":20}
+{"n":20,"e":[["envia","~AQMFAAAABAYAAADUgxPhOtR1w6rc\n",0]]}
+{"x":4,"n":20}
+{"g":{"Prova":0},"e":[["envia","~AQ4GAAAACQYAAAAAAGQABfqi75thMtxpW40\n",0]],"efeitos":["FocoNoParar"],"v":{"/b_inicia/liga":false,"/leitor/tempos/0/liga":false,"/leitor/tempos/1/liga":false,"/leitor/tempos/2/liga":false,"/leitor/tempos/3/liga":false,"/leitor/ordem/texto":"Espere","/leitor/recado/texto":"","/leitor/movimentos/0/aprende/liga":false,"/leitor/movimentos/0/prova/texto":"Cancelar","/leitor/movimentos/0/prova/liga":false,"/leitor/movimentos/0/facil/liga":false,"/leitor/movimentos/0/dificil/liga":false,"/leitor/movimentos/1/aprende/liga":false}}
+{"n":20,"le":"~AZAIAAAACg4ABgAAAAAAAABFxXv5oXCK-tLq\n"}
+{"x":2,"n":20}
+{"n":20,"le":"~AZEJAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABNP67mGHKUKhA4\n~AZMKAAAALwEAAAAAHjIAABQA__88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAKVBia1WTD09iCg\n","v":{"/fase/texto":"Armada, lendo o músculo","/leitor/sinal/ponto":100.0,"/leitor/sinal/teto":200.0}}
+{"x":9,"n":20}
+{"n":20,"le":"~AZELAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANVQvJKluBcmN34\n~AZMMAAAALwEAAAAAHjIAABQA__88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAqPiHSL_2s271kA\n"}
+{"x":1,"n":20}
+{"n":20,"e":[["envia","~AQMHAAAABAsAAABTsqzF0IF2DsKI\n",0]]}
+{"x":7,"n":20}
+{"n":20,"le":"~AZENAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAO8IthGjCR-Z2HU\n~AZMOAAAALwMAAAAAHjIAABQA__88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAbY7ZasSci5Cm5A\n","v":{"/leitor/ordem/texto":"Faça força: 3 s","/leitor/ordem/cor":"Verde"}}
+{"x":9,"n":20}
+{"n":20,"le":"~AZEPAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADJneC-4Ad6SAqM\n~AZMQAAAALwMAAAAAHjIAABQAAAA8AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAYMu5BLSRc2TNFA\n","v":{"/leitor/sinal/nivel":0.0,"/leitor/t_sinal":"0% do ponto"}}
+{"n":20,"v":{"/leitor/movimentos/0/prova/liga":true}}
+{"x":1,"n":20}
+{"n":20,"e":[["envia","~AQMIAAAABA8AAABrLf4cZpnhnaNU\n",0]]}
+{"x":6,"n":20}
+{"n":20,"le":"~AZERAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGteTUICiqjp8rw\n~AZMSAAAALwMAAAAAHjIAABQAAQA8AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAmO_m26Q-uML9uw\n","v":{"/leitor/sinal/nivel":1.0,"/leitor/t_sinal":"1% do ponto"}}
+{"x":9,"n":20}
+{"n":20,"le":"~AZETAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbwYqc31NkbxRM\n~AZMUAAAALwMAAAAAHjIAABQAYwA8AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAC8ZfGDKSdDQ5zA\n","v":{"/leitor/sinal/nivel":99.0,"/leitor/t_sinal":"99% do ponto"}}
+{"x":3,"n":20}
+{"n":20,"e":[["envia","~AQMJAAAABBMAAAAl_Ew1xmBWE-5E\n",0]]}
+{"x":5,"n":20}
+{"n":20,"le":"~AZEVAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACzP685zK_hugqk\n~AZMWAAAALwMAAAAAHjIAABQAZAA8AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAb7AENKUw6pO8QA\n","v":{"/leitor/sinal/nivel":100.0,"/leitor/t_sinal":"100% do ponto"}}
+{"x":9,"n":20}
+{"n":20,"le":"~AZEXAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFmYZ4K8I9qL7a4\n~AZMYAAAALwMAAAAAHjIAABQAZQA8AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIARoowqfPrzUP4Ew\n","v":{"/leitor/sinal/nivel":101.0,"/leitor/t_sinal":"101% do ponto"}}
+{"x":4,"n":20}
+{"n":20,"e":[["envia","~AQMKAAAABBcAAADv1k78QwLnAlfU\n",0]]}
+{"x":4,"n":20}
+{"n":20,"le":"~AZEZAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANouJJWVkcrLEPc\n~AZMaAAAALwMAAAAAHjIAABQAyAA8AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAgEHyeh8V_bt4vg\n","v":{"/leitor/sinal/nivel":200.0,"/leitor/t_sinal":"200% do ponto"}}
+{"x":9,"n":20}
+{"n":20,"le":"~AZEbAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOb7ZRPr3BEab78\n~AZMcAAAALwMAAAAAHjIAABQAyQA8AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAs0yeuaVaqgW8xg\n","v":{"/leitor/sinal/nivel":201.0,"/leitor/t_sinal":"201% do ponto"}}
+{"x":4,"n":20}
+{"n":20,"e":[["envia","~AQMLAAAABBsAAACC028_a2T1EFQR\n",0]]}
+{"x":4,"n":20}
+{"n":20,"le":"~AZEdAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHea5chkVTGaAtk\n~AZMeAAAALwMAAAAAHjIAABQA5wM8AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAH547YHVNcRmKAw\n","v":{"/leitor/sinal/nivel":999.0,"/leitor/t_sinal":"999% do ponto"}}
+{"x":9,"n":20}
+{"n":20,"le":"~AZEfAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAN9nOXKre-GVSxc\n~AZMgAAAALwMAAAAAHjIAABQA6AM8AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAXvUmX3CqUYOrPQ\n","v":{"/leitor/sinal/nivel":1000.0,"/leitor/t_sinal":"10 vezes o ponto"}}
+{"x":5,"n":20}
+{"n":20,"e":[["envia","~AQMMAAAABB8AAADkgV6N77B-irSi\n",0]]}
+{"x":3,"n":20}
+{"n":20,"le":"~AZEhAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgKdYFM40FlhvA\n~AZMiAAAALwMAAAAAHjIAABQA6QM8AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAfEKxBORz9dzlcQ\n","v":{"/leitor/sinal/nivel":1001.0}}
+{"x":9,"n":20}
+{"n":20,"le":"~AZEjAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPevkZxN_pzSG4I\n~AZMkAAAALwMAAAAAHjIAABQATAQ8AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAbZHo8Y4nWKOWmQ\n","v":{"/leitor/sinal/nivel":1100.0,"/leitor/t_sinal":"11 vezes o ponto"}}
+{"x":6,"n":20}
+{"n":20,"e":[["envia","~AQMNAAAABCMAAAB-9xxNU3JPh0JK\n",0]]}
+{"x":2,"n":20}
+{"n":20,"le":"~AZElAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZu9lO9um_747k\n~AZMmAAAALwMAAAAAHjIAABQA_v88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAz8m_5OYGUjzAbg\n","v":{"/leitor/sinal/nivel":65534.0,"/leitor/t_sinal":"655 vezes o ponto"}}
+{"x":9,"n":20}
+{"n":20,"le":"~AZEnAAAAKgQA_wAzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYGOn-AcA1Ug84\n~AZMoAAAALwACAQAAHjIAAGMA_v88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAf6eNaIht8LHJuQ\n","v":{"/fase/texto":"Armada, corrente em zero","/b_inicia/liga":true,"/leitor/tempos/0/liga":true,"/leitor/tempos/1/liga":true,"/leitor/tempos/2/liga":true,"/leitor/tempos/3/liga":true,"/leitor/ordem/texto":"","/leitor/ordem/cor":"Tinta","/leitor/sinal/nivel":null,"/leitor/sinal/ponto":null,"/leitor/sinal/teto":null,"/leitor/t_sinal":"","/leitor/recado/texto":"O tempo acabou. O sinal chegou a 99% do ponto. Toque para tentar de novo.","/leitor/recado/cor":"Tinta","/leitor/movimentos/0/prova/texto":"Provar","/leitor/movimentos/0/prova/liga":false,"/leitor/movimentos/0/facil/liga":true,"/leitor/movimentos/0/dificil/liga":true}}
+{"x":7,"n":20}
+{"n":20,"e":[["envia","~AQMOAAAABCcAAADxr_pVXMucmE08\n",0]]}
+{"x":1,"n":20}
+{"n":20,"le":"~AZEpAAAAKgQA_wAzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADi0s08Q7JBNqtU\n~AZMqAAAALwACAQAAHjIAAGMA_v88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIA470TjQ38Q2xn4w\n"}
+{"x":9,"n":20}
+{"n":20,"le":"~AZErAAAAKgQA_wAzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOpRdsuyg0SbPNM\n~AZMsAAAALwACAQAAHjIAAGMA_v88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAIMiY7VNfAuXrdQ\n"}
+{"x":8,"n":20}
+{"n":20,"e":[["envia","~AQMPAAAABCsAAAAifuFE9fwqmd-3\n",0]]}
+{"n":20,"le":"~AZEtAAAAKgQA_wAzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAN7PSaM2FTQTzt4\n~AZMuAAAALwACAQAAHjIAAGMA_v88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAtS3H7ck7eAPp3A\n"}
+{"x":5,"n":20}
+{"n":20,"v":{"/leitor/movimentos/0/aprende/liga":true,"/leitor/movimentos/0/prova/liga":true,"/leitor/movimentos/1/aprende/liga":true}}
+{"x":3,"n":20}
+{"n":20,"le":"~AZEvAAAAKgQA_wAzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAN9q-Alw9f7MIJc\n~AZMwAAAALwACAQAAHjIAAGMA_v88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAJbpINH5f1qLNTw\n"}
+{"x":2,"n":20}
+{"g":{"Prova":0},"e":[["envia","~AQ4QAAAACS8AAAAAAGQABRmLKJ-2QHc1pvA\n",0]],"efeitos":["FocoNoParar"],"v":{"/b_inicia/liga":false,"/leitor/tempos/0/liga":false,"/leitor/tempos/1/liga":false,"/leitor/tempos/2/liga":false,"/leitor/tempos/3/liga":false,"/leitor/ordem/texto":"Espere","/leitor/recado/texto":"","/leitor/recado/cor":"Clara","/leitor/movimentos/0/aprende/liga":false,"/leitor/movimentos/0/prova/texto":"Cancelar","/leitor/movimentos/0/prova/liga":false,"/leitor/movimentos/0/facil/liga":false,"/leitor/movimentos/0/dificil/liga":false,"/leitor/movimentos/1/aprende/liga":false}}
+{"n":20,"le":"~AZAxAAAACg4AEAAAAAAAAAARKfDe4Vs3DssN\n"}
+{"x":6,"n":20}
+{"n":20,"le":"~AZEyAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE4BpMT2EMyiq54\n~AZMzAAAALwECAQAAHjIAAGMA_v88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAhQBf-6m0ei6mFQ\n","e":[["envia","~AQMRAAAABDIAAABgYViu4rmGWK5E\n",0]],"v":{"/fase/texto":"Armada, lendo o músculo","/leitor/sinal/nivel":65534.0,"/leitor/sinal/ponto":100.0,"/leitor/sinal/teto":200.0,"/leitor/t_sinal":"655 vezes o ponto"}}
+{"x":9,"n":20}
+{"n":20,"le":"~AZE0AAAAKgQA_wAzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOs46dTna_dBqjY\n~AZM1AAAALwACAgAAHjIAAGQA_v88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAHDhDg51sWSeaxA\n","v":{"/fase/texto":"Armada, corrente em zero","/b_inicia/liga":true,"/leitor/tempos/0/liga":true,"/leitor/tempos/1/liga":true,"/leitor/tempos/2/liga":true,"/leitor/tempos/3/liga":true,"/leitor/ordem/texto":"","/leitor/sinal/nivel":null,"/leitor/sinal/ponto":null,"/leitor/sinal/teto":null,"/leitor/t_sinal":"","/leitor/recado/texto":"O tempo acabou. O sinal chegou ao ponto, mas não o bastante. Relaxe bem antes e, na hora da força, segure um pouco mais.","/leitor/recado/cor":"Tinta","/leitor/movimentos/0/prova/texto":"Provar","/leitor/movimentos/0/facil/liga":true,"/leitor/movimentos/0/dificil/liga":true}}
+{"x":9,"n":20}
+{"n":20,"le":"~AZE2AAAAKgQA_wAzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADjeE_wlHw1h3aQ\n~AZM3AAAALwACAgAAHjIAAGQA_v88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAytuhLuJbmtF8xQ\n"}
+{"n":20,"e":[["envia","~AQMSAAAABDYAAACPI0PL1mDujiC7\n",0]]}
+{"x":8,"n":20}
+{"n":20,"le":"~AZE4AAAAKgQA_wAzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHsuy0VBF77oHgw\n~AZM5AAAALwACAgAAHjIAAGQA_v88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAweIRV-4Ar0br5g\n"}
+{"x":9,"n":20}
+{"n":20,"le":"~AZE6AAAAKgQA_wAzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADQy-c4HuQJEC6Y\n~AZM7AAAALwACAgAAHjIAAGQA_v88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAu1eCIjT-Mmmjlw\n"}
+{"x":1,"n":20}
+{"n":20,"e":[["envia","~AQMTAAAABDoAAAAvQaIWCNpdq1A8\n",0]]}
+{"x":2,"n":20}
+{"n":20,"v":{"/leitor/movimentos/0/aprende/liga":true,"/leitor/movimentos/0/prova/liga":true,"/leitor/movimentos/1/aprende/liga":true}}
+{"x":4,"n":20}
+{"n":20,"le":"~AZE8AAAAKgQA_wAzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJbHr-9OaKgA700\n~AZM9AAAALwACAgAAHjIAAGQA_v88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAJ-WIn5AtX7Mz_Q\n"}
+{"x":8,"n":20}
+{"g":{"Prova":0},"e":[["envia","~AQ4UAAAACTwAAAAAAGQABdFdJNU1e6Tn3gk\n",0]],"efeitos":["FocoNoParar"],"v":{"/b_inicia/liga":false,"/leitor/tempos/0/liga":false,"/leitor/tempos/1/liga":false,"/leitor/tempos/2/liga":false,"/leitor/tempos/3/liga":false,"/leitor/ordem/texto":"Espere","/leitor/recado/texto":"","/leitor/recado/cor":"Clara","/leitor/movimentos/0/aprende/liga":false,"/leitor/movimentos/0/prova/texto":"Cancelar","/leitor/movimentos/0/prova/liga":false,"/leitor/movimentos/0/facil/liga":false,"/leitor/movimentos/0/dificil/liga":false,"/leitor/movimentos/1/aprende/liga":false}}
+{"n":20,"le":"~AZA-AAAACg4AFAAAAAAAAAAz7Tnd5A--Bmz7\n"}
+{"n":20,"le":"~AZE_AAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE4WGounCJJEd24\n~AZNAAAAALwECAgAAHjIAAGQA_v88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIA2mRQFmwmVLE2yw\n","v":{"/fase/texto":"Armada, lendo o músculo","/leitor/sinal/nivel":65534.0,"/leitor/sinal/ponto":100.0,"/leitor/sinal/teto":200.0,"/leitor/t_sinal":"655 vezes o ponto"}}
+{"x":2,"n":20}
+{"n":20,"e":[["envia","~AQMVAAAABD8AAACnpDfITzOLcepz\n",0]]}
+{"x":6,"n":20}
+{"n":20,"le":"~AZFBAAAAKgQA_wBzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADayYkraWoT2Jt4\n~AZNCAAAALwECAgAAHjIAAGQA_v88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIA7Fq4uvLXmCwklg\n"}
+{"x":9,"n":20}
+{"n":20,"le":"~AZFDAAAAKgQA_wAzACwB4C7sE4AWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIDLb7-yFHVpRmE\n~AZNEAAAALwACAwAAHjIAAGMA_v88AIwBFAB4ADIA__88AIwBFAB4ADIA__88AIwBFAB4ADIAhuxU7Oakt_lXNw\n","v":{"/fase/texto":"Armada, corrente em zero","/b_inicia/liga":true,"/leitor/tempos/0/liga":true,"/leitor/tempos/1/liga":true,"/leitor/tempos/2/liga":true,"/leitor/tempos/3/liga":true,"/leitor/ordem/texto":"","/leitor/sinal/nivel":null,"/leitor/sinal/ponto":null,"/leitor/sinal/teto":null,"/leitor/t_sinal":"","/leitor/recado/texto":"O tempo acabou. O sinal chegou a 99% do ponto. Toque para tentar de novo. Se preferir, aprenda de novo.","/leitor/recado/cor":"Tinta","/leitor/movimentos/0/prova/texto":"Provar","/leitor/movimentos/0/facil/liga":true,"/leitor/movimentos/0/dificil/liga":true}}

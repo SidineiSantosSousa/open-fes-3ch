@@ -9,6 +9,7 @@ import kotlin.concurrent.thread
 
 /* Placa simulada em tempo real, para usar com o emulador do Android, que a vê em 10.0.2.2:7700.
      ./gradlew :nucleo:placaNaRede --console=plain -q
+   Com -Pt3 no fim, é a placa que lê o músculo, com uma pessoa de mentira ligada nela.
    Porta 7700: os bytes do rádio. Abrir a conexão é o celular conectar; fechar é a conexão cair.
    Porta 7701 e o próprio teclado: uma ordem por linha, da tabela abaixo.
    Só atende neste computador. A chave é a da placa simulada, igual em toda parte: não serve para aparelho de verdade. */
@@ -31,7 +32,17 @@ private val AJUDA = """
     fim          encerra
 """.trimIndent()
 
-private class Pedido(val texto: String, val responde: (String) -> Unit)
+private val AJUDA_T3 = """
+    forca C N    a pessoa faz esta força no canal C agora, em décimos de µV; 0 relaxa
+    repouso C N  sinal com o músculo parado, em décimos de µV
+    obedece C N  a pessoa segue sozinha o aprendizado, com esta força; 0 não segue
+    rede C N     interferência de 60 Hz, em µV
+    leitor C N   1: o leitor do canal responde; 0: não
+    leitura      o que a placa sabe do músculo
+""".trimIndent()
+private val CANAL = listOf("1", "2", "3")
+
+private class Comando(val texto: String, val responde: (String) -> Unit)
 
 /** Uma conexão TCP no lugar da conexão Bluetooth. Lê numa linha própria: só assim se sabe que o outro lado fechou. */
 private class Celular(private val s: Socket) {
@@ -56,19 +67,21 @@ private fun atende(porta: Int, cada: (Socket) -> Unit) {
 }
 
 fun main() {
-    val pedidos = LinkedBlockingQueue<Pedido>(); val chegou = LinkedBlockingQueue<Celular>()
+    val t3 = System.getProperty("placa.viva.t3") != null
+    val pedidos = LinkedBlockingQueue<Comando>(); val chegou = LinkedBlockingQueue<Celular>()
     atende(7700) { chegou.put(Celular(it)) }
     atende(7701) { s -> thread(isDaemon = true) {
-        try { s.use { val sai = it.getOutputStream(); it.getInputStream().bufferedReader().forEachLine { l -> pedidos.put(Pedido(l) { r -> try { sai.write("$r\n".toByteArray()) } catch (_: IOException) {} }) } } } catch (_: IOException) {}
+        try { s.use { val sai = it.getOutputStream(); it.getInputStream().bufferedReader().forEachLine { l -> pedidos.put(Comando(l) { r -> try { sai.write("$r\n".toByteArray()) } catch (_: IOException) {} }) } } } catch (_: IOException) {}
     } }
-    thread(isDaemon = true) { generateSequence(::readlnOrNull).forEach { pedidos.put(Pedido(it, ::println)) } }
-    PlacaViva().use { placa ->
-        println("Placa simulada em 127.0.0.1:7700; ordens em 127.0.0.1:7701 ou aqui.\n${placa.chave().texto()}\n$AJUDA")
-        Ponte(placa).roda(pedidos, chegou)
+    thread(isDaemon = true) { generateSequence(::readlnOrNull).forEach { pedidos.put(Comando(it, ::println)) } }
+    PlacaViva(t3).use { placa ->
+        val ajuda = if (t3) "$AJUDA\n$AJUDA_T3" else AJUDA
+        println("Placa simulada em 127.0.0.1:7700; ordens em 127.0.0.1:7701 ou aqui.\n${placa.chave().texto()}\n$ajuda")
+        Ponte(placa, ajuda).roda(pedidos, chegou)
     }
 }
 
-private class Ponte(private val placa: PlacaViva) {
+private class Ponte(private val placa: PlacaViva, private val ajuda: String) {
     private var agora = placa.anda(PASSO)
     private val inicio = System.nanoTime() / 1_000_000 - agora.ms
     private val depois = mutableListOf<Pair<Long, String>>()
@@ -78,7 +91,7 @@ private class Ponte(private val placa: PlacaViva) {
 
     private fun solta() { placa.manda("solta"); celular?.fecha(); celular = null; conectado = false }
 
-    fun roda(pedidos: LinkedBlockingQueue<Pedido>, chegou: LinkedBlockingQueue<Celular>) {
+    fun roda(pedidos: LinkedBlockingQueue<Comando>, chegou: LinkedBlockingQueue<Celular>) {
         var antes = ""
         while (!fim) {
             while (true) { val p = pedidos.poll() ?: break; p.responde(ordem(p.texto.trim().split(Regex("\\s+")))) }
@@ -99,7 +112,7 @@ private class Ponte(private val placa: PlacaViva) {
         }
     }
 
-    private fun resumo() = "${agora.fase}, motivo ${agora.motivo}, passo ${agora.passo}, ilhas ${if (agora.ilhas) "ligadas" else "desligadas"}, celular ${if (agora.conectado) "conectado" else "solto"}"
+    private fun resumo() = "${agora.fase}, motivo ${agora.motivo}, passo ${agora.passo}, ilhas ${if (agora.ilhas) "ligadas" else "desligadas"}, celular ${if (agora.conectado) "conectado" else "solto"}" + (agora.musculo?.let { ", leitor ${it.fase}, última janela ${it.fim}" } ?: "")
 
     private fun ordem(l: List<String>): String {
         val n = l.drop(1)
@@ -112,18 +125,24 @@ private class Ponte(private val placa: PlacaViva) {
             "religa" -> placa.manda("religa")
             "fim" -> fim = true
             "ohms" -> {
-                val canais = if (n.size == 2) listOf(n[0]) else listOf("1", "2", "3")
-                if (n.size !in 1..2 || canais.any { it !in listOf("1", "2", "3") } || n.last().toIntOrNull() !in 0..1_000_000) return "Use: ohms N ou ohms CANAL N"
+                val canais = if (n.size == 2) listOf(n[0]) else CANAL
+                if (n.size !in 1..2 || canais.any { it !in CANAL } || n.last().toIntOrNull() !in 0..1_000_000) return "Use: ohms N ou ohms CANAL N"
                 for (c in canais) placa.manda("ohms $c ${n.last()}")
             }
             "defeito" -> {
                 if (!Regex("[a-z0-9_]+ [0-9]{1,6}( [1-3])?").matches(n.joinToString(" ")) || n[0] !in DEFEITOS) return "Use: defeito NOME VALOR [CANAL]. Nomes: ${DEFEITOS.joinToString(" ")}"
                 placa.manda("defeito " + n.joinToString(" "))
             }
+            "forca", "repouso", "obedece", "rede", "leitor" -> {
+                if (agora.musculo == null) return "Só com a placa que lê o músculo: abra com -Pt3"
+                if (n.size != 2 || n[0] !in CANAL || n[1].toIntOrNull() !in 0..1_000_000) return "Use: ${l[0]} CANAL N"
+                placa.manda(l.joinToString(" "))
+            }
+            "leitura" -> return agora.musculo?.toString() ?: "Só com a placa que lê o músculo: abra com -Pt3"
             "chave" -> return placa.chave().texto()
             "estado" -> return resumo() + "\npulsos ${agora.pulsos}; corrente escolhida ${agora.alvo} e pedida agora ${agora.agora}, em µA; infrações ${agora.infracoes} ${agora.primeira}"
             "" -> return ""
-            else -> return AJUDA
+            else -> return ajuda
         }
         return "ok"
     }

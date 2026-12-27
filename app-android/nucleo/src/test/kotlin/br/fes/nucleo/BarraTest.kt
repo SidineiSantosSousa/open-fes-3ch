@@ -155,7 +155,7 @@ class BarraTest : ComPlaca() {
         testado(); ativo(); comeca(0); arrasta(0, 3000); ate(3500, "12 mA") { agora.alvo[0] >= 12000 }; val n = eventos.size
         placa.manda("ohms 1 0"); ate(1500, "avisar") { ultimo<Evento.Soltou>()?.canal == 0 }; assertNull(vista.destino[0]); assertEquals(0, vista.corrente[0]); val depois = eventos.drop(n); assertTrue("$depois", depois.first() is Evento.Corrente && depois.last() == Evento.Soltou(0) && depois.count { it is Evento.Corrente } == 1)
         placa.manda("ohms 1 500"); anda(15000); assertEquals("não volta a subir sozinho", 0, agora.alvo[0]); comeca(0); arrasta(0, 500); ate(3000, "por ordem nova sobe") { agora.alvo[0] == 5000 }; anda(300); assertFalse(vista.estado!!.canais[0].solto)
-        /* solto desde o começo: descoberto a 7 mA, em qualquer instante entre duas ordens da barra */
+        /* solto desde o começo: descoberto logo depois dos 6 mA, em qualquer instante entre duas ordens da barra */
         placa.manda("ohms 1 0"); repeat(6) { k -> comeca(0); anda(40 * k); arrasta(0, 3000); ate(500, "ordem aceita apaga o aviso") { !agora.solto(0) }; ate(4000, "descobrir") { agora.solto(0) }; anda(600); assertNull("$k", vista.destino[0]); anda(2000); assertEquals("$k", 0, agora.alvo[0]); assertTrue(vista.estado!!.canais[0].solto) }
         placa.manda("ohms 1 500"); placa.manda("ohms 2 2400"); comeca(1); arrasta(1, 4000); ate(30000, "faltar tensão") { ultimo<Evento.Saturou>()?.canal == 1 }; assertNull(vista.destino[1]); ate(400, "o ESTADO contar também") { !vista.podeEscolher(1) }; val ficou = agora.alvo[1]; anda(15000); assertEquals(ficou, agora.alvo[1]); assertTrue("$ficou", ficou in 12000..15500)
         /* no limite a barra só desce; depois de descer, vale escolher de novo */

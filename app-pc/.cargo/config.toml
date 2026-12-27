@@ -1,0 +1,6 @@
+[build]
+target-dir = "build"
+
+# O programa não pede biblioteca da Microsoft. A pilha maior é para o desenho da janela, que sem otimização passa de 1 MB.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static", "-C", "link-arg=/STACK:8000000"]

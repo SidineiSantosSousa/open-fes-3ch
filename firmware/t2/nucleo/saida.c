@@ -210,12 +210,19 @@ static uint32_t forca(uint8_t i)
 /* SATUROU acende quando a corrente pedida não é alcançada. O circuito não diz se falta tensão ou se o eletrodo soltou.
    Primeira vez: o canal volta para 95% do maior valor que já foi entregue, avisa e não deixa subir.
    Se continua saturando ali, ou se nunca entregou nada, o contato mudou: zera o canal.
-   Nas rampas o circuito anda atrasado do pedido, por isso ali só vale bem abaixo do que já foi entregue. */
+   Nas rampas o circuito anda atrasado do pedido, por isso ali só vale bem abaixo do que já foi entregue.
+   Abaixo de SATUROU_MIN_UA não há valor menor para tentar: zera direto. É o que para o canal se Qx16 perde a solda, porque aí o circuito pede o máximo com qualquer pedido. */
 static void contato(uint8_t i, bool saturou)
 {
     uint32_t ua = s.c[i].agora;
     int32_t firme = s.c[i].f2, dif = (int32_t)ua - firme;
-    if (ua < SATUROU_MIN_UA) { s.c[i].regula = 0; return; }       /* a conta de pulsos ruins atravessa as rampas: com poucos pulsos por ciclo, só assim ela enche */
+    if (ua < SATUROU_MIN_UA) {                                   /* com pouco pedido, o aviso apagado não prova nada. Aceso, vale: a corrente não é a pedida */
+        s.c[i].regula = 0;
+        if (!saturou) { if (s.c[i].satura && s.c[i].alvo < SATUROU_MIN_UA) s.c[i].satura--; return; }      /* na rampa de um pedido maior não desconta: com poucos pulsos por ciclo, só assim a conta enche */
+        s.c[i].satura += 2;
+        if (s.c[i].satura >= 2 * SATUROU_PULSOS) { zera_canal(i); s.c[i].sem_contato = true; }
+        return;
+    }
     if (!saturou) {                                              /* pulso bom desconta metade: mau contato intermitente também acumula */
         if (s.c[i].satura) s.c[i].satura--;
         if (s.c[i].regula < PROVADO_PULSOS) { s.c[i].regula++; return; }

@@ -10,7 +10,8 @@ Programas de estimulação da mão depois do AVC, copiados de estudos publicados
 |---|---|
 | [programas.json](programas.json) | os programas. O [aplicativo](../app-android), o [programa do PC](../app-pc) e a lista leem este arquivo |
 | [braco.json](braco.json) | o desenho do antebraço e da mão, feito para este projeto por [braco.py](braco.py) |
-| [desenhos.py](desenhos.py) | gera os desenhos da pasta [imagens](imagens) e a [LISTA.md](LISTA.md) |
+| [desenhos.py](desenhos.py) | gera os desenhos da pasta [imagens](imagens) |
+| [LISTA.md](LISTA.md) | a página com os programas e os desenhos. Quem a escreve é o [programa do PC](../app-pc/nucleo/examples/lista.rs) |
 
 A placa não conhece os programas. Ela recebe só os números, confere cada um e recusa o que passa dos limites dela. O protocolo está em [../protocolo](../protocolo).
 
@@ -48,7 +49,7 @@ Quase todo estudo diz só o nome do músculo. Nesse caso o lugar veio de outra f
 
 ## Programas por toque
 
-Em três destes programas a contração não vinha em ciclo: começava pelo sinal elétrico do músculo, pelo sinal do cérebro ou por um gesto de outra parte do corpo. Esta placa não lê nenhum deles. Aqui, um toque no celular ou no PC faz uma contração. **Nenhum dos três estudos testou isso**, e cada programa avisa.
+Em três destes programas a contração não vinha em ciclo: começava pelo sinal elétrico do músculo, pelo sinal do cérebro ou por um gesto de outra parte do corpo. A placa T2 não lê nenhum deles. A T3, a próxima versão da placa, só lê o do músculo; a cópia pública do projeto ainda não traz o circuito nem o programa dela. Aqui, um toque no celular ou no PC faz uma contração. **Nenhum dos três estudos testou isso**, e cada programa avisa.
 
 ## O que ficou de fora
 
@@ -63,4 +64,6 @@ Em três destes programas a contração não vinha em ciclo: começava pelo sina
 
 1. Edite `programas.json`. Tempos em segundos, `ligado` com as rampas. O que o artigo não diz não se escreve. O que ele dá em dois extremos vai em `faixas`. Quando o aparelho não chega ao valor do artigo, explique em `notas`, numa frase.
 2. Em `eletrodos`, `x` e `y` são milímetros no desenho da mão direita: `x` a partir do meio do punho, negativo do lado do polegar; `y` a partir da ponta do dedo médio. Para achar um músculo a partir de "% do cotovelo ao punho" e "% da volta do braço", use `python desenhos.py onde 33 22`.
-3. Rode `python desenhos.py`, com a pasta [app-pc](../app-pc) ao lado, e depois os testes do aplicativo e do PC. Eles conferem se a placa aceita cada programa, em todas as etapas.
+3. Rode `python desenhos.py`, para os desenhos, e na pasta [app-pc](../app-pc) `cargo run --example lista`, para a página [LISTA.md](LISTA.md). Depois compile de novo o aplicativo e o programa do PC, que levam `programas.json` e `braco.json` dentro, e rode os testes deles: conferem se a placa aceita cada programa, em todas as etapas.
+
+Para o `desenhos.py` serve qualquer Python 3, também o que vem com o KiCad.

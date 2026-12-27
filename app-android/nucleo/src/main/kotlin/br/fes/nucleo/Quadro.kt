@@ -6,7 +6,8 @@ import java.util.Base64
 object Tipo {
     const val OLA = 1; const val CONFIRMA = 2; const val VIVO = 3; const val TESTAR = 4; const val PROGRAMA = 5; const val ARMAR = 6
     const val INICIAR = 7; const val CORRENTE = 8; const val PARAR = 9; const val RECONHECER = 10; const val CALIBRAR = 11; const val DISPARAR = 13
-    const val DESAFIO = 0x81; const val RECUSA = 0x82; const val RESPOSTA = 0x90; const val ESTADO = 0x91
+    /** Só a placa que lê o músculo conhece estas duas e manda LEITURA. */ const val ESCUTAR = 14; const val ENSINAR = 15
+    const val DESAFIO = 0x81; const val RECUSA = 0x82; const val RESPOSTA = 0x90; const val ESTADO = 0x91; const val LEITURA = 0x93
 }
 
 const val SENTIDO_APP = 'A'

@@ -1,13 +1,14 @@
 package br.fes.nucleo
 
 /** Aparelho de mentira, só para demonstração: deixa experimentar o app sem a placa. Não há saída nenhuma.
-    Fala o mesmo protocolo e segue os estados, prazos e respostas de firmware/t2/nucleo. O que é mais simples que lá:
-    pareamento sempre aberto, tensões fixas, teste de partida que só depende do botão, filtros do pedido sem atraso.
+    Fala o mesmo protocolo e segue os estados, prazos e respostas de firmware/t2/nucleo ou, com [comLeitor], de firmware/t3/nucleo. O que é mais simples que lá:
+    pareamento sempre aberto, tensões fixas, teste de partida que só depende do botão, filtros do pedido sem atraso, sinal do músculo inventado.
     Tudo na mesma linha de execução do [Controle]. O que chega só é tratado no [tique], então [envia] pode entregar direto a [Controle.recebe]. */
 class AparelhoFicticio(
     private val chave: Chave,
     private val sorteia: (Int) -> ByteArray,
     private val agora: () -> Long,
+    /** Ser a placa que lê o músculo. */ comLeitor: Boolean = false,
     private val envia: (ByteArray) -> Unit,
 ) {
     /** Como veio em PROGRAMA. Tempos em ms. */
@@ -83,6 +84,13 @@ class AparelhoFicticio(
     private var someTotal = 0
     private var pulsou = false
 
+    /* leitor de músculo; nulo na placa que não tem */
+    private val musculo = if (comLeitor) MusculoFicticio() else null
+    private var pulso = false                                   /* saiu um pulso desde a última pergunta do leitor */
+    private var leituraMs = 0
+    private var leituraResta = 0
+    private var leituraFase = FaseLeitura.PARADO; private var leituraNumero = 0      /* os da última volta */
+
     /* ---- rádio ---- */
 
     fun conectou() { ligado = true }
@@ -104,8 +112,16 @@ class AparelhoFicticio(
     /** Botão de parada da caixa. Um toque curto, entre dois tiques, também conta. */
     fun botaoParada(apertado: Boolean) { tique(); paradaApertada = apertado }
 
-    /** Abaixo de 7 mA o aparelho não percebe que o eletrodo soltou, como a placa. */
-    fun eletrodoSolto(canal: Int, solto: Boolean) { eletrodoSolto[canal] = solto }
+    /** Até 6 mA o aparelho não percebe que o eletrodo soltou. A placa também pode não perceber abaixo de 7. O leitor de músculo percebe sempre: vê interferência demais. */
+    fun eletrodoSolto(canal: Int, solto: Boolean) { eletrodoSolto[canal] = solto; musculo?.pessoas?.get(canal)?.solto = solto }
+
+    /** A pessoa de mentira faz força neste canal, ou relaxa. No aprendizado ela segue a tela sozinha, sem precisar disto. */
+    fun fazForca(canal: Int, sim: Boolean) { musculo?.pessoas?.get(canal)?.let { it.forca = if (sim) forcas[canal] else 0 } }
+    private val forcas = IntArray(CANAIS) { 200 }
+    /** Troca o sinal de um canal, em décimos de µV: com o músculo parado e com força. [obedece] falso: a pessoa não acompanha o aprendizado. */
+    fun sinal(canal: Int, repouso: Int, esforco: Int, obedece: Boolean = true) { forcas[canal] = esforco; musculo?.pessoas?.get(canal)?.let { it.repouso = repouso; it.obedece = if (obedece) esforco else 0; if (it.forca > 0) it.forca = esforco } }
+    /** O leitor deste canal não responde. */
+    fun leitorMudo(canal: Int, mudo: Boolean) { musculo?.pessoas?.get(canal)?.mudo = mudo }
 
     /** Imita a trava de proteção de um canal, para experimentar a tela de falha. Só age com energia nos canais. */
     fun travaCanal(canal: Int) { if (fase == Fase.ARMADO || fase.emSessao) para(TRAVA_CANAL, canal) }
@@ -116,6 +132,7 @@ class AparelhoFicticio(
 
     private fun para(m: Int, canal: Int? = null) {
         if (m == TRAVA_CANAL && pulsou) travaMs = DESCARGA_MS
+        musculo?.para(Fim.CANCELADA)
         for (s in saidas) s.apaga()
         desligadaMs = 0; passo = 0
         testeFeito = if (fase == Fase.TESTE) m == Motivo.TESTE_OK else testeFeito && !Motivo.falha(m)
@@ -132,12 +149,19 @@ class AparelhoFicticio(
             Fase.INICIO -> if (faseMs >= INICIO_MS) vai(Fase.ESPERA)
             Fase.TESTE -> teste()
             Fase.ARMANDO -> if (faseMs >= armaEm) vai(Fase.ARMADO)
-            Fase.ARMADO -> if (faseMs >= ARMADO_MS) para(Motivo.ARMADO_SEM_USO)
-            Fase.ATIVO, Fase.TERMINANDO -> estimula()
+            Fase.ARMADO -> { musculo?.let { it.passa1ms(false); if (it.ocupado) faseMs = 0 }; if (faseMs >= ARMADO_MS) para(Motivo.ARMADO_SEM_USO) }
+            Fase.ATIVO, Fase.TERMINANDO -> { estimula(); if (fase.emSessao) musculo?.let(::le) }
             else -> {}
         }
         conversa1ms()
         if (fase.emSessao) pulsos()
+    }
+
+    /** O esforço que bastou solta uma contração dos canais pedidos na janela. */
+    private fun le(m: MusculoFicticio) {
+        if (fase == Fase.TERMINANDO) m.para(Fim.CANCELADA)
+        val quais = m.passa1ms(pulso); pulso = false
+        if (quais != 0) disparar(quais)
     }
 
     private fun teste() {
@@ -202,13 +226,18 @@ class AparelhoFicticio(
         for ((i, s) in saidas.withIndex()) while (s.proximoUs <= relogio * 1000) {
             s.proximoUs += 1_000_000L / p.frequencia
             val solto = eletrodoSolto[i] && s.agora > ACENDE_UA
-            if (s.agora > 0) { pulsou = true; if (!solto) s.sentida = maxOf(s.sentida, minOf(s.agora, s.alvo)); contato(s, solto) }
+            if (s.agora > 0) { pulsou = true; pulso = true; if (!solto) s.sentida = maxOf(s.sentida, minOf(s.agora, s.alvo)); contato(s, solto) }
         }
     }
 
-    /** Corrente que não se alcança: primeiro o canal volta a 95% do que já entregou e não sobe; se continua, o eletrodo soltou e ele zera. */
+    /** Corrente que não se alcança: primeiro o canal volta a 95% do que já entregou e não sobe; se continua, o eletrodo soltou e ele zera. Abaixo de 7 mA zera direto. */
     private fun contato(s: Saida, saturou: Boolean) {
-        if (s.agora < SATUROU_MIN_UA) return
+        if (s.agora < SATUROU_MIN_UA) {                         /* aqui o aviso apagado não prova nada, mas aceso vale */
+            if (!saturou) { if (s.satura > 0 && s.alvo < SATUROU_MIN_UA) s.satura--; return }
+            s.satura += 2
+            if (s.satura >= 2 * SATUROU_PULSOS) { s.zera(); s.solto = true }
+            return
+        }
         if (!saturou) { if (s.satura > 0) s.satura--; s.provada = maxOf(s.provada, s.agora); return }
         s.satura += 2
         if (s.satura < 2 * SATUROU_PULSOS) return
@@ -225,9 +254,10 @@ class AparelhoFicticio(
     /** Um toque. Ou todos os canais pedidos começam, ou nada muda. Quem está ligado e não foi pedido solta. */
     private fun disparar(quais: Int): Resultado {
         val p = programa
-        if (fase != Fase.ATIVO) return foraDaEspera()
+        if (fase != Fase.ATIVO || quais != 0 && musculo?.ocupado == true) return foraDaEspera()
+        musculo?.para(Fim.CANCELADA)                            /* soltar também fecha a janela */
         if (!p!!.porToque) return Resultado.ESTADO
-        if (quais shr CANAIS != 0 || (0 until CANAIS).any { quais shr it and 1 == 1 && !p.canais[it].ativo }) return Resultado.CANAL
+        if (foraDoPrograma(quais)) return Resultado.CANAL
         if ((0 until CANAIS).any { quais shr it and 1 == 1 && saidas[it].cicloMs < p.ciclo }) return Resultado.DESCANSO
         for ((i, s) in saidas.withIndex()) { val c = p.canais[i]; if (quais shr i and 1 == 1) s.cicloMs = 0 else if (c.ativo && s.cicloMs < c.desce) s.cicloMs = c.desce + c.descida - c.descida * s.envelope / 1000 }
         return Resultado.FEITO
@@ -294,10 +324,32 @@ class AparelhoFicticio(
     }
 
     private fun iniciar(): Resultado {
-        if (fase != Fase.ARMADO) return foraDaEspera()
+        if (fase != Fase.ARMADO || musculo?.ocupado == true) return foraDaEspera()
         comeca(); vai(Fase.ATIVO)
         return Resultado.FEITO
     }
+
+    private fun ensinar(m: MusculoFicticio, quais: Int): Resultado {
+        val p = programa
+        if (fase != Fase.ARMADO || !p!!.porToque || quais != 0 && m.ocupado) return foraDaEspera()
+        if (quais == 0) { m.para(Fim.CANCELADA); return Resultado.FEITO }
+        if (foraDoPrograma(quais)) return Resultado.CANAL
+        m.ensina(quais)
+        return Resultado.COMECOU
+    }
+
+    /** [contrai] zero é a prova sem choque, que vale também antes de iniciar. */
+    private fun escutar(m: MusculoFicticio, contrai: Int, canal: Int, gatilho: Int, janelaS: Int): Resultado {
+        val p = programa
+        if (fase != Fase.ATIVO && (fase != Fase.ARMADO || contrai != 0) || !p!!.porToque || m.ocupado) return foraDaEspera()
+        if (canal >= CANAIS || foraDoPrograma(contrai or (1 shl canal))) return Resultado.CANAL
+        if (gatilho !in Ponto.GATILHO_MIN..Ponto.GATILHO_MAX || janelaS !in 3..20) return Resultado.FAIXA
+        /* nenhum canal contraindo nem por começar, e os pedidos já descansados: quando o esforço vier, a contração pode começar */
+        if ((0 until CANAIS).any { fase == Fase.ATIVO && p.canais[it].ativo && saidas[it].cicloMs < p.canais[it].fim || contrai shr it and 1 == 1 && faltaS(it) > 0 }) return Resultado.DESCANSO
+        m.escuta(contrai, canal, gatilho, janelaS)
+        return Resultado.COMECOU
+    }
+    private fun foraDoPrograma(quais: Int) = quais shr CANAIS != 0 || (0 until CANAIS).any { quais shr it and 1 == 1 && !programa!!.canais[it].ativo }
 
     private fun corrente(i: Int, ua: Int): Resultado {
         if (!fase.emSessao) return foraDaEspera()
@@ -345,6 +397,8 @@ class AparelhoFicticio(
         if (sessao != null && fase.energizada) para(Motivo.SEM_COMUNICACAO)
         sessao?.fill(0); for (s in saidas) s.ainda = false
         sessao = null; proposta = null
+        /* repouso, esforço e ponto são de quem estava ligado: a próxima sessão pode ser de outra pessoa. Ao abrir também passa por aqui */
+        musculo?.esquece(); leituraFase = FaseLeitura.PARADO; leituraNumero = 0; leituraResta = 0
     }
 
     private fun conversa1ms() {
@@ -352,6 +406,17 @@ class AparelhoFicticio(
         if (sessao == null) return
         if (++caladoMs >= VIVO_MS) { fecha(); return }
         if (++estadoMs >= ESTADO_MS) { estadoMs = 0; estado() }
+        musculo?.let(::leitura1ms)
+    }
+
+    /** LEITURA sai a cada mudança de fase, a cada 200 ms enquanto lê e por mais 3 s, para o resultado chegar. Ela não entra em [marcas]: citada, valeria como a mensagem de antes dela.
+        Como na placa, nunca sai colada num ESTADO: pode atrasar até 7 ms. */
+    private fun leitura1ms(m: MusculoFicticio) {
+        val acabou = m.numero != leituraNumero; val mudou = acabou || m.fase != leituraFase      /* aberta e cancelada na mesma volta, a janela só muda o número */
+        leituraFase = m.fase; leituraNumero = m.numero
+        if (acabou || m.ocupado) leituraResta = LEITURA_RESTO_MS else if (leituraResta > 0) leituraResta--
+        if (mudou) leituraMs = LEITURA_MS else if (leituraMs < LEITURA_MS) leituraMs++
+        if (estadoMs in LONGE_MS..ESTADO_MS - LONGE_MS && leituraResta > 0 && leituraMs >= LEITURA_MS) { leituraMs = 0; manda(sessao!!, Tipo.LEITURA, ++enviado, m.bytes()) }
     }
 
     private fun quadro(q: Quadro) {
@@ -407,6 +472,8 @@ class AparelhoFicticio(
                 if (s != null && s.solto && d.u16(1) != 0 && (s.contou == 0L || citado < s.contou)) Resultado.ESTADO else corrente(d.u8(0), d.u16(1) * 10)
             }
             tipo == Tipo.DISPARAR && d.size == 1 -> disparar(d.u8(0))
+            tipo == Tipo.ESCUTAR && d.size == 5 && musculo != null -> escutar(musculo, d.u8(0), d.u8(1), d.u16(2), d.u8(4))
+            tipo == Tipo.ENSINAR && d.size == 1 && musculo != null -> ensinar(musculo, d.u8(0))
             tipo == Tipo.RECONHECER && d.isEmpty() -> reconhecer()
             tipo == Tipo.CALIBRAR && d.size == 2 -> calibrar(d.s16(0))
             else -> Resultado.FORMATO
@@ -421,7 +488,7 @@ class AparelhoFicticio(
         val par = if (paradaApertada) 0 else PAR_MV
         /* pareamento aparece fechado, como na placa depois que o celular entra */
         var d = byteArrayOf(fase.ordinal.toByte(), motivo.toByte(), (canalMotivo ?: 255).toByte(), passo.toByte(),
-            (bit(testeFeito, 0) or bit(programa != null, 1) or bit(paradaApertada, 2) or bit(programa?.porToque == true, 4)).toByte(), ((travaMs + 999) / 1000).toByte()) +
+            (bit(testeFeito, 0) or bit(programa != null, 1) or bit(paradaApertada, 2) or bit(programa?.porToque == true, 4) or bit(musculo != null, 5) or bit(musculo?.ocupado == true, 6)).toByte(), ((travaMs + 999) / 1000).toByte()) +
             le16(restaS()) + le16(VIN_MV) + le16(par) + le16(if (ilhas) par - QUEDA_MV else 0) + le32(recebido) + le16(0) + le16(recusadas + leitor.ruins)
         for ((i, s) in saidas.withIndex()) d += le16(s.alvo / 10) + le16(s.agora / 10) + (bit(s.saturado || s.ainda, 0) or bit(s.solto, 1) or bit(s.envelope > 0, 2) or bit(ilhas, 3) or bit(fase == Fase.ATIVO && programa!!.canais[i].ativo && puxando(programa!!.canais[i], s), 4)).toByte() + faltaS(i).toByte()
         enviado++; for (s in saidas) { s.contou = if (!s.solto) 0 else if (s.contou > 0) s.contou else enviado; s.limite = if (!s.saturado) 0 else if (s.limite > 0) s.limite else enviado; s.ainda = false }
@@ -445,10 +512,14 @@ class AparelhoFicticio(
         const val MINIMA_UA = 1000
         const val SATUROU_MIN_UA = 10 * Controle.PERCEBE_SOLTO
         const val SATUROU_PULSOS = 5
-        const val ACENDE_UA = 6000                              /* na simulação da placa, com menos que isto o circuito nem acusa o eletrodo solto */
+        const val ACENDE_UA = 6000                              /* o mesmo limite de firmware/t2/testes/simulador.c. No circuito simulado, com a saída aberta, o aviso acende antes: às vezes com 4 mA, sempre de 5 mA em diante */
         const val BOTAO_MS = 60_000
         const val TRAVA_CANAL = 24
         const val PULO_MS = 60_000L
+        /* de firmware/t3/nucleo/musculo.h */
+        const val LEITURA_MS = 200
+        const val LEITURA_RESTO_MS = 3000
+        const val LONGE_MS = 4
         /* fictícias: só para as telas terem o que mostrar */
         const val VIN_MV = 12_000
         const val PAR_MV = 5_100

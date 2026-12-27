@@ -145,6 +145,22 @@ fun Opcao(texto: String, escolhida: Boolean, tag: String, habilitada: Boolean = 
     }
 }
 
+/** O mesmo que [Opcao], para as que ficam lado a lado. */
+@Composable
+fun OpcaoCurta(texto: String, escolhida: Boolean, tag: String, modifier: Modifier, habilitada: Boolean = true, fala: String = texto, faz: () -> Unit) {
+    val c = LocalCores.current
+    val cor = if (habilitada) c.tinta else c.suave
+    Surface(
+        modifier.heightIn(min = ALTURA).testTag(tag).selectable(escolhida, enabled = habilitada, role = Role.RadioButton, onClick = faz).semantics { contentDescription = fala }, Canto,
+        if (escolhida) c.marcado else if (habilitada) c.folha else c.fundo, border = BorderStroke(if (escolhida) 3.dp else 1.5.dp, if (habilitada) c.tinta else c.linha),
+    ) {
+        Row(Modifier.padding(6.dp).clearAndSetSemantics {}, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            Canvas(Modifier.size(20.dp)) { val g = 2.5.dp.toPx(); drawCircle(cor, (size.minDimension - g) / 2, style = Stroke(g)); if (escolhida) drawCircle(cor, size.minDimension / 4) }
+            Texto(texto, estilo = Letra.botao, cor = cor)
+        }
+    }
+}
+
 /** Aviso de largura inteira, lido na hora pelo leitor de tela. */
 @Composable
 fun Faixa(titulo: String, texto: String? = null, grave: Boolean = false, tag: String = "faixa", titulao: Boolean = false, botoes: (@Composable ColumnScope.() -> Unit)? = null) {

@@ -70,6 +70,54 @@ class BarraPerdaTest : ComPlaca() {
         }
     }
 
+    /** Placa com defeito, que zera o canal de novo poucos pulsos depois de cada subida. O ESTADO do meio, com o aviso apagado, se perde, sozinho ou com a resposta da ordem: o canal zerado ainda é notícia nova, e a barra não o religa sozinha. */
+    @Test fun `eletrodo solto outra vez com a notícia do meio perdida`() {
+        for (hz in listOf(20, 35, 50, 100)) for (k in 0 until 250 step 50) for (asDuas in listOf(false, true)) bancada {
+            val caso = "$hz Hz, $k ms, perde também a resposta: $asDuas"; testado(); ativo(0, Bancada.AJUSTES.copy(frequencia = hz, subida = 0, descida = 0, ligado = 600, repouso = 10))
+            placa.manda("defeito satura_preso 1 1"); toca(0); ate(4000, "zerar") { vista.estado!!.canais[0].solto }; anda(700 + k); val n = eventos.size; var estados = 0; var respostas = 0
+            soChega { q ->
+                if (q.tipo == Tipo.ESTADO && estados == 0 && !Estado.le(q.dados)!!.canais[0].solto) { estados++; false }
+                else if (asDuas && q.tipo == Tipo.RESPOSTA && q.dados.u8(0) == Tipo.CORRENTE && respostas == 0) { respostas++; false }
+                else true
+            }
+            var subidas = 0; var antes = 0; arrasta(0, 500); repeat(600) { passo(); val a = agora.alvo[0]; if (a > 0 && antes == 0) subidas++; antes = a }
+            assertEquals(caso, listOf(1, if (asDuas) 1 else 0), listOf(estados, respostas)); assertEquals(caso, listOf(1, 0), listOf(subidas, antes)); assertNull(caso, vista.destino[0])
+            assertEquals("$caso: ${eventos.drop(n)}", listOf<Evento>(Evento.Soltou(0)), eventos.drop(n).filter { it is Evento.Soltou })
+        }
+    }
+
+    /** O canal estava marcado como solto, e o eletrodo voltou ao lugar. A primeira ordem de subir se perde na ida: a placa nem soube dela, e não zerou nada. Nenhum aviso, e o ponto da barra continua valendo. */
+    @Test fun `subida que se perde na ida não vira eletrodo solto`() {
+        for (barra in listOf(true, false)) for (k in 0 until 250 step 50) bancada {
+            val caso = "barra: $barra, $k ms"; testado(); ativo(0, Bancada.AJUSTES.copy(subida = 0, descida = 0, ligado = 600, repouso = 10)); arrasta(0, 900); placa.manda("ohms 1 0"); ate(6000, "soltar") { vista.estado!!.canais[0].solto }
+            placa.manda("ohms 1 500"); anda(700 + k); val n = eventos.size; cortaIda = true; if (barra) arrasta(0, 500) else check(sobe(0)); anda(15); cortaIda = false; anda(5000)
+            assertEquals(caso, emptyList<Evento>(), eventos.drop(n).filter { it is Evento.Soltou }); assertEquals(caso, if (barra) 5000 else 0, agora.alvo[0])
+        }
+    }
+
+    /** A ordem cruza no rádio com o ESTADO que conta a perda, a placa a recusa, e só a recusa se perde: uma perda de contato, um aviso. */
+    @Test fun `recusa perdida não repete o aviso`() { var cruzou = 0
+        for (j in 0..4) for (k in listOf(0, 50)) bancada(15 + 5 * j, 15) {
+            testado(); ida = 15; ativo(0, Bancada.AJUSTES.copy(subida = 0, descida = 0, ligado = 600, repouso = 10)); placa.manda("ohms 1 0"); anda(k); val n = eventos.size
+            soChega { q -> if (q.tipo == Tipo.RESPOSTA && q.dados.u8(0) == Tipo.CORRENTE && q.dados.u8(1) == Resultado.ESTADO.ordinal && vista.estado!!.canais[0].solto) { cruzou++; false } else true }
+            arrasta(0, 1500); anda(3500); assertEquals("$j, $k", listOf<Evento>(Evento.Soltou(0)), eventos.drop(n).filter { it is Evento.Soltou })
+        }
+        assertTrue("sem cruzamento o teste não prova nada: $cruzou", cruzou >= 2)
+    }
+
+    /** Por toque, com o canal marcado como solto: o "+" chega quando a contração já acabou, a placa recusa, e só a recusa se perde. Se o ESTADO seguinte vem antes de a corrente poder chegar a 1 mA, o aviso é o de antes. Mais tarde não há como saber, e aí o app avisa. */
+    @Test fun `mais recusado no fim da contração não vira eletrodo solto`() { var cedo = 0
+        for (j in 0 until 20) bancada {
+            testado(); ativo(0, umBotaoCada.copy(subida = 0, descida = 0, ligado = 50, repouso = 10)); check(contrai(0)); ate(3000, "contrair") { vista.estado!!.canais[0].puxa }; arrasta(0, 900); placa.manda("ohms 1 0"); ate(6000, "soltar") { vista.estado!!.canais[0].solto }
+            placa.manda("ohms 1 500"); ate(20000, "poder contrair") { vista.podeContrair(0) }; check(contrai(0)); ate(3000, "contrair de novo") { vista.estado!!.canais[0].puxa }; val comecou = t; while (t - comecou < 4700 + 15 * j && vista.podeSubir(0)) passo(); if (!vista.podeSubir(0)) return@bancada
+            val n = eventos.size; val foi = t; var recusas = 0; var contou = 0L
+            soChega { q -> if (q.tipo == Tipo.RESPOSTA && q.dados.u8(0) == Tipo.CORRENTE && q.dados.u8(1) == Resultado.SEM_CONTRACAO.ordinal && recusas == 0) { recusas++; false } else { if (q.tipo == Tipo.ESTADO && recusas == 1 && contou == 0L) contou = t; true } }
+            check(sobe(0)); anda(2000); if (recusas == 0 || contou - foi >= 200) return@bancada
+            cedo++; assertEquals("$j: ESTADO ${contou - foi} ms depois do toque", emptyList<Evento>(), eventos.drop(n).filter { it is Evento.Soltou }); assertEquals(0, agora.alvo[0])
+        }
+        assertTrue("poucos casos: $cedo", cedo >= 5)
+    }
+
     /** Baixar é sempre seguro: a descida da barra que se perdeu no caminho vai de novo. Só um silêncio de mais de 1 s vira aviso. */
     @Test fun `a descida da barra que se perde no rádio vai de novo`() {
         for ((furo, prazo, avisos) in listOf(Triple(50, 400, 0), Triple(250, 400, 0), Triple(700, 400, 0), Triple(1060, 400, 1))) bancada {

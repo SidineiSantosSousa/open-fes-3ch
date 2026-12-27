@@ -20,6 +20,14 @@ class EstadoTest {
         val desce = Estado.le(bytes.clone().also { it[26] = 0b1100 })!!.canais[0]; assertTrue("na rampa de descida ainda é tempo ligado, mas não puxa", desce.noTempoLigado && !desce.puxa)
     }
 
+    @Test fun `leitor de músculo nos bits 5 e 6`() {
+        fun com(b: Int) = Estado.le(bytes.clone().also { it[4] = b.toByte() })!!
+        for (leitor in listOf(false, true)) for (lendo in listOf(false, true)) {
+            val e = com(0b10101 or (if (leitor) 32 else 0) or if (lendo) 64 else 0); assertEquals(leitor, e.leitor); assertEquals(lendo, e.lendo)
+            assertEquals("o resto não muda", Estado.le(bytes), e.copy(leitor = false, lendo = false))
+        }
+    }
+
     @Test fun `tamanho errado e valores novos`() {
         for (n in listOf(0, 39, 41, 43)) assertNull(Estado.le(bytes.copyOf(n)))
         val novo = Estado.le(bytes.clone().also { it[0] = 99; it[2] = -1 })!!
@@ -40,7 +48,7 @@ class EstadoTest {
         assertTrue("o caso perigoso vem antes de refazer", t.indexOf("12 V") < t.indexOf("refaça"))
     }
 
-    /** O mesmo que o programa do PC confere em test_quem_mexe_na_saida_para_antes. */
+    /** O mesmo que o programa do PC confere em quem_mexe_na_saida_para_antes (app-pc/nucleo/tests/textos.rs). */
     @Test fun `quem mexe nas saídas aperta a parada e espera antes`() {
         var quantos = 0
         for (n in 0..255) {
@@ -55,13 +63,24 @@ class EstadoTest {
         for (n in 0..255) { val r = Motivo.recado(n, 1); assertTrue(r, if (n >= 20) r.startsWith(Motivo.oQueFazer(n)!!) && r.endsWith(Motivo.texto(n, 1)) else r.startsWith(Motivo.texto(n, 1)) && r.endsWith(Motivo.oQueFazer(n) ?: Motivo.texto(n, 1))) }
     }
 
+    /** Na placa que lê o músculo, o 25 também é o de quem ficou sem ler as tensões. Na T2 nada muda. */
+    @Test fun `o motivo 25 diz mais na placa que lê o músculo`() {
+        assertEquals("O programa do aparelho atrasou.", Motivo.texto(25)); assertEquals("O programa do aparelho atrasou ou ficou sem ler as tensões.", Motivo.texto(25, leitor = true)); assertTrue(Motivo.recado(25, leitor = true).endsWith("sem ler as tensões."))
+        for (n in (0..255) - 25) { assertEquals(Motivo.texto(n, 1), Motivo.texto(n, 1, true)); assertEquals(Motivo.recado(n, 1), Motivo.recado(n, 1, true)) }
+        for (leitor in listOf(false, true)) for (n in listOf(24, 25)) {
+            val e = Estado.le(bytes.clone().also { it[1] = n.toByte(); it[4] = if (leitor) 0b100000 else 0 })!!; assertEquals(Motivo.texto(n, 1, leitor), e.porque); assertEquals(Motivo.recado(n, 1, leitor), e.recado); assertEquals(leitor && n == 25, e.podeEstarSemLer)
+        }
+    }
+
     @Test fun `todo motivo tem texto e toda falha tem conduta`() {
-        val conhecidos = (0..9) + (20..29) + (41..54)
+        val conhecidos = (0..9) + (20..29) + (41..55)              /* o 55 é só da placa que lê o músculo */
         for (n in 0..255) {
             val t = Motivo.texto(n, 1)
             assertEquals("$n: $t", n !in conhecidos, t.contains("não conhece"))
             if (n >= 20) { assertTrue(Motivo.falha(n)); assertNotNull("$n", Motivo.oQueFazer(n)) } else assertFalse(Motivo.falha(n))
         }
-        for (n in listOf(23, 24, 26, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54)) { assertTrue(Motivo.texto(n, 2).contains("canal 3")); assertNotEquals(Motivo.texto(n, 2), Motivo.texto(n)) }
+        for (n in listOf(23, 24, 26, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55)) { assertTrue(Motivo.texto(n, 2).contains("canal 3")); assertNotEquals(Motivo.texto(n, 2), Motivo.texto(n)) }
+        assertEquals("Teste, passo 7: o leitor do músculo do canal 2 não abriu.", Motivo.texto(55, 1))
+        assertEquals("a mesma conduta das outras falhas do teste", Motivo.oQueFazer(49), Motivo.oQueFazer(55))
     }
 }

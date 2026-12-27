@@ -8,8 +8,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** O app de verdade contra o programa de verdade da placa. As regras permanentes estão em Bancada.confere. */
-class PlacaVivaTest : ComPlaca() {
+/** O app de verdade contra o programa de verdade da placa. As regras permanentes estão em Bancada.confere. A mesma lista roda com a placa que lê o músculo: ver [PlacaT3Test]. */
+open class PlacaVivaTest : ComPlaca() {
     /* ---- abrir a sessão ---- */
 
     @Test fun `parear precisa do botão`() = bancada {

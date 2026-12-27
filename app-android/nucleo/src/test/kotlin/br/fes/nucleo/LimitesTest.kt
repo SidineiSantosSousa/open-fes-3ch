@@ -11,16 +11,20 @@ import java.util.Random
 internal class CelularCru(private val placa: PlacaViva) {
     private val chave = placa.chave(); private val eu = ByteArray(8) { 9 }; private val sorteio = ByteArray(8) { 3 }
     private var k = chave.segredo; private var conta = 0L; private var ouvida = 0L; private var t = 0
-    private var aberta = false; var resposta: Resultado? = null; var dados = ByteArray(0); var estado: Estado? = null
+    private var aberta = false; var resposta: Resultado? = null; var dados = ByteArray(0); var estado: Estado? = null; var leitura: Leitura? = null
     private val leitor = Linha.Leitor { q ->
         if (!q.confere(k, SENTIDO_APARELHO)) return@Leitor
         if (q.tipo == Tipo.DESAFIO) { k = cmac(chave.segredo, byteArrayOf('S'.code.toByte()) + eu + sorteio + q.dados.copyOfRange(8, 16)); manda(Tipo.CONFIRMA); return@Leitor }
+        if (q.tipo == Tipo.LEITURA) { leitura = Leitura.le(q.dados)!!; return@Leitor }      /* não se cita */
         ouvida = q.conta
         if (q.tipo == Tipo.ESTADO) estado = Estado.le(q.dados) else if (q.dados.u8(0) != Tipo.VIVO) { aberta = true; dados = q.dados; resposta = Resultado.de(q.dados.u8(1)) }
     }
     init {
-        placa.manda("parear 1"); passa(5000); placa.manda("conecta"); passa(5)
-        placa.escreve(Linha.escreve(Quadro.monta(k, SENTIDO_APP, Tipo.OLA, 0, eu + sorteio)))
+        placa.manda("parear 1"); passa(5000); placa.manda("conecta"); passa(5); abre()
+    }
+    /** Abre a sessão, ou outra por cima da que há. */
+    fun abre() {
+        k = chave.segredo; conta = 0; ouvida = 0; aberta = false; placa.escreve(Linha.escreve(Quadro.monta(k, SENTIDO_APP, Tipo.OLA, 0, eu + sorteio)))
         repeat(10) { passa(5) }; check(aberta) { "a sessão não abriu" }
     }
     private fun passa(ms: Int) { val r = placa.anda(ms); for ((_, b) in r.radio) leitor.recebe(b); check(r.infracoes == 0) { r.primeira } }
