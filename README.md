@@ -17,6 +17,7 @@ Imagem gerada no computador. O modelo 3D dos bornes azuis é do [SnapMagic](http
 - [Arquivos de fabricação](#arquivos-de-fabricação)
 - [Fonte de 12 V](#fonte-de-12-v)
 - [Programas, protocolo e placa](#programas-protocolo-e-placa)
+- [Placa T3, com leitura do músculo](#placa-t3-com-leitura-do-músculo)
 - [O que falta provar](#o-que-falta-provar)
 - [Cuidados na bancada](#cuidados-na-bancada)
 - [Licença](#licença)
@@ -59,7 +60,7 @@ A placa tem quatro regiões separadas. As faixas amarelas não têm cobre em nen
 | Energia, uma por canal | H0524S-2WR2 | 6 kV em corrente contínua |
 | Sinais, seis por canal | LTV-817S | 5 kV |
 
-No desenho, o cobre de regiões diferentes fica a 8,03 mm ou mais. A exceção são os pinos de cada conversor, a 6,02 mm em linha reta; um rasgo leva o caminho pela superfície a cerca de 10,4 mm. O corpo do optoacoplador e o do conversor podem ter um caminho menor que esses. São medidas do arquivo, **não um ensaio de isolação**.
+No desenho, o cobre de regiões diferentes fica a 8,03 mm ou mais. A exceção são os pinos de cada conversor, a 6,02 mm em linha reta; um rasgo leva o caminho pela superfície a cerca de 11,2 mm entre eles e a cerca de 9,6 mm até o cobre mais perto do outro lado. O corpo do optoacoplador e o do conversor podem ter um caminho menor que esses. São medidas do arquivo, **não um ensaio de isolação**.
 
 ### Por que esta topologia
 
@@ -194,7 +195,8 @@ São defesas, não garantia. A montagem só fica provada com a conferência e os
 7. **Aplicativo Android.** Escrito e testado no emulador do Android, contra o programa da placa rodando no computador. Uma versão anterior, sem a barra de corrente e o modo por toque, também rodou num Redmi Note 14 5G. Nunca conversou por Bluetooth com a placa.
 8. **Programa do PC.** Janela em Rust, para Windows, que mostra os dados e comanda a placa pelo cabo em J5, só na bancada. Testado contra o programa da placa rodando no computador. Nunca abriu uma porta serial nem falou com uma placa.
 9. **Fabricação.** A primeira versão foi lida pelo site da JLCPCB em 19/12/2026, com 52 tipos de peça. Em 21/12/2026 entrou o cristal de 16 MHz do STM32, e a lista passou a 53 tipos. Em 22/12/2026 entraram pinos para medir, uma barra para a serial do PC e quatro resistores de valores que já estavam na lista. No mesmo dia, o site leu os arquivos novos: achou os 53 tipos, e no visualizador as peças estão no lugar e com o giro certo, menos U5, que ele não desenha.
-10. **Próximo passo.** Montar, medir um canal com carga artificial e só depois os outros.
+10. **Placa T3.** Em 24/12/2026, uma segunda placa, com um leitor de músculo em cada canal, e depois o programa dela. [Só existe no computador](#placa-t3-com-leitura-do-músculo).
+11. **Próximo passo.** Montar a T2, medir um canal com carga artificial e só depois os outros.
 
 | Simulação da ilha | Resultado |
 |---|---|
@@ -209,6 +211,8 @@ As 432 combinações e as falhas simples são de antes da última mudança do ci
 | ![Frente da placa](imagens/frente.png) | ![Verso da placa, com o QR que leva a este projeto, o nome do projeto e o do autor](imagens/verso.png) |
 
 ## Arquivos de fabricação
+
+Estes são os da T2. Os da T3 estão na [pasta dela](hardware/placa-t3/README.md).
 
 | Pasta | Arquivo | Para quê |
 |---|---|---|
@@ -270,12 +274,32 @@ A primeira energização não usa esta fonte: usa uma fonte de bancada com limit
 | [programas](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/programas) | 15 programas copiados de estudos publicados, cada um com um desenho da posição dos eletrodos. O aplicativo e o PC leem os números daqui |
 | [protocolo](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/protocolo) | mensagens entre a placa e quem comanda, o aplicativo ou o PC, versão 1 |
 | [hardware/placa-t2](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/hardware/placa-t2) | esquema e layout em KiCad 10, notas do circuito, primeira energização e testes de bancada |
+| [hardware/placa-t3](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/hardware/placa-t3) | a T3, a placa com leitor de músculo: esquema e layout em KiCad 10, notas do circuito e arquivos para fabricá-la. Para ligar e testar, os guias são os da T2: leia antes a [tabela de diferenças](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t3/README.md#diferenças-para-os-guias-da-t2) |
+| [firmware/t3](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t3) | programa da T3: o da T2 mais a leitura do músculo |
 
 O celular e a placa conversam por Bluetooth com mensagens assinadas por uma chave própria de cada aparelho. O PC usa o cabo em J5, com a mesma chave e as mesmas travas. Só um comanda por vez, mas a ordem de parar vale sempre pelo cabo, mesmo sem chave. Sem ouvir por 1,5 s quem está no comando, a placa para. Nada volta sozinho depois de parada, falha ou queda. As mensagens mudaram em 23/12/2026: placa, aplicativo e programa do PC precisam ser todos desta data ou mais novos.
 
 No aplicativo e no PC, cada canal tem uma barra deslizante de corrente, de 0 a 50 mA. Para cima, a corrente vai atrás aos poucos, no máximo 5 mA por segundo e só durante a contração. Para baixo, muda na hora. As contrações podem se repetir sozinhas ou vir uma a cada toque da pessoa.
 
-Os programas são registros de estudos publicados, **não recomendações de tratamento**. Eles foram conferidos duas vezes por inteligência artificial e ainda por nenhuma pessoa. [Veja a lista com os desenhos](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/programas/LISTA.md). Alguns comentários do código citam as pastas `docs` e `firmware/t3`, que não estão publicadas. A T3 é a próxima versão da placa, com um leitor de músculo: o aplicativo, o programa do PC e o protocolo já têm a parte dela, mas o circuito e o programa da T3 ainda não estão aqui.
+Os programas são registros de estudos publicados, **não recomendações de tratamento**. Eles foram conferidos duas vezes por inteligência artificial e ainda por nenhuma pessoa. [Veja a lista com os desenhos](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/programas/LISTA.md). Alguns comentários do código citam a pasta `docs`, que não está publicada.
+
+## Placa T3, com leitura do músculo
+
+A T3 é a T2 com um leitor do sinal do músculo em cada canal. Ela lê pelos mesmos dois eletrodos do choque, mais um fio de referência, o R. Um toque abre alguns segundos de escuta; se vier uma força, a placa começa **uma** contração do programa. O esforço nunca muda a corrente.
+
+![Placa T3 em 3D](hardware/placa-t3/imagens/3d.png)
+
+> **Só existe no computador.** Nada foi fabricado nem medido, e o leitor nunca viu o sinal de um músculo de verdade. Ela está também menos conferida que a T2: os arquivos de montagem ainda não foram vistos no site da JLCPCB. **Não ligue em pessoas, nem só para ler o músculo:** prender os fios em alguém já é ligar a placa numa pessoa.
+
+| | T2 | T3 |
+|---|---|---|
+| Tamanho | 100 x 100 mm | 100 x 108 mm |
+| Borne de cada canal | 2 vias: A e B | 3 vias: A, B e R |
+| Peças por placa | 623 | 773 |
+| Caixa | [desenhada, ainda não impressa e com medidas a definir](mecanica/caixa-t2/README.md) | ainda não tem, e a da T2 não serve |
+| Primeira energização | [guia próprio](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t2/primeira-energizacao.md) | o guia da T2, com uma [tabela de diferenças](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t3/README.md#diferenças-para-os-guias-da-t2) |
+
+Comece pela T2. Para a T3, leia nesta ordem: a [página da placa](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t3/README.md), o [circuito](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t3/circuito.md) e o [programa](https://github.com/SidineiSantosSousa/open-fes-3ch/tree/main/firmware/t3). O aplicativo, o programa do PC e o protocolo são os mesmos para as duas placas.
 
 ## O que falta provar
 
@@ -285,6 +309,7 @@ Os programas são registros de estudos publicados, **não recomendações de tra
 - Isolação, aquecimento com a caixa fechada e corrente real: nada foi ensaiado.
 - A fonte e o botão de parada foram escolhidos pelo catálogo. Nenhum dos dois foi testado com a placa.
 - Uso em pessoas é outra etapa, com avaliação de engenharia, clínica e regulatória.
+- **Tudo isto vale também para a T3, e nela há mais.** Se o fio R encostar no terra da ilha, a corrente deixa de obedecer ao pedido: na simulação, até 68 mA, com pontas de até 221 mA, por até 0,14 us. Com uma peça do leitor estragada, a tensão entre R e um eletrodo pode passar de 40 V. A lista está em [circuito.md](https://github.com/SidineiSantosSousa/open-fes-3ch/blob/main/hardware/placa-t3/circuito.md#falta-provar).
 - O programa que vem de fábrica no PB-03F e a homologação dele na Anatel não foram confirmados.
 
 ## Cuidados na bancada
@@ -299,7 +324,7 @@ Os programas são registros de estudos publicados, **não recomendações de tra
 
 ## Licença
 
-[MIT](LICENSE). Ela vale para os textos, as imagens, a placa, a caixa, os arquivos de fabricação, o firmware, o aplicativo e o programa do PC. Você pode usar, mudar e vender, desde que mantenha o aviso de autoria e o texto da licença. Não há garantia de nenhum tipo.
+[MIT](LICENSE). Ela vale para os textos, as imagens, as placas, a caixa, os arquivos de fabricação, o firmware, o aplicativo e o programa do PC. Você pode usar, mudar e vender, desde que mantenha o aviso de autoria e o texto da licença. Não há garantia de nenhum tipo.
 
 A licença não muda o aviso do começo: a placa é só para bancada, não foi ensaiada e não tem certificação.
 
@@ -307,7 +332,7 @@ Estas partes são de terceiros e seguem a licença delas:
 
 | Parte | Licença |
 |---|---|
-| Símbolos e encapsulamentos que vêm do KiCad ou partem dele, em [hardware/placa-t2](hardware/placa-t2) | [CC BY-SA 4.0, com a exceção do KiCad para projetos](https://www.kicad.org/libraries/license/) |
+| Símbolos e encapsulamentos que vêm do KiCad ou partem dele, em [hardware/placa-t2](hardware/placa-t2) e [hardware/placa-t3](hardware/placa-t3) | [CC BY-SA 4.0, com a exceção do KiCad para projetos](https://www.kicad.org/libraries/license/) |
 | Gradle Wrapper: `gradlew`, `gradlew.bat` e `gradle-wrapper.jar`, em [app-android](app-android) | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
 
 As bibliotecas que o aplicativo e o programa do PC baixam ao compilar não estão aqui e têm as próprias licenças. O aplicativo e o programa já compilados levam essas bibliotecas dentro: quem passar um deles adiante precisa mandar junto os avisos e os textos das licenças delas.

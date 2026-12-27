@@ -15,7 +15,7 @@ fn pagina(b: &Biblioteca) -> String {
         format!("# Os {} programas e o lugar dos eletrodos", b.programas.len()),
         "> Registros do que foi estudado, **não recomendação**. A placa é só para carga artificial. A escolha para uma pessoa cabe a um profissional de saúde.".into(),
         "Página gerada por [lista.rs](../app-pc/nucleo/examples/lista.rs) a partir de [programas.json](programas.json). Não a edite.".into(),
-        "**Placas.** A T2 é a placa atual do projeto. A T3 é a próxima versão, com um leitor de músculo; o circuito e o programa dela ainda não estão na cópia pública.".into(),
+        "**Placas.** A T2 é a placa atual do projeto. A [T3](../hardware/placa-t3/README.md) é a próxima versão, com um leitor de músculo.".into(),
         "**Como ler o desenho.** É a mão direita, com os dedos para cima. O número no eletrodo é o canal. Borda cheia: o estudo descreve o lugar. Borda tracejada: o estudo diz só o músculo ou nada, e o lugar veio de outra fonte. É uma região aproximada, não o ponto certo para cada pessoa.".into(),
         format!("**Palavras.** {}", b.palavras),
     ];

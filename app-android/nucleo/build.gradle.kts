@@ -38,21 +38,11 @@ val compilaPlacaVivaT3 by tasks.registering(Exec::class) {
     workingDir = firmwareT3
     commandLine("cmake", "--build", "--preset", "pc", "--target", "placa_viva_t3")
 }
-/* A cópia pública do projeto ainda não traz firmware/t3. Sem a pasta, os testes que falam com a T3 ficam de fora, e o Gradle diz quais. */
-val temT3 = firmwareT3.isDirectory
 tasks.test {
-    dependsOn(compilaPlacaViva)
-    inputs.files(placaViva, "../../programas/LISTA.md")
+    dependsOn(compilaPlacaViva, compilaPlacaVivaT3)
+    inputs.files(placaViva, placaVivaT3, "../../programas/LISTA.md")
     systemProperty("placa.viva", placaViva.path)
-    if (temT3) {
-        dependsOn(compilaPlacaVivaT3)
-        inputs.files(placaVivaT3)
-        systemProperty("placa.viva.t3", placaVivaT3.path)
-    } else {
-        val fora = listOf("AcasoLeitorTest", "AprenderTest", "EscutaCorrenteTest", "EscutaTest", "LeitorIgualTest", "LeituraPerdaTest", "PlacaT3Test", "SemLeitorTest.leitura*")
-        filter { fora.forEach { excludeTestsMatching("*.$it") } }
-        doFirst { logger.warn("Falta a pasta firmware/t3: não rodaram ${fora.joinToString()}.") }
-    }
+    systemProperty("placa.viva.t3", placaVivaT3.path)
     systemProperty("acaso.minutos", providers.gradleProperty("acaso").getOrElse("5"))
     maxParallelForks = 4                                       /* cada classe de teste abre a sua placa simulada */
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
@@ -60,7 +50,6 @@ tasks.test {
 tasks.register<JavaExec>("placaNaRede") {
     description = "Placa simulada em tempo real, em 127.0.0.1:7700 (celular) e 7701 (comandos). Com -Pt3, a que lê o músculo."
     val t3 = providers.gradleProperty("t3").isPresent
-    if (t3) check(temT3) { "Falta a pasta firmware/t3: a cópia pública do projeto ainda não a traz." }
     dependsOn(if (t3) compilaPlacaVivaT3 else compilaPlacaViva)
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass.set("br.fes.nucleo.PlacaNaRedeKt")

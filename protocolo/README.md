@@ -4,7 +4,7 @@ Versão 1. Quem manda é o programa em [../firmware/t2/nucleo/protocolo.c](../fi
 
 Tudo vale para as duas ligações, menos o que está em [Pelo cabo do PC](#pelo-cabo-do-pc).
 
-A T3 é a próxima versão da placa, com um leitor de músculo. Ela fala este mesmo protocolo e tem a mais o que está em [Leitura do músculo](#leitura-do-músculo-placa-t3). A T2 recusa aquelas duas ordens com o resultado 14 e deixa os bits 5 e 6 do ESTADO em zero. A cópia pública do projeto ainda não traz o circuito nem o programa da T3.
+A [T3](../hardware/placa-t3/README.md) é a próxima versão da placa, com um leitor de músculo. Ela fala este mesmo protocolo e tem a mais o que está em [Leitura do músculo](#leitura-do-músculo-placa-t3). A T2 recusa aquelas duas ordens com o resultado 14 e deixa os bits 5 e 6 do ESTADO em zero.
 
 ## Caminho dos dados
 
@@ -141,7 +141,7 @@ Campo fora da faixa em PROGRAMA: 1 frequência, 2 intervalo, 3 ciclo, 4 sessão,
 | Bytes | Campo |
 |---|---|
 | 1 | estado: 0 início, 1 espera, 2 teste, 3 armando, 4 armado, 5 ativo, 6 terminando, 7 falha |
-| 1 | motivo da última parada ([falhas.h](../firmware/t2/nucleo/falhas.h)); de 20 em diante é falha. 8: parada pedida pelo PC. 9: o PC se calou. 55, só na T3: o leitor do músculo não abriu, no passo 7 do teste de partida (falhas.h da T3) |
+| 1 | motivo da última parada ([falhas.h](../firmware/t2/nucleo/falhas.h)); de 20 em diante é falha. 8: parada pedida pelo PC. 9: o PC se calou. 55, só na T3: o leitor do músculo não abriu, no passo 7 do teste de partida ([falhas.h da T3](../firmware/t3/nucleo/falhas.h)) |
 | 1 | canal do motivo, ou 255 |
 | 1 | passo do teste de partida, de 1 a 9. Só vale no estado 2 (teste); fora dele pode vir 0 ou o último passo. No 4, pedir que a pessoa aperte e solte a parada |
 | 1 | bits: 0 teste feito, 1 programa aceito, 2 parada apertada, 3 pareamento aberto, 4 programa por toque, 5 esta placa lê o músculo, 6 lendo agora |
@@ -157,7 +157,7 @@ O aparelho informa a corrente **pedida**, não a medida: a placa T2 não mede a 
 
 ## Leitura do músculo (placa T3)
 
-A T3 lê o sinal elétrico do músculo (EMG) pelos mesmos eletrodos do estímulo, mais um de referência por canal, quando não há pulsos. O programa que manda é o de firmware/t3/nucleo/musculo.c. **Só rodou no computador, com sinal inventado: nada foi medido num músculo.**
+A T3 lê o sinal elétrico do músculo (EMG) pelos mesmos eletrodos do estímulo, mais um de referência por canal, quando não há pulsos. O programa que manda é o de [../firmware/t3/nucleo/musculo.c](../firmware/t3/nucleo/musculo.c). **Só rodou no computador, com sinal inventado: nada foi medido num músculo.**
 
 O que a placa garante, qualquer que seja o aplicativo:
 

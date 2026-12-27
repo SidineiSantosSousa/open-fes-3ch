@@ -1,0 +1,168 @@
+(footprint "KF301-5.0-2P"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Borne KF301-5.0-2P, 2 vias, passo 5 mm, 10 x 7,6 mm, baseado no MaiXu MX126-5.0-02P do KiCad")
+	(tags "THT terminal block KF301 pitch 5mm")
+	(property "Reference" "REF**"
+		(at 2.25 -5.12 0)
+		(layer "F.SilkS")
+		(uuid "89a22fad-ead2-447c-9139-d1070cc7977f")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "KF301-5.0-2P"
+		(at 2.25 4.92 0)
+		(layer "F.Fab")
+		(uuid "09029163-7f0d-48d5-a9e5-af55c7284bd5")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "282463f9-9b0c-43db-9d85-422b26659e8c")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "5663af8e-4121-4761-8fb7-438f75cf9b70")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "KiLib_Generator" "terminal_block/MaiXu"
+		(at 0 0 0)
+		(layer "F.SilkS")
+		(hide yes)
+		(uuid "a4edfce7-70d2-49b7-a7fa-d27a8e2bcccc")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -2.62 -4.12)
+		(end -2.62 3.6)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "5bac67b7-4a4b-433d-883f-4959710da0c2")
+	)
+	(fp_line
+		(start -2.62 -4.12)
+		(end 7.62 -4.12)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "229594b9-e313-4f17-be05-0ff102063e8a")
+	)
+	(fp_line
+		(start -2.62 2.2)
+		(end 7.62 2.2)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "b0c4ce5f-8c17-46b3-9391-6aa5020a4b2b")
+	)
+	(fp_line
+		(start 7.62 -4.12)
+		(end 7.62 3.6)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "da3feed4-b338-4f0f-bee5-8c67d750e289")
+	)
+	(fp_rect
+		(start -2.65 -4.15)
+		(end 8.32 3.75)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "15be56ed-0cb3-4dc9-a101-ba112b7cbedf")
+	)
+	(fp_rect
+		(start -2.5 -4)
+		(end 7.5 3.6)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "8c668540-0916-4da1-a1af-64429a8127c2")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 2.25 2.65 0)
+		(layer "F.Fab")
+		(uuid "a8d67263-ff1d-4e29-a507-1ce3318c2786")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "1" thru_hole roundrect
+		(at 0 0)
+		(size 2.8 2.8)
+		(drill 1.3)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(roundrect_rratio 0.089286)
+		(uuid "113e1526-b331-48ef-8199-e314f42a6bae")
+	)
+	(pad "2" thru_hole circle
+		(at 5 0)
+		(size 2.8 2.8)
+		(drill 1.3)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "570ebc64-3e92-4d70-9c51-70c2c4036a94")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/modelos/KF301-5.0-2P.step"
+		(offset
+			(xyz 2.5 0.2 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz -90 0 0)
+		)
+	)
+)

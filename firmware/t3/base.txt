@@ -1,0 +1,8 @@
+# Arquivos da T2 que têm uma cópia mudada aqui. Conferido pelo teste "base".
+153380c8cb3159701e8b9b21494f5663e3f448d9c38535f4ef78d33dd237fbad  nucleo/autoteste.c
+5116cd53ab89abdf593b8b6a94320a528eade50a163b0d85ff254ef6971bb648  nucleo/estado.c
+4a21f444d0dfa4c44c671c27420f8ef025a0b8efb6a1cddddf00867839accfbd  nucleo/estado.h
+19000b961b7bf75f612f9ef392c26482d816aa987a7edcd933e6ae2ddcd5e505  nucleo/falhas.h
+4c88b4b4e86f4fc577d130f0cb8d976deba0afe438b6e434b67a5363032f5f57  nucleo/protocolo.c
+8546dcafac3f593a0b85c542bfc1a20301840f25c35365e2608ce866665398b3  nucleo/protocolo.h
+76a365ebf53c90ec943b4479521c5f4abc549a4aa3b4c426d25208a434872efa  placa/placa_t2.c

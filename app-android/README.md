@@ -1,6 +1,6 @@
 # Aplicativo Android
 
-Comanda as placas T2 e T3 por Bluetooth. Kotlin e Jetpack Compose, do Android 12 em diante. A T3 é a próxima versão da placa, com um leitor de músculo. A cópia pública do projeto ainda não traz o circuito nem o programa dela.
+Comanda as placas T2 e T3 por Bluetooth. Kotlin e Jetpack Compose, do Android 12 em diante. A [T3](../hardware/placa-t3/README.md) é a próxima versão da placa, com um leitor de músculo.
 
 > **Só para bancada, com carga artificial. Não ligar em pessoas.**
 > Esta versão só rodou no emulador do Android: ver [Falta conferir](#falta-conferir). Uma anterior, sem a barra, os desenhos, o modo por toque e a leitura do músculo, rodou também num Redmi Note 14 5G com Android 16. Sempre contra a placa simulada, pelo cabo. Nunca conversou por Bluetooth nem comandou uma placa de verdade.
@@ -42,9 +42,11 @@ Quem usa leitor de tela usa os botões, que fazem a mesma coisa.
 
 ## Leitura do músculo (placa T3)
 
-A T3 lê o sinal do músculo pelos mesmos eletrodos do choque, mais um de referência por canal. Com ela e um programa por toque, a aba Sessão ganha a parte "Leitura do músculo". Com a T2 nada muda.
+A [T3](../hardware/placa-t3/README.md) lê o sinal do músculo pelos mesmos eletrodos do choque, mais um de referência por canal. Com ela e um programa por toque, a aba Sessão ganha a parte "Leitura do músculo". Com a T2 nada muda.
 
 > Só rodou no simulador, com sinais inventados. Nada foi medido num músculo, e nenhuma T3 existe ainda.
+>
+> **Não ligar em pessoas, nem só para ler o músculo:** prender os fios em alguém já é ligar a placa numa pessoa. Onde este guia fala da pessoa ou do eletrodo, é o que o aplicativo espera, não uma instrução de uso.
 
 1. Em **Aprender o sinal**, crie uma pessoa. Um apelido basta. Ela guarda o ponto de disparo de cada movimento, em cada programa.
 2. Arme a sessão. **Aprender** leva de 31 a 45 s e nada contrai: a tela diz, em letra grande, quando relaxar e quando fazer força.
@@ -75,7 +77,7 @@ As pessoas, até 8, ficam só neste celular, em arquivo do próprio app, fora da
 
 ## Compilar e testar
 
-Precisa do JDK 21 e do Android SDK 36. Os testes do `nucleo` também usam GCC, CMake e Ninja, porque conversam com o programa das duas placas, em [../firmware/t2](../firmware/t2) e firmware/t3, compilado para o computador. Sem a pasta da T3, como na cópia pública, os testes que falam com ela ficam de fora, e o Gradle diz quais.
+Precisa do JDK 21 e do Android SDK 36. Os testes do `nucleo` também usam GCC, CMake e Ninja, porque conversam com o programa das duas placas, em [../firmware/t2](../firmware/t2) e [../firmware/t3](../firmware/t3), compilado para o computador.
 
 ```bash
 ./gradlew :app:assembleDebug
@@ -99,7 +101,7 @@ Abre a placa simulada em tempo real:
 ./gradlew :nucleo:placaNaRede --console=plain -q
 ```
 
-A T3, que lê o músculo, e só com a pasta `firmware/t3`:
+A T3, que lê o músculo:
 
 ```bash
 ./gradlew :nucleo:placaNaRede -Pt3 --console=plain -q

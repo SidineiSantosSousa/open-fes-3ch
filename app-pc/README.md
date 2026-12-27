@@ -4,7 +4,7 @@ Janela que mostra os dados da placa e também comanda, pela porta serial J5. **S
 
 > Só rodou no computador, contra a placa simulada. Nunca falou com uma placa de verdade nem com um adaptador serial: nenhuma placa existe ainda.
 
-A T3 é a próxima versão da placa, com um leitor de músculo. A cópia pública do projeto ainda não traz o circuito nem o programa dela.
+A [T3](../hardware/placa-t3/README.md) é a próxima versão da placa, com um leitor de músculo.
 
 O botão de parada da placa é a parada principal. Deixe-o ao alcance da mão. O "PARAR TUDO" da tela depende do PC, do cabo e do programa da placa. Ele vale no aperto do mouse, sem esperar soltar. A tecla Esc faz o mesmo, e com o teclado nele, Enter e Espaço também.
 
@@ -41,7 +41,7 @@ build/release/fes-simulada.exe
 
 A janela pequena, "Placa simulada", faz o que seria feito com as mãos na placa: segurar PAREAR, apertar o botão de parada e ligar um resistor em cada saída. Os resistores entram só depois do teste de partida, que é com as saídas vazias. A tela diz quando mexer em cada coisa, e a caixa da vez fica laranja. Aqui o resistor entra e sai com um clique; na bancada vale o passo 5 de [Usar](#usar).
 
-Com `--t3` no fim, a placa simulada é a T3, que [lê o músculo](#leitura-do-músculo-placa-t3), e a janela pequena ganha três caixas de fazer força. Compile antes com `firmware/t3/testar.sh`. A cópia pública ainda não traz essa pasta, e nela `--t3` não abre.
+Com `--t3` no fim, a placa simulada é a T3, que [lê o músculo](#leitura-do-músculo-placa-t3), e a janela pequena ganha três caixas de fazer força. Compile antes com `firmware/t3/testar.sh`.
 
 ## Usar
 
@@ -85,7 +85,7 @@ Contração curta demais é recusada, e a mensagem diz o mínimo. "Subida" e "Li
 
 ## Leitura do músculo (placa T3)
 
-A T3 lê o sinal do músculo pela mesma saída do choque. Quando ela se apresenta, sem energia, a janela ganha a caixa "Leitura do músculo". Com a T2 nada muda.
+A [T3](../hardware/placa-t3/README.md) lê o sinal do músculo pela mesma saída do choque. Quando ela se apresenta, sem energia, a janela ganha a caixa "Leitura do músculo". Com a T2 nada muda.
 
 No PC, um gerador de sinal faz o papel do músculo. **Nunca uma pessoa.** A caixa diz isso em laranja; os outros textos dela são os do aplicativo, e por isso falam em braço e eletrodo. Só rodou com a placa simulada e sinais inventados, e o ensaio com um gerador ainda não foi escrito.
 
@@ -167,10 +167,10 @@ A tela, a porta e o relógio andam na mesma linha de execução. Se a janela tra
 
 Os programas de [../programas](../programas) e o desenho do braço vão dentro do executável. Mudou um deles, compile de novo.
 
-Os testes conversam com as duas placas simuladas. Compile-as antes, com `firmware/t2/testar.sh` e `firmware/t3/testar.sh`: sem uma delas, os testes que a usam falham e dizem qual falta. É o que acontece na cópia pública com os testes da T3; os outros passam. Sem `--no-fail-fast`, o cargo para no primeiro grupo com falha e não roda o resto. Na pasta `app-pc`:
+Os testes conversam com as duas placas simuladas. Compile-as antes, com `firmware/t2/testar.sh` e `firmware/t3/testar.sh`: sem uma delas, os testes que a usam falham e dizem qual falta. Na pasta `app-pc`:
 
 ```powershell
-cargo test --no-fail-fast
+cargo test
 ```
 
 ### Veio do Python

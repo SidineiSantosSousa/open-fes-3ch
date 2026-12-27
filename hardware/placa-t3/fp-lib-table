@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "fes")(type "KiCad")(uri "${KIPRJMOD}/fes.pretty")(options "")(descr "Encapsulamentos do projeto"))
+)

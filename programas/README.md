@@ -49,7 +49,7 @@ Quase todo estudo diz só o nome do músculo. Nesse caso o lugar veio de outra f
 
 ## Programas por toque
 
-Em três destes programas a contração não vinha em ciclo: começava pelo sinal elétrico do músculo, pelo sinal do cérebro ou por um gesto de outra parte do corpo. A placa T2 não lê nenhum deles. A T3, a próxima versão da placa, só lê o do músculo; a cópia pública do projeto ainda não traz o circuito nem o programa dela. Aqui, um toque no celular ou no PC faz uma contração. **Nenhum dos três estudos testou isso**, e cada programa avisa.
+Em três destes programas a contração não vinha em ciclo: começava pelo sinal elétrico do músculo, pelo sinal do cérebro ou por um gesto de outra parte do corpo. A placa T2 não lê nenhum deles. A [T3](../hardware/placa-t3/README.md), a próxima versão da placa, só lê o do músculo. Aqui, um toque no celular ou no PC faz uma contração. **Nenhum dos três estudos testou isso**, e cada programa avisa.
 
 ## O que ficou de fora
 

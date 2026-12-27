@@ -1,0 +1,35 @@
+﻿PLACA FES DE 3 CANAIS T3, COM LEITURA DO MUSCULO. SOMENTE BANCADA, COM CARGA ARTIFICIAL. NAO LIGAR EM PESSOAS.
+Desenho de 24/12/2026. Nada foi fabricado, encomendado nem medido. O programa da placa, o aplicativo e o programa do PC ja usam a leitura do musculo, mas so rodaram no computador, com sinais inventados.
+
+PEDIDO NA JLCPCB
+1. Placa: gerber.zip, 4 camadas, 1,6 mm, 100 x 108 mm, cobre 1 oz fora e 0,5 oz dentro. Ha tres rasgos e um recorte na borda: corte fresado. Mascara verde ou outra cor escura, com tinta branca, para o QR do verso poder ser lido. Vias cobertas (Plugged ou Tented). Com mais de 100 mm de um lado, a placa sai da promocao do site: em 24/12/2026, 5 placas custavam 31,70 dolares, contra 8,00 das de 100 x 100 mm, sem frete e sem montagem.
+2. Montagem: um lado so (frente). Lista: BOM.xlsx. Posicoes: CPL.xlsx. O servico Economic nao monta o modulo Bluetooth U6; com ele, so o Standard, que custa mais e poe trilhos de 5 mm em dois lados.
+3. Pecas sem troca: CJ431 (C3113), porque o CD431 tem os pinos 1 e 2 trocados; conversor YLPTEC H0524S-2WR2 (C7468875), porque outra marca com o mesmo nome tem os pinos 1 e 2 trocados; amplificador OPA4991IPWR (C2873620) em UM101, UM201 e UM301: outro muda o ruido e a corrente de entrada, e as contas da leitura teriam de ser refeitas; os dois zeners da leitura, DM103, DM203 e DM303 (27 V, C2993022) e DM104, DM204 e DM304 (8,2 V, C523832), so por outro da mesma tensao, e nunca um no lugar do outro.
+4. C17 fica vazio de proposito. Ele nao esta em BOM.xlsx nem em CPL.xlsx, mas as ilhas de solda existem na placa.
+5. Ligue "Confirm Production file". Antes de aprovar, olhe se as vias ficaram cobertas e se as ilhas de solda ficaram limpas. Na placa T2, de 4 camadas, o site nao deixou escolher Tented e pos Plugged.
+6. Ligue "Confirm Parts Placement" e marque "Do not confirm automatically". Responda em ate 72 horas: depois disso o site pode aprovar sozinho. Cada "Edit Order" volta essa opcao ao padrao.
+
+CONFERIR NA CONFIRMACAO DE POSICIONAMENTO
+Os giros usam a mesma regra da T2, que foi vista no visualizador da JLCPCB. Os arquivos da T3 ainda NAO foram vistos ali: confira a lista inteira.
+- Amplificadores UM101, UM201 e UM301 (TSSOP-14): pino 1. A peca encaixa tambem ao contrario.
+- STM32, U5: pino 1. O site nao tem o desenho dele.
+- Cristal Y1: pode ficar girado 180 graus sem problema; 90 graus, nao.
+- LTV-817S, 18 pecas: a bolinha do corpo do lado do ponto branco (pino 1). A peca encaixa tambem ao contrario.
+- Circuitos integrados e transistores: pino 1.
+- Eletroliticos C1, C103, C203 e C303: lado do +.
+- Diodos e LEDs: pelo catodo, nunca pelo numero do pino. A folha do LED numera ao contrario do KiCad.
+- Zeners DM103, DM203 e DM303: olhar o catodo um por um. O site pode nao ter o desenho deles, e ao contrario eles deixam passar corrente em R durante o choque sem nenhum aviso.
+- Modulo Bluetooth U6: antena para fora, sobre o recorte da borda.
+Nos amplificadores, o ponto branco ao lado do corpo marca o pino 1. Com o texto da placa em pe, ele fica: UM101 embaixo a esquerda, UM201 embaixo a esquerda, UM301 embaixo a direita.
+
+DEPOIS DA MONTAGEM
+Soldar a mao: modulo U6 (C2980027), se a montagem for Economic; bornes de duas vias J1 e J2, bornes de TRES vias J104, J204 e J304 (KF301-5.0-3P, C474882), pinos J3 e J5 e conversores U101, U201, U301.
+Pinos avulsos para medir: J6 a J11, J105, J106, J205, J206, J305, J306, TP109, TP209 e TP309. A placa funciona sem eles. J105 e J205 ficam a 0,33 mm do conversor: solde com a base de plastico reta, paralela a borda. Ver itens-manuais.xlsx.
+Bornes com a entrada do fio para fora da placa. Conversores com o pino 1 na ilha quadrada.
+Furos H1 a H4: so pino de plastico.
+Borne de saida, olhando de frente a entrada dos fios, da esquerda para a direita: A, B, R. A e B sao os dois eletrodos do choque; R e a referencia da leitura do musculo.
+O resistor de teste vai entre A e B. O fio R vai junto de B ou, com dois resistores em serie, na emenda entre eles. Nao deixe R solto com o canal ligado e nao prenda garra de instrumento em R: ele nao e terra. TP110, TP210 e TP310 se medem contra o ponto 09 do mesmo canal.
+Antes de ligar, em cada canal, meca R contra A, contra B, contra GND ILHA, contra 8 V e contra 24 V: tem de dar aberto. Meca tambem A e B contra 24 V e contra GND ILHA: tem de dar mais de 40 k nas duas. Com menos, nao ligue: procure uma solda. O guia da T2 nao pede nenhuma dessas.
+Confira o pino 1 de cada integrado e de cada LTV-817S pelo canto cortado em desenhos/montagem.pdf, e o catodo de cada diodo pelo triangulo, no mesmo desenho. Comece por DM102, DM103, DM104, DM202, DM203, DM204 e DM301: neles, como em varios outros, a marca da placa fica escondida embaixo da peca.
+Nunca ligue o R de um canal no R de outro: isso junta as duas ilhas.
+Para ligar pela primeira vez, a T3 ainda nao tem guia proprio. O da T2 (hardware/placa-t2/primeira-energizacao.md) serve para a parte que nao mudou, com os conversores soldados so na etapa 4 dele. ANTES de usar esse guia, leia a tabela "Diferencas para os guias da T2" no README.md desta placa: ela muda valores e pontos de varias etapas. O aviso dele sobre o ponto 07 da ilha 3 nao vale aqui: na T3 cada ponto fica colado no proprio numero. O teste de bancada de Dx12 tambem muda: ver o README.md desta placa. A leitura do musculo ainda precisa de ensaio escrito.

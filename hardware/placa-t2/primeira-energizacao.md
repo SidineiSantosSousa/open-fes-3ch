@@ -29,7 +29,7 @@ A placa é ligada por partes. Os conversores são soldados à mão, por último,
 - Resistor de 470 ohm, 1%, 0,5 W ou mais. Só resistor: sem capacitor.
 - Haste de plástico para o botão PAREAR.
 - 4 pés de silicone adesivos, com 5 mm ou mais de altura, e uma base isolante, seca e limpa.
-- Ferro de solda, solda, fio fino isolado, paquímetro e um conector de alavanca.
+- Ferro de solda, solda, fio fino isolado, paquímetro e um conector de alavanca de 2 vias separadas. O tipo mais comum junta todos os fios e não serve aqui.
 - Computador com o OpenOCD e o programa já compilado.
 - Celular com Android 12 ou mais novo e o aplicativo instalado.
 - Para a etapa 9, se for usar o PC: adaptador USB-serial de **3,3 V** e computador com Windows e o [programa do PC](../../app-pc/README.md#compilar-e-abrir) já compilado.
@@ -83,7 +83,7 @@ Sem conversores, sem nada em J2, sem gravador. Fonte em J1: **12,0 V, limite de 
 | Medir, com o preto em J9 ou J10 (GND) | Esperado |
 |---|---|
 | Corrente da fonte | perto de 10 mA; pare acima de 40 mA [P] |
-| TP1 | de 11,4 a 11,9 V |
+| Solda do lado do + de C1, que é o mesmo ponto de TP1 | de 11,4 a 11,9 V |
 | TP2 | de 4,9 a 5,4 V |
 | TP4 | de 3,2 a 3,4 V |
 | J2, pino 1 (o mais perto de J1) | igual a TP2 |
@@ -92,6 +92,8 @@ Sem conversores, sem nada em J2, sem gravador. Fonte em J1: **12,0 V, limite de 
 | TP5, com o módulo U6 | menos de 0,3 V [P] |
 | TP5, sem o módulo U6 | até cerca de 2,8 V, caindo devagar: é carga presa em C31. Pare se ficar parado entre 3,2 e 3,4 V |
 | Luz LIGADO | acesa |
+
+**Com a placa ligada, não meça em TP1.** Ele fica a 0,45 mm de C301, que está na linha de 5 V das ilhas. Se a ponta tocar os dois, os 12 V entram nessa linha e podem estragar o STM32 e, na etapa 6, também os conversores.
 
 **Botão de parada.** Com a fonte desligada, confira o botão solto do circuito: solto, conduz; apertado, abre e continua aberto até ser destravado. Ligue-o em J2 e religue a fonte:
 
@@ -199,7 +201,7 @@ Botão de parada em J2 e **nada nas saídas**. Fonte em J1: **12,0 V, limite de 
 
 | Número no aplicativo | Onde medir |
 |---|---|
-| Entrada | TP1 |
+| Entrada | solda do lado do + de C1, como na etapa 2 |
 | PAR, tensão depois do botão de parada | J2, pino 2 |
 | SAI, tensão que vai para os canais | TP3 |
 
@@ -242,7 +244,7 @@ Aos 5 min a sessão termina sozinha e os pulsos somem. Se isso acontecer no meio
 
 O programa esquece o teste de partida quando a placa é desligada, e o teste exige as saídas vazias. Por isso o resistor entra **depois** do teste, com a parada apertada:
 
-1. Com os 12 V desligados, prenda dois fios curtos em A e B do canal 1, ligados a um conector de alavanca vazio. Os fios não podem se tocar.
+1. Com os 12 V desligados, prenda dois fios curtos em A e B do canal 1, cada um numa via do conector de alavanca vazio. Os fios não podem se tocar.
 2. Ainda desligado, prenda as pontas: a diferencial nos dois fios, ou duas pontas comuns do osciloscópio **a bateria**, uma em A e outra em B, com as duas garras no pino GND ILHA 1. Olhe se nenhuma garra encosta na peça ao lado do pino: R127 na ilha 1, R227 na ilha 2, D312 na ilha 3. Leia a primeira menos a segunda. **Garra nunca em A nem em B**, e nada ligado nas outras ilhas.
 3. Ligue os 12 V e faça o teste de partida com o conector vazio.
 4. **Aperte a parada e deixe apertada.** Confira: as três luzes ARMADO apagadas e TP3 com menos de 0,3 V. Espere 15 s e encaixe o resistor no conector.
