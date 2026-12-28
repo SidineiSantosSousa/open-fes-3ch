@@ -12,7 +12,7 @@ Em tela baixa, o meio da janela rola, e acompanha a tecla Tab. O "PARAR TUDO", o
 
 ## Antes
 
-- Faça primeiro as etapas 1 a 8 da [primeira energização](../hardware/placa-t2/primeira-energizacao.md), pelo celular. A primeira vez com o PC é a etapa 9.
+- Faça primeiro as etapas 1 a 8 da [primeira energização](../hardware/placa-t2/primeira-energizacao.md), pelo celular. A primeira vez com o PC é a etapa 9. **Com a T3, siga também a [tabela de diferenças](../hardware/placa-t3/README.md#diferenças-para-os-guias-da-t2):** há medidas a mais antes de ligar, e o fio R fica junto de B em cada canal, mesmo com a saída vazia.
 - Adaptador USB-serial de **3,3 V**. Com um de 5 V a placa pode queimar. As ligações estão em [circuito.md](../hardware/placa-t2/circuito.md#porta-serial-do-pc-j5).
 - Com os 12 V desligados, deixe os fios da carga presos nas saídas, com o conector vazio, e as pontas do osciloscópio no lugar: são os passos 1 e 2 da etapa 8. Com a placa ligada só se encaixa o resistor.
 - O cabo liga o terra do controle ao computador. Com ele ligado, meça só com **ponta diferencial**, ou com osciloscópio **a bateria e sem cabo USB**, uma ilha por vez.

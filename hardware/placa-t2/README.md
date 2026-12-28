@@ -33,7 +33,7 @@ Os testes de bancada ainda têm valores **A DEFINIR** e nunca foram feitos numa 
 
 **Só energize seguindo a [primeira energização](primeira-energizacao.md).** O roteiro nunca foi executado: ninguém tem uma placa destas ainda.
 
-Os arquivos para fabricar estão em [jlcpcb](../../jlcpcb).
+Os arquivos para fabricar estão em [jlcpcb](../../jlcpcb). O pedido, a caixa, a ligação e o histórico estão na [página da T2](../../PLACA-T2.md).
 
 ## Bibliotecas
 

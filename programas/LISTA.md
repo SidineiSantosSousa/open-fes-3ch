@@ -4,7 +4,7 @@
 
 Página gerada por [lista.rs](../app-pc/nucleo/examples/lista.rs) a partir de [programas.json](programas.json). Não a edite.
 
-**Placas.** A T2 é a placa atual do projeto. A [T3](../hardware/placa-t3/README.md) é a próxima versão, com um leitor de músculo.
+**Placas.** A T2 é a primeira a montar e não lê o músculo. A [T3](../hardware/placa-t3/README.md) é a versão seguinte, com um leitor de músculo.
 
 **Como ler o desenho.** É a mão direita, com os dedos para cima. O número no eletrodo é o canal. Borda cheia: o estudo descreve o lugar. Borda tracejada: o estudo diz só o músculo ou nada, e o lugar veio de outra fonte. É uma região aproximada, não o ponto certo para cada pessoa.
 

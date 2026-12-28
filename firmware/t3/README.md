@@ -18,7 +18,7 @@ Pessoa inventada no computador, passando pelo programa real. Não é medição.
 Quatro regras valem sempre:
 
 - Um toque abre uma janela, e uma janela começa no máximo uma contração. Nada reabre sozinho.
-- O esforço nunca muda a corrente. Ela só muda com a mão, como na T2.
+- O esforço nunca muda a corrente escolhida. Como na T2, ela nunca sobe sozinha. Pode baixar ou zerar sozinha: se faltar tensão, se um eletrodo soltar ou se a contração acabar antes de a corrente chegar ao valor pedido.
 - Sem força bastante, o tempo acaba e nada acontece. Há aparelhos à venda que estimulam mesmo assim no fim do prazo; este não.
 - Contrair por toque continua funcionando, sem depender da leitura.
 

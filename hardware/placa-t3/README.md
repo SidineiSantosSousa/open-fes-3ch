@@ -112,10 +112,10 @@ Nela não acharam outro erro de ligação nem de desenho. Depois do conserto das
 
 ## Antes de encomendar
 
-Valem os cuidados da [T2](../../README.md#placa-na-jlcpcb), com estes números da T3:
+Siga o [pedido da T3](../../README.md#pedido-da-t3-na-jlcpcb), com estes cuidados a mais:
 
 - 890 das 1.313 vias ficam a menos de 0,35 mm de uma ilha de solda, medindo pelo cobre, ou 698 pela borda do furo. Ligar a conferência do arquivo de produção e olhar se as ilhas ficaram limpas.
-- Conferir no visualizador do site o pino 1 de U5 e de UM101, UM201 e UM301.
+- Conferir no visualizador do site a lista inteira do [LEIA-ME.txt](fabricacao/LEIA-ME.txt), a começar pelo pino 1 de U5, UM101, UM201 e UM301 e pelo catodo de DM103, DM203 e DM303.
 - Fazer primeiro a T2. Quem for direto para a T3 deve montar poucas: o leitor nunca foi provado em peça real.
 
 ## Bibliotecas

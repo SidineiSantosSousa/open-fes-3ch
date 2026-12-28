@@ -153,7 +153,7 @@ Campo fora da faixa em PROGRAMA: 1 frequência, 2 intervalo, 3 ciclo, 4 sessão,
 | 6 por canal | corrente escolhida (2) e corrente pedida agora (2), em centésimos de mA; bits (1): 0 saturado, 1 eletrodo solto, 2 dentro do tempo ligado, 3 SAUDE, 4 dentro do tempo ligado e antes da rampa de descida, quando a pessoa sente uma subida; segundos que faltam (1), até 255: por toque, até poder pedir outra contração (0: já pode); em ciclo, até a próxima contração (0: contraindo agora) |
 | 2 | correção em uso da diferença PAR menos SAI, em mV, com sinal |
 
-O aparelho informa a corrente **pedida**, não a medida: a placa T2 não mede a corrente. O aplicativo não pode mostrar esse número como medição.
+O aparelho informa a corrente **pedida**, não a medida: nenhuma das duas placas mede a corrente. O aplicativo não pode mostrar esse número como medição.
 
 ## Leitura do músculo (placa T3)
 
